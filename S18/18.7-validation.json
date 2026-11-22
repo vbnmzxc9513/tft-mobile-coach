@@ -1,0 +1,140 @@
+{
+  "set": 18,
+  "patch": "18.7",
+  "checked_on": "2026-11-21",
+  "status": "passed_with_documented_limitations",
+  "catalog_comparison_to_18_6": {
+    "champions": {
+      "count": 65,
+      "added_ids": [],
+      "removed_ids": [],
+      "changed_ids": [
+        "DA_18_Aphelios",
+        "DA_18_Elise",
+        "DA_18_Ivern",
+        "DA_18_Kayle",
+        "DA_18_Kennen",
+        "DA_18_KhaZix",
+        "DA_18_Kobuko",
+        "DA_18_LeBlanc",
+        "DA_18_Leona",
+        "DA_18_Ornn",
+        "DA_18_Sentry",
+        "DA_18_Teemo",
+        "DA_18_Warwick",
+        "DA_Cinderling18",
+        "DA_Krug18",
+        "DA_Scuttlecrab18"
+      ]
+    },
+    "lux_forms": {
+      "count": 9,
+      "added_ids": [],
+      "removed_ids": [],
+      "changed_ids": []
+    },
+    "traits": {
+      "count": 36,
+      "added_ids": [],
+      "removed_ids": [],
+      "changed_ids": [
+        "DA_18_Coven",
+        "DA_18_Eclipse",
+        "DA_18_Elderwood",
+        "DA_18_Fae",
+        "DA_18_Inferno",
+        "DA_18_Sprykin",
+        "DA_Primal18",
+        "DA_Riftbeast18"
+      ]
+    },
+    "items": {
+      "count": 156,
+      "added_ids": [],
+      "removed_ids": [],
+      "changed_ids": [
+        "DA_Artifact_SeekersArmguard"
+      ]
+    },
+    "augment_candidates": {
+      "count": 594,
+      "added_ids": [
+        "DA_BigGrabBag",
+        "DA_BranchingOut",
+        "DA_BranchingOutPlus",
+        "DA_GoodForSomethingI",
+        "DA_OneTwoFive"
+      ],
+      "removed_ids": [
+        "DA_18_BigGrabBag",
+        "DA_18_BranchingOut",
+        "DA_18_BranchingOutPlus",
+        "DA_18_GoodForSomethingI",
+        "DA_18_OneTwoFive"
+      ],
+      "changed_ids": [
+        "DA_AdvancedLoan",
+        "DA_ComebackStory",
+        "DA_Corrosion",
+        "DA_ElectrochargeII",
+        "DA_ExpectedUnexpectedness",
+        "DA_FocusedFire",
+        "DA_ForgedInStrength",
+        "DA_InvestmentStrategy",
+        "DA_InvestmentStrategyI",
+        "DA_NoScoutNoPivot",
+        "DA_PandorasItemsIIPlusPlus",
+        "DA_WeStickTogether",
+        "TFT6_Augment_Electrocharge2",
+        "TFT_Augment_AdvancedLoan",
+        "TFT_Augment_ComebackStory",
+        "TFT_Augment_Corrosion",
+        "TFT_Augment_ExpectedUnexpectedness",
+        "TFT_Augment_ForgedInStrength",
+        "TFT_Augment_InvestmentStrategy1",
+        "TFT_Augment_InvestmentStrategy2",
+        "TFT_Augment_MarksMan",
+        "TFT_Augment_NoScoutNoPivot",
+        "TFT_Augment_WeStickTogether"
+      ]
+    },
+    "wisp_candidates": {
+      "count": 349,
+      "added_ids": [],
+      "removed_ids": [],
+      "changed_ids": []
+    }
+  },
+  "limitations": [
+    "TW2 exact client build and level-7 ranked odds not inspected.",
+    "Conflicting or suspected typo announcement values not resolved.",
+    "No current ranked comp statistics or full live numeric champion/augment database.",
+    "Experience and unchanged mechanics inherited with historical field-level sources.",
+    "Saved 16.23 numeric effects may lag the live patch; reviewed announcement deltas are not a complete live numeric database.",
+    "Augment IDs map to catalog candidates; enabled legacy/current variants and tiers not independently confirmed.",
+    "Patch announcements and Follow the Fix disagree on Escape armory cancellation; client behavior pending."
+  ],
+  "previously_recorded_checks": [
+    "All nine raw source SHA-256 hashes match the saved manifest.",
+    "Catalog IDs unique; champion-trait and item-component references valid; shop odds sum to 100%.",
+    "Three official trait additions applied with original source traits and override hash preserved.",
+    "Announcement IDs valid; contested Coven and Kobuko values remain explicitly unverified.",
+    "All three 18.7 image sheets have expected dimensions; separately inspected visually.",
+    "Two offline rebuilds exactly match the published candidate bytes, including official overrides.",
+    "Wrong source build and mismatched override patch are rejected without replacing existing output."
+  ],
+  "checks": [
+    "Published file hashes and all nine saved raw source hashes/byte counts match; catalog provenance matches manifest.",
+    "Catalog IDs unique; champion-trait and item-component references valid; shop odds sum to 100%.",
+    "Three official trait additions preserve original source_trait_ids and reviewed override provenance.",
+    "All numeric and structured nonnumeric change references resolve; augment candidate IDs retain live-variant pending markers.",
+    "Coaching implications resolve to catalog IDs and change fields, and remain editorial inferences without measured rankings.",
+    "Coven alternatives, Kobuko literal typo, Investment Strategy malformed Chinese, Focused Fire timing and Esc cancellation conflicts retained.",
+    "Offline catalog rebuild exactly matches the published catalog bytes.",
+    "Wrong changes patch and unknown champion ID are rejected without replacing valid output.",
+    "tft-coach passed skill-creator quick_validate.py in UTF-8 mode; README and Skill local links resolve."
+  ],
+  "validation_command": "python D:\\TFT\\S18\\validate_snapshot.py",
+  "visual_review": "Prior image review retained; no image assets changed or re-rendered in this bilingual review.",
+  "comparison_scope": "Full catalog rows, including patch_change_refs. Candidate ID additions/removals do not establish live availability."
+}

@@ -1,0 +1,370 @@
+{
+  "set": 18,
+  "patch": "18.7",
+  "latest_published_revision": "A",
+  "checked_on": "2026-11-21",
+  "timezone": "Asia/Taipei",
+  "mode": "standard",
+  "target_server": "TW2",
+  "regional_verification": "Riot zh-TW Follow the Fix lists 18.7 updated Nov 18. Exact TW2 client build was not independently inspected.",
+  "sources": {
+    "set_overview": "https://teamfighttactics.leagueoflegends.com/zh-tw/news/game-updates/enchanted-wilds-overview/",
+    "18.1": "https://teamfighttactics.leagueoflegends.com/zh-tw/news/game-updates/teamfight-tactics-patch-18-1/",
+    "18.2": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-18-2/",
+    "18.3": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-18-3/",
+    "18.4": "https://teamfighttactics.leagueoflegends.com/en-gb/news/game-updates/teamfight-tactics-patch-18-4/",
+    "18.5": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-18-5/",
+    "18.6_zh": "https://teamfighttactics.leagueoflegends.com/zh-tw/news/game-updates/teamfight-tactics-patch-18-6/",
+    "18.6_en": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-18-6/",
+    "follow_the_fix": "https://followthefix.teamfighttactics.leagueoflegends.com/zh-tw/",
+    "map_16_22": "https://raw.communitydragon.org/16.22/game/data/maps/shipping/map22/map22.bin.json",
+    "xp_early": "https://tftflow.com/tables/set18/shop-odds-pool-size-xp-table",
+    "augment_rounds": "https://tft-lab.com/tw/handbook/augments",
+    "18.6_worlds_client": "https://www.youtube.com/watch?v=2wWkh3uep-k&t=70s",
+    "18.7_zh": "https://teamfighttactics.leagueoflegends.com/zh-tw/news/game-updates/teamfight-tactics-patch-18-7/",
+    "18.7_en": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-18-7/",
+    "map_16_23": "https://raw.communitydragon.org/16.23/game/data/maps/shipping/map22/map22.bin.json"
+  },
+  "revisions": [
+    {
+      "id": "A",
+      "published_date_taipei": "2026-11-18",
+      "publisher_timestamp_utc": "2026-11-17T19:00:00Z",
+      "kind": "balance_systems_and_client",
+      "sources": [
+        "18.7_zh",
+        "18.7_en"
+      ]
+    }
+  ],
+  "shop": {
+    "source": "map_16_23",
+    "odds_scope": "Public 16.23 map extract; TW2 client not independently inspected. Prefer visible client odds.",
+    "source_sha256": "ef8dace9c9e58d88457f6d0758e3b7ddecd7b0114b73a66d5681013da12a6619",
+    "set_record": "Maps/Shipping/Map22/Sets/TFTSet18",
+    "drop_rate_table": "{1ee21754}",
+    "shop_content_record": "{9ce996ca}",
+    "cost_order": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "slot_odds_percent_by_level": {
+      "1": [
+        100,
+        0,
+        0,
+        0,
+        0
+      ],
+      "2": [
+        100,
+        0,
+        0,
+        0,
+        0
+      ],
+      "3": [
+        75,
+        25,
+        0,
+        0,
+        0
+      ],
+      "4": [
+        55,
+        30,
+        15,
+        0,
+        0
+      ],
+      "5": [
+        45,
+        33,
+        20,
+        2,
+        0
+      ],
+      "6": [
+        30,
+        40,
+        25,
+        5,
+        0
+      ],
+      "7": [
+        19,
+        30,
+        40,
+        10,
+        1
+      ],
+      "8": [
+        15,
+        20,
+        32,
+        30,
+        3
+      ],
+      "9": [
+        10,
+        17,
+        25,
+        33,
+        15
+      ],
+      "10": [
+        5,
+        10,
+        20,
+        40,
+        25
+      ],
+      "11": [
+        1,
+        2,
+        12,
+        50,
+        35
+      ]
+    },
+    "base_pool_copies_per_champion": [
+      30,
+      25,
+      18,
+      10,
+      9
+    ],
+    "base_champion_counts": [
+      14,
+      13,
+      14,
+      14,
+      10
+    ],
+    "observed_alternates": {
+      "7": {
+        "odds_percent": [
+          16,
+          30,
+          43,
+          10,
+          1
+        ],
+        "source": "18.6_worlds_client",
+        "mode": "tournament",
+        "regional_ranked_confirmation": "pending",
+        "observed_patch": "18.6"
+      }
+    }
+  },
+  "experience": {
+    "xp_to_next_level": {
+      "1": 2,
+      "2": 2,
+      "3": 6,
+      "4": 10,
+      "5": 20,
+      "6": 36,
+      "7": 56,
+      "8": 68,
+      "9": 68
+    },
+    "source_by_level_range": {
+      "1-6": "xp_early",
+      "7-9": "18.2"
+    }
+  },
+  "augments": {
+    "selection_rounds": [
+      "2-1",
+      "3-2",
+      "4-2"
+    ],
+    "round_source": "augment_rounds",
+    "confirmed_18_6_changes": [
+      {
+        "id": "DA_ClockworkAccelerator",
+        "name": "發條加速器",
+        "effect": "每次觸發攻速",
+        "percent": 12
+      },
+      {
+        "id": "DA_PlotArmor",
+        "name": "主角威能",
+        "effect": "基礎雙防",
+        "value": 10
+      },
+      {
+        "id": "DA_ShoppingSpree",
+        "name": "買不手軟",
+        "patch_note_alias": "賺錢不手軟",
+        "effect": "初始金錢",
+        "gold": 7
+      },
+      {
+        "id": "DA_18_FaeTraitAugment",
+        "name": "妖精巨化",
+        "effect": "皮克斯額外物攻／魔攻",
+        "percent": 35
+      },
+      {
+        "id": "DA_18_RivalsAugment",
+        "name": "領先群雄",
+        "rengar_heal_share_percent": 50,
+        "kha_zix_mana_share_percent": 70
+      }
+    ],
+    "change_source": "18.6_zh"
+  },
+  "wisps": {
+    "base_max_purchases_per_round": 1,
+    "base_shop_refreshes_per_appearance": 2,
+    "shop_position": "rightmost",
+    "purchase_phase": "planning",
+    "base_source": "set_overview",
+    "combat_cadence": "From the late-game cadence described by Riot after stage 5, every other Wisp is a combat Wisp.",
+    "blossom": {
+      "3": "Upgrades Wisps",
+      "5": "A Wisp appears in every shop",
+      "7": "Purchasing a Wisp grants gold",
+      "9": "Two Wisp purchases per round"
+    },
+    "polymorph_planning_window_seconds": 2,
+    "polymorph_source": "18.4",
+    "filtering": [
+      {
+        "rule": "Itemized champion counts include the bench",
+        "source": "18.5"
+      },
+      {
+        "rule": "Specific-role filters use the board from last combat",
+        "source": "18.5"
+      },
+      {
+        "rule": "Moonrise and Solar Gift upgrades require active Blossom",
+        "source": "18.6_zh"
+      }
+    ],
+    "confirmed_18_6_changes": [
+      {
+        "id": "DA_CurioCart18",
+        "name": "珍品購物車",
+        "emblem_price": 17
+      },
+      {
+        "id": "DA_MiddlePath18",
+        "name": "中路",
+        "purchase_price": 5,
+        "upgraded_purchase_price": 4
+      }
+    ],
+    "change_source": "18.6_zh"
+  },
+  "source_conflicts": [
+    {
+      "field": "shop.slot_odds_percent_by_level.7",
+      "status": "ranked_tw2_value_unverified",
+      "resolution": "16.23 map gives 19/30/40/10/1. The alternate is historical 18.6 tournament footage, not an 18.7 observation. Prefer visible client odds.",
+      "sources": [
+        "map_16_23",
+        "18.6_worlds_client"
+      ]
+    },
+    {
+      "field": "wisps.DA_CurioCart18.emblem_price",
+      "resolution": "The official 18.6 value is 17 gold. CommunityDragon's extracted tooltip data still contains 15.",
+      "source": "18.6_zh"
+    },
+    {
+      "field": "champions.DA_Murkwolf18.empowered_attack_ratio",
+      "status": "unresolved",
+      "alternatives_by_source": {
+        "18.6_zh": [
+          60,
+          90,
+          150
+        ],
+        "18.6_en": [
+          65,
+          100,
+          180
+        ]
+      }
+    },
+    {
+      "field": "traits.DA_18_Coven.essence_per_loss",
+      "status": "unresolved",
+      "details_file": "18.7-changes.json"
+    },
+    {
+      "field": "champions.DA_18_Kobuko.spell_damage_ap.4_star",
+      "status": "unverified_suspected_typo",
+      "details_file": "18.7-changes.json"
+    },
+    {
+      "field": "augments.InvestmentStrategy",
+      "status": "zh_text_malformed",
+      "details_file": "18.7-changes.json"
+    },
+    {
+      "field": "augments.FocusedFire.ad_percent_per_5_seconds",
+      "status": "zh_timing_ambiguous",
+      "details_file": "18.7-changes.json"
+    },
+    {
+      "field": "systems.armory_cancel",
+      "status": "conflicting_official_pages",
+      "details_file": "18.7-changes.json"
+    }
+  ],
+  "previous_snapshot": "18.6-rules.json",
+  "revision_check": "No separately labeled B/C or mid-patch section found in the captured official 18.7 pages on 2026-11-21.",
+  "verification_scope": {
+    "shop_and_pool": "Re-extracted from versioned 16.23 map and matched to the roster.",
+    "experience_augments_wisps": "Inherited with original per-field sources from 18.6; no relevant changes listed in 18.7. Not a fresh client measurement.",
+    "balance_changes": "Official deltas and conflicts in 18.7-changes.json; not a complete numeric database.",
+    "stats": "No fresh ranked comp samples collected; 18.6 exercises are historical.",
+    "augment_id_mapping": "Announcement names linked to saved candidate IDs only; enabled variant and tier still require client confirmation.",
+    "raw_numeric_effects": "Saved 16.23 effect data contains pre-18.7 values. Use reviewed deltas with status/conflicts; do not treat the raw source build label as proof of live balance."
+  },
+  "patch_changes": "18.7-changes.json",
+  "patch_overrides": "18.7-overrides.json",
+  "source_manifest": "sources/18.7/manifest.json",
+  "systems": {
+    "reforger": {
+      "sources": [
+        "18.7_zh",
+        "18.7_en"
+      ],
+      "rule": "Internal queue prevents recently rerolled items across multiple uses. Bow -> Sword cannot immediately reforge back into Bow.",
+      "queue_length": "not specified"
+    },
+    "armory_cancel": {
+      "status": "conflicting_official_pages",
+      "sources": [
+        "18.7_zh",
+        "18.7_en",
+        "follow_the_fix"
+      ],
+      "details_file": "18.7-changes.json",
+      "client_verification": "pending"
+    },
+    "banked_mana_persists_between_combats": {
+      "value": false,
+      "status": "official_announcement",
+      "sources": [
+        "18.7_zh",
+        "18.7_en"
+      ]
+    }
+  },
+  "coaching_implications": {
+    "file": "18.7-changes.json",
+    "section": "coaching_implications",
+    "status": "inference_from_official_changes",
+    "ranked_statistics": "not_collected"
+  }
+}

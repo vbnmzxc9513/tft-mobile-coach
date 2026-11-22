@@ -1,0 +1,50 @@
+{
+  "checked_on": "2026-11-21",
+  "sources": {
+    "tft-champion.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-champion.json",
+      "sha256": "fe09fed2d6e87bdbf030dc9b523a73dae40c9b503285e196e35a12ed553ffd1d",
+      "bytes": 84685
+    },
+    "tft-trait.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-trait.json",
+      "sha256": "4c01c02e433652211040becf0dec3c506a01cdebb958c22d5ef9d057b8a6bf40",
+      "bytes": 72056
+    },
+    "tft-item.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-item.json",
+      "sha256": "7e208d8850ebfaded39443ebca4d2f99b631d477d92094092961cbde89c4d3fa",
+      "bytes": 298234
+    },
+    "tft-augments.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-augments.json",
+      "sha256": "f5bc8ab46f3bf5a0ee8574a199f5f4373c45cfc6a40c0e202c331c8c813359dd",
+      "bytes": 245285
+    },
+    "cdragon-zh_tw.json": {
+      "url": "https://raw.communitydragon.org/16.23/cdragon/tft/zh_tw.json",
+      "sha256": "adff307401df99975d49638c4d85065a2c5e2848c76c8bfa6cabf3bd05de76db",
+      "bytes": 24105508
+    },
+    "map22.bin.json": {
+      "url": "https://raw.communitydragon.org/16.23/game/data/maps/shipping/map22/map22.bin.json",
+      "sha256": "ef8dace9c9e58d88457f6d0758e3b7ddecd7b0114b73a66d5681013da12a6619",
+      "bytes": 70465389
+    },
+    "patch-zh-tw.html": {
+      "url": "https://teamfighttactics.leagueoflegends.com/zh-tw/news/game-updates/teamfight-tactics-patch-18-7/",
+      "sha256": "8c03b0a7f348702aa63ee34d2edb4f45a718e6978fd64ee604f8de6bb2204b70",
+      "bytes": 214323
+    },
+    "patch-en-us.html": {
+      "url": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-18-7/",
+      "sha256": "328727dfb98b564aee38e966c5f4b5f8673f9c58b158b2818eb3852cfe51d5da",
+      "bytes": 216289
+    },
+    "follow-the-fix-zh-tw.html": {
+      "url": "https://followthefix.teamfighttactics.leagueoflegends.com/zh-tw/",
+      "sha256": "78121780f576a6b13599d7c8d20260b50f78898333b37eb673791306a3c2f8d2",
+      "bytes": 510470
+    }
+  }
+}

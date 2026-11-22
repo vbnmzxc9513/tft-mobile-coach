@@ -1,0 +1,14 @@
+{
+  "set": 18,
+  "patch": "18.7",
+  "reason": "The 16.23 client extract omits three trait additions explicitly listed in both official 18.7 announcements.",
+  "sources": [
+    "https://teamfighttactics.leagueoflegends.com/zh-tw/news/game-updates/teamfight-tactics-patch-18-7/",
+    "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-18-7/"
+  ],
+  "champion_trait_additions": [
+    {"champion_id": "DA_Krug18", "trait_id": "DA_18_Summoner"},
+    {"champion_id": "DA_18_Kennen", "trait_id": "DA_18_Sprykin"},
+    {"champion_id": "DA_18_Ivern", "trait_id": "DA_18_Elderwood"}
+  ]
+}

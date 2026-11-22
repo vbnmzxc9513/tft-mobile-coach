@@ -1,0 +1,1250 @@
+{
+  "set": 18,
+  "patch": "18.7",
+  "checked_on": "2026-11-21",
+  "sources": {
+    "zh": "https://teamfighttactics.leagueoflegends.com/zh-tw/news/game-updates/teamfight-tactics-patch-18-7/",
+    "en": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-18-7/",
+    "follow_the_fix": "https://followthefix.teamfighttactics.leagueoflegends.com/zh-tw/"
+  },
+  "scope": "Official announcement deltas, not complete live numeric stats. Disputed fields require client verification.",
+  "traits": [
+    {
+      "id": "DA_18_Eclipse",
+      "field": "delay_seconds",
+      "before": 8,
+      "after": 9,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "日蝕"
+    },
+    {
+      "id": "DA_18_Eclipse",
+      "field": "repeat_kill_seconds",
+      "before": 3.5,
+      "after": 3,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "日蝕"
+    },
+    {
+      "id": "DA_18_Elderwood",
+      "field": "tree_hp_at_5",
+      "before": 200,
+      "after": 125,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "神木精靈"
+    },
+    {
+      "id": "DA_18_Elderwood",
+      "field": "deepwood_protector_base_hp",
+      "before": 450,
+      "after": 375,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "神木精靈"
+    },
+    {
+      "id": "DA_18_Fae",
+      "field": "final_gold_breakpoint",
+      "before": 888888,
+      "after": 720000,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "妖精"
+    },
+    {
+      "id": "DA_18_Inferno",
+      "field": "burn",
+      "before": [
+        1,
+        1,
+        3,
+        4
+      ],
+      "after": [
+        1,
+        1,
+        4,
+        5
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "地獄火使者"
+    },
+    {
+      "id": "DA_Primal18",
+      "field": "phoenix_max_components",
+      "before": 4,
+      "after": 6,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "野性"
+    },
+    {
+      "id": "DA_Primal18",
+      "field": "phoenix_kills_per_component",
+      "before": 14,
+      "after": 12,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "野性"
+    },
+    {
+      "id": "DA_Riftbeast18",
+      "field": "ad_ap_percent_at_7",
+      "before": 5,
+      "after": 4,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "峽谷巨獸"
+    },
+    {
+      "id": "DA_18_Sprykin",
+      "field": "bonus_health_percent",
+      "before": [
+        15,
+        40,
+        55
+      ],
+      "after": [
+        15,
+        40,
+        45
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "百戰老兵"
+    },
+    {
+      "id": "DA_18_Sprykin",
+      "field": "bonus_attack_speed_percent",
+      "before": [
+        15,
+        35,
+        55
+      ],
+      "after": [
+        15,
+        35,
+        45
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "百戰老兵"
+    },
+    {
+      "id": "DA_18_Sprykin",
+      "field": "bonus_percent_at_7",
+      "before": 100,
+      "after": 75,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "百戰老兵"
+    },
+    {
+      "id": "DA_18_Coven",
+      "field": "essence_per_loss",
+      "status": "conflicting_official_locales",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "alternatives": {
+        "zh": {
+          "before": [
+            18,
+            25,
+            32,
+            60
+          ],
+          "after": [
+            22,
+            28,
+            35,
+            60
+          ]
+        },
+        "en": {
+          "before": [
+            22,
+            28,
+            35,
+            60
+          ],
+          "after": [
+            22,
+            28,
+            35,
+            70
+          ]
+        }
+      },
+      "name_zh_tw": "女巫"
+    }
+  ],
+  "champions": [
+    {
+      "id": "DA_Cinderling18",
+      "field": "spell_damage_ad",
+      "before": [
+        310,
+        465,
+        700,
+        1200
+      ],
+      "after": [
+        330,
+        495,
+        745,
+        1265
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "樹精"
+    },
+    {
+      "id": "DA_18_Kobuko",
+      "field": "spell_damage_hp_percent",
+      "before": 10,
+      "after": 15,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "柯布柯"
+    },
+    {
+      "id": "DA_18_Leona",
+      "field": "spell_damage_armor_scaling",
+      "before": [
+        1.5,
+        2.7,
+        4.06
+      ],
+      "after": [
+        1.8,
+        3,
+        4.36
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "雷歐娜"
+    },
+    {
+      "id": "DA_18_Ornn",
+      "field": "artifact_threshold",
+      "before": [
+        90000,
+        230000,
+        410000
+      ],
+      "after": [
+        90000,
+        210000,
+        370000
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "鄂爾"
+    },
+    {
+      "id": "DA_18_Sentry",
+      "field": "spell_damage_ap",
+      "before": [
+        160,
+        240,
+        360,
+        615
+      ],
+      "after": [
+        170,
+        255,
+        385,
+        655
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "小石子"
+    },
+    {
+      "id": "DA_18_Elise",
+      "field": "spell_damage_ap",
+      "before": [
+        35,
+        50,
+        80,
+        110
+      ],
+      "after": [
+        40,
+        60,
+        90,
+        130
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "伊莉絲"
+    },
+    {
+      "id": "DA_18_Kayle",
+      "field": "on_hit_spell_damage_ap",
+      "before": [
+        65,
+        97,
+        110,
+        115
+      ],
+      "after": [
+        68,
+        102,
+        115,
+        120
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "凱爾"
+    },
+    {
+      "id": "DA_18_Teemo",
+      "field": "shroom_print_chance_percent",
+      "before": [
+        10,
+        12,
+        15
+      ],
+      "after": [
+        12,
+        15,
+        18
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "提摩"
+    },
+    {
+      "id": "DA_Scuttlecrab18",
+      "field": "attacks_while_burrowed",
+      "before": false,
+      "after": true,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "河蟹"
+    },
+    {
+      "id": "DA_Scuttlecrab18",
+      "field": "base_ad",
+      "before": [
+        50,
+        75,
+        112.5,
+        168.75
+      ],
+      "after": [
+        60,
+        90,
+        135,
+        202.5
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "河蟹"
+    },
+    {
+      "id": "DA_18_Warwick",
+      "field": "bite_damage",
+      "before": [
+        230,
+        345,
+        535,
+        910
+      ],
+      "after": [
+        230,
+        345,
+        560,
+        950
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "沃維克"
+    },
+    {
+      "id": "DA_18_KhaZix",
+      "field": "base_damage_ap",
+      "before": [
+        230,
+        310,
+        450
+      ],
+      "after": [
+        240,
+        325,
+        480
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "卡力斯"
+    },
+    {
+      "id": "DA_18_KhaZix",
+      "field": "isolated_damage_ap",
+      "before": [
+        250,
+        350,
+        530
+      ],
+      "after": [
+        260,
+        360,
+        540
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "卡力斯"
+    },
+    {
+      "id": "DA_Krug18",
+      "field": "kruglette_base_hp",
+      "before": [
+        50,
+        100,
+        180
+      ],
+      "after": [
+        50,
+        75,
+        150
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "石怪"
+    },
+    {
+      "id": "DA_Krug18",
+      "field": "summoned_kruglette_bonus_max_hp_percent",
+      "before": null,
+      "after": 15,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "石怪"
+    },
+    {
+      "id": "DA_18_Aphelios",
+      "field": "lunar_blast_damage",
+      "before": [
+        450,
+        675
+      ],
+      "after": [
+        500,
+        750
+      ],
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "亞菲利歐"
+    },
+    {
+      "id": "DA_18_Kobuko",
+      "field": "spell_damage_ap",
+      "before": [
+        70,
+        105,
+        150,
+        255
+      ],
+      "literal_after": [
+        80,
+        120,
+        180,
+        30
+      ],
+      "status": "suspected_official_typo",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "note": "Both announcements end in 30; not adopted as validated live damage.",
+      "name_zh_tw": "柯布柯"
+    },
+    {
+      "id": "DA_18_LeBlanc",
+      "field": "unit_printing",
+      "before": null,
+      "after": "improved_unspecified",
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "note": "No numeric change specified.",
+      "name_zh_tw": "勒布朗"
+    },
+    {
+      "id": "DA_18_Teemo",
+      "field": "shroom_visual_size",
+      "before": null,
+      "after": "larger",
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "提摩"
+    },
+    {
+      "id": "DA_Krug18",
+      "field": "trait_added",
+      "before": null,
+      "after": "DA_18_Summoner",
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "石怪"
+    },
+    {
+      "id": "DA_18_Kennen",
+      "field": "trait_added",
+      "before": null,
+      "after": "DA_18_Sprykin",
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "凱能"
+    },
+    {
+      "id": "DA_18_Ivern",
+      "field": "trait_added",
+      "before": null,
+      "after": "DA_18_Elderwood",
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "name_zh_tw": "埃爾文"
+    }
+  ],
+  "augments": [
+    {
+      "announcement_name_en": "Advanced Loan",
+      "field": "gold",
+      "before": 20,
+      "after": 22,
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "status": "official_announcement",
+      "id_resolution": "catalog_candidates_only_live_variant_unverified",
+      "announcement_name_zh": "進階貸款",
+      "candidate_ids": [
+        "DA_AdvancedLoan",
+        "TFT_Augment_AdvancedLoan"
+      ],
+      "catalog_names_zh_tw": [
+        "進階貸款"
+      ],
+      "client_verification": "pending"
+    },
+    {
+      "announcement_name_en": "Comeback Story",
+      "field": "attack_speed_percent_per_missing_hp",
+      "before": 0.3,
+      "after": 0.4,
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "status": "official_announcement",
+      "id_resolution": "catalog_candidates_only_live_variant_unverified",
+      "announcement_name_zh": "逆轉佳話",
+      "candidate_ids": [
+        "DA_ComebackStory",
+        "TFT_Augment_ComebackStory"
+      ],
+      "catalog_names_zh_tw": [
+        "逆轉佳話"
+      ],
+      "client_verification": "pending"
+    },
+    {
+      "announcement_name_en": "Corrosion",
+      "field": "resist_loss_per_2_seconds",
+      "before": 4,
+      "after": 3,
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "status": "official_announcement",
+      "id_resolution": "catalog_candidates_only_live_variant_unverified",
+      "announcement_name_zh": "腐蝕鋼鐵叛軍",
+      "candidate_ids": [
+        "DA_Corrosion",
+        "TFT_Augment_Corrosion"
+      ],
+      "catalog_names_zh_tw": [
+        "腐蝕"
+      ],
+      "client_verification": "pending"
+    },
+    {
+      "announcement_name_en": "Electrocharge II",
+      "field": "damage_per_stage",
+      "before": [
+        80,
+        110,
+        140
+      ],
+      "after": [
+        65,
+        90,
+        120
+      ],
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "status": "official_announcement",
+      "id_resolution": "catalog_candidates_only_live_variant_unverified",
+      "announcement_name_zh": "電光反擊II",
+      "candidate_ids": [
+        "DA_ElectrochargeII",
+        "TFT6_Augment_Electrocharge2"
+      ],
+      "catalog_names_zh_tw": [
+        "電光反擊 II"
+      ],
+      "client_verification": "pending"
+    },
+    {
+      "announcement_name_en": "Focused Fire",
+      "field": "ad_percent_per_5_seconds",
+      "before": 5,
+      "after": 4,
+      "sources": [
+        "en"
+      ],
+      "status": "english_announcement_zh_timing_ambiguous",
+      "id_resolution": "catalog_candidates_only_live_variant_unverified",
+      "announcement_name_zh": "集中火力",
+      "candidate_ids": [
+        "DA_FocusedFire",
+        "TFT_Augment_MarksMan"
+      ],
+      "catalog_names_zh_tw": [
+        "集中火力"
+      ],
+      "client_verification": "pending",
+      "locale_note": "English specifies every 5 seconds; Chinese says each shot. Saved DA_FocusedFire tooltip also specifies 5 seconds, but the client was not inspected."
+    },
+    {
+      "announcement_name_en": "Forged In Strength",
+      "field": "components",
+      "before": 2,
+      "after": 3,
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "status": "official_announcement",
+      "id_resolution": "catalog_candidates_only_live_variant_unverified",
+      "announcement_name_zh": "力量鍛造",
+      "candidate_ids": [
+        "DA_ForgedInStrength",
+        "TFT_Augment_ForgedInStrength"
+      ],
+      "catalog_names_zh_tw": [
+        "力量鍛造"
+      ],
+      "client_verification": "pending"
+    },
+    {
+      "announcement_name_en": "Investment Strategy I",
+      "field": "health_per_interest",
+      "before": 9,
+      "after": 8,
+      "sources": [
+        "en"
+      ],
+      "status": "english_announcement_zh_malformed",
+      "id_resolution": "catalog_candidates_only_live_variant_unverified",
+      "announcement_name_zh": "投資策略I",
+      "candidate_ids": [
+        "DA_InvestmentStrategyI",
+        "TFT_Augment_InvestmentStrategy1"
+      ],
+      "catalog_names_zh_tw": [
+        "投資策略I"
+      ],
+      "client_verification": "pending",
+      "locale_note": "Chinese numeric text is malformed; English delta retained, client value pending."
+    },
+    {
+      "announcement_name_en": "Investment Strategy II",
+      "field": "health_per_interest",
+      "before": 12,
+      "after": 10,
+      "sources": [
+        "en"
+      ],
+      "status": "english_announcement_zh_malformed",
+      "id_resolution": "catalog_candidates_only_live_variant_unverified",
+      "announcement_name_zh": "投資策略II",
+      "candidate_ids": [
+        "DA_InvestmentStrategy",
+        "TFT_Augment_InvestmentStrategy2"
+      ],
+      "catalog_names_zh_tw": [
+        "投資策略II"
+      ],
+      "client_verification": "pending",
+      "locale_note": "Chinese numeric text is malformed; English delta retained, client value pending."
+    },
+    {
+      "announcement_name_en": "Pandora Items II++",
+      "field": "initial_gold",
+      "before": 6,
+      "after": 7,
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "status": "official_announcement",
+      "id_resolution": "catalog_candidates_only_live_variant_unverified",
+      "announcement_name_zh": "潘朵拉的道具II++",
+      "candidate_ids": [
+        "DA_PandorasItemsIIPlusPlus"
+      ],
+      "catalog_names_zh_tw": [
+        "潘朵拉的道具II++"
+      ],
+      "client_verification": "pending"
+    },
+    {
+      "announcement_name_en": "We Stick Together",
+      "field": "attack_speed_percent",
+      "before": 30,
+      "after": 25,
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "status": "official_announcement",
+      "id_resolution": "catalog_candidates_only_live_variant_unverified",
+      "announcement_name_zh": "攜手同行",
+      "candidate_ids": [
+        "DA_WeStickTogether",
+        "TFT_Augment_WeStickTogether"
+      ],
+      "catalog_names_zh_tw": [
+        "攜手同行"
+      ],
+      "client_verification": "pending"
+    }
+  ],
+  "augment_nonnumeric_changes": [
+    "Expected Unexpectedness: shorter delay between dice rolls.",
+    "Investment Strategy I/II: bonus HP now works with percentage HP sources.",
+    "NO SCOUT NO PIVOT: tooltip update."
+  ],
+  "conflicts": [
+    {
+      "field": "traits.DA_18_Coven.essence_per_loss",
+      "status": "unresolved",
+      "reason": "Official locales give different before/after arrays; neither selected as client truth."
+    },
+    {
+      "field": "champions.DA_18_Kobuko.spell_damage_ap.4_star",
+      "status": "unverified_suspected_typo",
+      "literal_after": 30
+    },
+    {
+      "field": "augments.InvestmentStrategy",
+      "status": "zh_text_malformed",
+      "resolution": "English gives 9 -> 8 and 12 -> 10; actual client not inspected."
+    },
+    {
+      "field": "catalog.champions.trait_ids",
+      "status": "resolved_by_official_override",
+      "file": "18.7-overrides.json",
+      "reason": "16.23 client extract omits Krug/Kennen/Ivern trait additions."
+    },
+    {
+      "field": "augments.FocusedFire.ad_percent_per_5_seconds",
+      "status": "zh_timing_ambiguous",
+      "resolution": "English and saved DA_FocusedFire tooltip specify 5s; Chinese says each shot. Client timing pending."
+    },
+    {
+      "field": "systems.armory_cancel",
+      "status": "conflicting_official_pages",
+      "alternatives": {
+        "zh_en_patch_notes": "Escape cancellation fixed in 18.7",
+        "follow_the_fix_zh": "The corresponding issue is pending, targeted for 19.2"
+      },
+      "resolution": "Do not teach cancellation as a confirmed working operation; client verification pending.",
+      "sources": [
+        "zh",
+        "en",
+        "follow_the_fix"
+      ]
+    }
+  ],
+  "bugfix_topics": [
+    "Escape armory cancellation: 18.7 notes say fixed, but Follow the Fix still targets 19.2; client verification pending.",
+    "Opponent health updates after a win.",
+    "Seeker Armguard no longer stacks on non-gameplay champion takedowns such as Elderwood plants.",
+    "Banked mana no longer persists between combats.",
+    "Ghost-army Hugify, golden egg, Nesting Anvils and 4-2 augment armory fixes.",
+    "Coven cashout armory text corrected from 450 to 500."
+  ],
+  "review": {
+    "checked_on": "2026-11-21",
+    "timezone": "Asia/Taipei",
+    "official_index_zh": "https://teamfighttactics.leagueoflegends.com/zh-tw/news/game-updates/",
+    "official_index_en": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/",
+    "latest_live_patch": "18.7",
+    "revision_note": "No separately labeled mid-patch or B/C section found in either official announcement; S19 PBE excluded.",
+    "method": "Read both official announcements and compare their balance sections with the saved raw pages; cross-check the live zh-TW Follow the Fix page.",
+    "client_verification": "pending; no TW2 client inspected"
+  },
+  "value_conventions": {
+    "arrays": "Preserve announcement order and length; do not extrapolate omitted star levels or breakpoints.",
+    "percentages": "Fields ending in _percent are percentage values, not decimal fractions.",
+    "null_before": "Not specified by the announcement; does not mean zero.",
+    "literal_after": "Transcribed disputed value, not an accepted live value.",
+    "candidate_ids": "IDs found in the saved S18 catalog; multiple legacy IDs can share a name. Mapping does not establish which variant is enabled.",
+    "coaching_implications": "Editorial inferences from cited changes, not measured rankings or win rates."
+  },
+  "augment_nonnumeric_details": [
+    {
+      "announcement_name_en": "Expected Unexpectedness",
+      "field": "dice_roll_delay",
+      "before": null,
+      "after": "shorter_unspecified",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "status": "official_announcement",
+      "announcement_name_zh": "預料中的意外",
+      "candidate_ids": [
+        "DA_ExpectedUnexpectedness",
+        "TFT_Augment_ExpectedUnexpectedness"
+      ],
+      "catalog_names_zh_tw": [
+        "預料中的意外"
+      ],
+      "id_resolution": "catalog_candidates_only_live_variant_unverified",
+      "client_verification": "pending"
+    },
+    {
+      "announcement_name_en": "Investment Strategy I/II",
+      "field": "bonus_hp_works_with_percent_hp_sources",
+      "before": null,
+      "after": true,
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "status": "official_announcement",
+      "announcement_name_zh": "投資策略I/II",
+      "candidate_ids": [
+        "DA_InvestmentStrategyI",
+        "DA_InvestmentStrategy",
+        "TFT_Augment_InvestmentStrategy1",
+        "TFT_Augment_InvestmentStrategy2"
+      ],
+      "catalog_names_zh_tw": [
+        "投資策略I",
+        "投資策略II"
+      ],
+      "id_resolution": "catalog_candidates_only_live_variant_unverified",
+      "client_verification": "pending"
+    },
+    {
+      "announcement_name_en": "NO SCOUT NO PIVOT",
+      "field": "tooltip",
+      "before": null,
+      "after": "updated_unspecified",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "status": "official_announcement",
+      "announcement_name_zh": "不偵察不換陣容",
+      "candidate_ids": [
+        "DA_NoScoutNoPivot",
+        "TFT_Augment_NoScoutNoPivot"
+      ],
+      "catalog_names_zh_tw": [
+        "不偵察不換陣容"
+      ],
+      "id_resolution": "catalog_candidates_only_live_variant_unverified",
+      "client_verification": "pending"
+    }
+  ],
+  "localization_notes": [
+    {
+      "id": "DA_Cinderling18",
+      "field": "spell_damage_ad",
+      "note_zh_tw": "繁中技能標籤誤含「吉茵珂絲」；按所在條目與英文 Cinderling 對應樹精，沒有吉茵珂絲改動。",
+      "sources": [
+        "zh",
+        "en"
+      ]
+    },
+    {
+      "id": "DA_18_Leona",
+      "field": "spell_damage_armor_scaling",
+      "note_zh_tw": "繁中未標明成長類型；英文 AR scaling 用於辨識為物防係數。",
+      "sources": [
+        "zh",
+        "en"
+      ]
+    },
+    {
+      "id": "DA_Krug18",
+      "field": "trait_added",
+      "note_zh_tw": "繁中出現石甲蟲、石甲蟹與「搜尋召喚師」等混亂譯文；以英文 Kruggs 與原始名稱索引對應石怪／喚物大師。",
+      "sources": [
+        "zh",
+        "en"
+      ]
+    },
+    {
+      "id": "DA_18_Aphelios",
+      "field": "lunar_blast_damage",
+      "note_zh_tw": "繁中「燃燒噴嚏」與英文 Lunar Blast 名稱不符；保留英文欄名，不套用到其他技能或未列出的星級。",
+      "sources": [
+        "zh",
+        "en"
+      ]
+    },
+    {
+      "id": "DA_Corrosion",
+      "field": "resist_loss_per_2_seconds",
+      "note_zh_tw": "繁中公告名稱「腐蝕鋼鐵叛軍」與目錄「腐蝕」不符；候選 ID 依英文 Corrosion 與每 2 秒雙防降低效果連結，仍待核實實際變體。",
+      "sources": [
+        "zh",
+        "en"
+      ]
+    },
+    {
+      "id": "DA_18_Inferno",
+      "field": "burn",
+      "note_zh_tw": "兩語均重複列出燃燒改動；只記一筆，不疊加兩次。",
+      "sources": [
+        "zh",
+        "en"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "DA_Artifact_SeekersArmguard",
+      "name_zh_tw": "探索者護腕",
+      "field": "stacks_from_non_gameplay_champion_takedowns",
+      "before": true,
+      "after": false,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "note": "Includes Elderwood plants; do not model plant kills as a source of stacks."
+    }
+  ],
+  "systems": [
+    {
+      "field": "reforger_recent_item_queue",
+      "before": null,
+      "after": true,
+      "queue_length": null,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ]
+    },
+    {
+      "field": "banked_mana_persists_between_combats",
+      "before": true,
+      "after": false,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ]
+    },
+    {
+      "field": "coven_500_cashout_armory_display",
+      "before": 450,
+      "after": 500,
+      "status": "official_announcement",
+      "sources": [
+        "zh",
+        "en"
+      ],
+      "note": "Display correction only; no additional payout buff stated."
+    },
+    {
+      "field": "armory_cancel",
+      "status": "conflicting_official_pages",
+      "sources": [
+        "zh",
+        "en",
+        "follow_the_fix"
+      ],
+      "client_verification": "pending"
+    }
+  ],
+  "coaching_implications": [
+    {
+      "topic_zh_tw": "特性拼圖",
+      "status": "inference_from_official_changes",
+      "related_ids": [
+        "DA_Krug18",
+        "DA_18_Kennen",
+        "DA_18_Ivern",
+        "DA_18_Summoner",
+        "DA_18_Sprykin",
+        "DA_18_Elderwood"
+      ],
+      "change_refs": [
+        "champions.trait_added"
+      ],
+      "guidance_zh_tw": "石怪可補喚物大師；凱能讓七百戰老兵不必依賴徽章；埃爾文能補神木精靈。計數要使用補正後 trait_ids，並同時評估七百戰老兵與植物的削弱。",
+      "ranking_status": "not_measured"
+    },
+    {
+      "topic_zh_tw": "峽谷巨獸低費重抽",
+      "status": "inference_from_official_changes",
+      "related_ids": [
+        "DA_Cinderling18",
+        "DA_18_Sentry",
+        "DA_Riftbeast18"
+      ],
+      "change_refs": [
+        "champions.spell_damage_ad",
+        "champions.spell_damage_ap",
+        "traits.ad_ap_percent_at_7"
+      ],
+      "guidance_zh_tw": "樹精與小石子獲增強，值得在來牌、裝備適合時重評一費重抽；七峽谷巨獸物攻／魔攻降低，不能把低費增強外推成高門檻全線增強。",
+      "ranking_status": "not_measured"
+    },
+    {
+      "topic_zh_tw": "其他低費投資",
+      "status": "inference_from_official_changes",
+      "related_ids": [
+        "DA_18_Kobuko",
+        "DA_18_Leona",
+        "DA_18_Ornn",
+        "DA_18_Elise",
+        "DA_18_Kayle",
+        "DA_18_Warwick"
+      ],
+      "change_refs": [
+        "champions.spell_damage_hp_percent",
+        "champions.spell_damage_armor_scaling",
+        "champions.artifact_threshold",
+        "champions.spell_damage_ap",
+        "champions.on_hit_spell_damage_ap",
+        "champions.bite_damage"
+      ],
+      "guidance_zh_tw": "柯布柯生命係數、雷歐娜物防係數提升；鄂爾第二、第三件神器門檻降低。伊莉絲與凱爾可重新評估帶裝，沃維克一二星未改、三星以上咬擊增強；柯布柯疑似誤植傷害不可補猜。",
+      "ranking_status": "not_measured"
+    },
+    {
+      "topic_zh_tw": "河蟹與提摩",
+      "status": "inference_from_official_changes",
+      "related_ids": [
+        "DA_Scuttlecrab18",
+        "DA_18_Teemo",
+        "DA_18_LeBlanc"
+      ],
+      "change_refs": [
+        "champions.attacks_while_burrowed",
+        "champions.base_ad",
+        "champions.shroom_print_chance_percent",
+        "champions.shroom_visual_size",
+        "champions.unit_printing"
+      ],
+      "guidance_zh_tw": "河蟹鑽地時可攻擊且物攻提高，輸出裝的評估須重做；提摩產菇機率提高，公告只說蘑菇變大，未提供命中範圍數值。勒布朗製造棋子改善未公布幅度，不估算額外經濟。",
+      "ranking_status": "not_measured"
+    },
+    {
+      "topic_zh_tw": "中高費輸出",
+      "status": "inference_from_official_changes",
+      "related_ids": [
+        "DA_18_KhaZix",
+        "DA_18_Aphelios"
+      ],
+      "change_refs": [
+        "champions.base_damage_ap",
+        "champions.isolated_damage_ap",
+        "champions.lunar_blast_damage"
+      ],
+      "guidance_zh_tw": "卡力斯基礎與孤立傷害提高，復盤仍應檢查孤立目標條件；亞菲利歐公告所列技能值提高。未列出的星級或其他技能數值不外推。",
+      "ranking_status": "not_measured"
+    },
+    {
+      "topic_zh_tw": "特性節奏",
+      "status": "inference_from_official_changes",
+      "related_ids": [
+        "DA_18_Eclipse",
+        "DA_18_Inferno",
+        "DA_Primal18",
+        "DA_18_Fae",
+        "DA_18_Coven"
+      ],
+      "change_refs": [
+        "traits.delay_seconds",
+        "traits.repeat_kill_seconds",
+        "traits.burn",
+        "traits.phoenix_max_components",
+        "traits.phoenix_kills_per_component",
+        "traits.final_gold_breakpoint",
+        "traits.essence_per_loss"
+      ],
+      "guidance_zh_tw": "日蝕第一次處決更晚、後續更快，需重評前排能否撐到啟動；地獄火使者高門檻燃燒與野性鳳凰組件產出改善。妖精末段金錢門檻降低，仍是高條件目標；女巫精粹衝突未決，不算精準敗場兌現。",
+      "ranking_status": "not_measured"
+    },
+    {
+      "topic_zh_tw": "增幅選擇與收入預算",
+      "status": "inference_from_official_changes",
+      "related_ids": [
+        "DA_AdvancedLoan",
+        "DA_ComebackStory",
+        "DA_Corrosion",
+        "DA_ElectrochargeII",
+        "DA_FocusedFire",
+        "DA_ForgedInStrength",
+        "DA_InvestmentStrategyI",
+        "DA_InvestmentStrategy",
+        "DA_PandorasItemsIIPlusPlus",
+        "DA_WeStickTogether"
+      ],
+      "change_refs": [
+        "augments.gold",
+        "augments.attack_speed_percent_per_missing_hp",
+        "augments.resist_loss_per_2_seconds",
+        "augments.damage_per_stage",
+        "augments.ad_percent_per_5_seconds",
+        "augments.components",
+        "augments.health_per_interest",
+        "augments.initial_gold",
+        "augments.attack_speed_percent",
+        "augment_nonnumeric_details.bonus_hp_works_with_percent_hp_sources"
+      ],
+      "guidance_zh_tw": "重算貸款與潘朵拉特定變體收入、力量鍛造組件與逆轉佳話攻速；降低腐蝕、電光反擊II、集中火力、投資策略及攜手同行的舊版收益預期。投資策略百分比生命互動已修正，不能只看每利息數字判定整體強弱；按候選名稱、階級與變體確認後才套值。",
+      "ranking_status": "not_measured"
+    },
+    {
+      "topic_zh_tw": "系統與錯誤修正",
+      "status": "inference_from_official_changes",
+      "related_ids": [
+        "DA_Artifact_SeekersArmguard",
+        "DA_18_Elderwood",
+        "DA_18_Coven"
+      ],
+      "change_refs": [
+        "systems.reforger_recent_item_queue",
+        "systems.banked_mana_persists_between_combats",
+        "systems.coven_500_cashout_armory_display",
+        "systems.armory_cancel",
+        "items.stacks_from_non_gameplay_champion_takedowns"
+      ],
+      "guidance_zh_tw": "重鑄器有近期結果保護，但列隊長度未公布，不計算精準洗裝保證；不再以植物擊殺疊護臂，也不假設魔力跨戰鬥保留。女巫500是顯示修正；Esc取消選擇的官方頁面衝突待核。",
+      "ranking_status": "not_measured"
+    }
+  ]
+}

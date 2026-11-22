@@ -1,0 +1,36 @@
+{
+  "set": 18,
+  "patch": "18.7",
+  "revision": "A",
+  "checked_on": "2026-11-21",
+  "timezone": "Asia/Taipei",
+  "target_server": "TW2",
+  "mode": "standard",
+  "status": "verified_with_documented_limitations",
+  "path_base": "S18",
+  "rules": "18.7-rules.json",
+  "catalog": "18.7-catalog.json",
+  "changes": "18.7-changes.json",
+  "overrides": "18.7-overrides.json",
+  "validation": "18.7-validation.json",
+  "vision_dir": "vision/18.7",
+  "source_manifest": "sources/18.7/manifest.json",
+  "previous": {
+    "patch": "18.6",
+    "rules": "18.6-rules.json",
+    "catalog": "18.6-catalog.json",
+    "vision_dir": "vision"
+  },
+  "sha256": {
+    "18.7-rules.json": "c5997c37eb62854071b152c48bc59e5b0f86fbc59153845d711319ab29dfee14",
+    "18.7-catalog.json": "4e9d0256ddede3305ad93b6fd5d9d9ac3416bd632be818273902c8f021648288",
+    "18.7-changes.json": "87504d954ff93edeb4eeaa08ee12b64a3b05624a402118a2267c2701b05d3369",
+    "18.7-overrides.json": "0e1e0f94f5a379968639521bc6d6c20f894350d689d64886c5788b4b7215b94b",
+    "18.7-validation.json": "c3ebff44983d7a37754b46f88bfaca82a7d01d0f88d0845066e0cb222074b3e3",
+    "sources/18.7/manifest.json": "57e8993d544fdca40269ced08d2b47a3bf12c524e064c3a1459c804f7e2ca2f4",
+    "vision/18.7/champions.png": "bd393bfcca8356d26a9bbae1fa730d4bd8f274a2ecf2b3f568a745bf3f3747dc",
+    "vision/18.7/traits.png": "39c65e54e32cba48ccd76ea1e088ef4b73821b9edd5b99080224c6b7a2541549",
+    "vision/18.7/items.png": "b2c8e1dec3a45fc1feaf52bde9a3e5ca5e2c2dc7a498aec298f45ccfdb850b97"
+  },
+  "review_scope": "Official zh-TW/en-US 18.7 balance cross-check, teaching implications, catalog change references, and documented unresolved fields."
+}

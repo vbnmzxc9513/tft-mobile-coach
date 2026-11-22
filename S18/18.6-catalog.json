@@ -1,0 +1,5753 @@
+{
+  "set": 18,
+  "patch": "18.6",
+  "locale": "zh-TW",
+  "data_dragon_build": "16.22.1",
+  "sources": {
+    "tft-champion.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.22.1/data/zh_TW/tft-champion.json",
+      "sha256": "3e74a52ee921788ccd79330b660148351930cb6ba68ec1b30e5d40662aab1370"
+    },
+    "tft-trait.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.22.1/data/zh_TW/tft-trait.json",
+      "sha256": "e179562170ffd3c2a54759a58770c001b2a7be28d27863f698da0ef2978d6866"
+    },
+    "tft-item.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.22.1/data/zh_TW/tft-item.json",
+      "sha256": "377dc71273847b65bc6281678ee11e0a58260f8eebc4a386b85c3dbbc15952b7"
+    },
+    "tft-augments.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.22.1/data/zh_TW/tft-augments.json",
+      "sha256": "0f5c9541cd22db7b6ad045be2e26158c2902c0e7b3f7a98c2a541507fa70bcd1"
+    },
+    "cdragon-zh_tw.json": {
+      "url": "https://raw.communitydragon.org/16.22/cdragon/tft/zh_tw.json",
+      "sha256": "8d5e860d866bb3c6cc740a6e1db0443285cb6bcf214411bfeb4142ffb6e8f8e4"
+    }
+  },
+  "scope": {
+    "augments": "Client candidates, including disabled or conditional entries.",
+    "wisps": "Client candidates, including regular and upgraded variants.",
+    "items": "S18-specific Data Dragon entries, including special items."
+  },
+  "champions": [
+    {
+      "id": "DA_18_Akali_AD",
+      "name": "阿卡莉",
+      "cost": 1,
+      "trait_ids": [
+        "DA_18_Inferno",
+        "DA_18_Adaptor",
+        "DA_18_Slayer"
+      ]
+    },
+    {
+      "id": "DA_18_Camille",
+      "name": "卡蜜兒",
+      "cost": 1,
+      "trait_ids": [
+        "DA_18_Coven",
+        "DA_18_Slayer"
+      ]
+    },
+    {
+      "id": "DA_18_Kobuko",
+      "name": "柯布柯",
+      "cost": 1,
+      "trait_ids": [
+        "DA_18_Sprykin",
+        "DA_18_Brawler"
+      ]
+    },
+    {
+      "id": "DA_18_Leona",
+      "name": "雷歐娜",
+      "cost": 1,
+      "trait_ids": [
+        "DA_18_Solar",
+        "DA_18_Defender"
+      ]
+    },
+    {
+      "id": "DA_18_Ornn",
+      "name": "鄂爾",
+      "cost": 1,
+      "trait_ids": [
+        "DA_18_Elderwood",
+        "DA_18_Defender"
+      ]
+    },
+    {
+      "id": "DA_18_Rakan",
+      "name": "銳空",
+      "cost": 1,
+      "trait_ids": [
+        "DA_18_Fae",
+        "DA_Juggernaut18",
+        "DA_18_Vanguard"
+      ]
+    },
+    {
+      "id": "DA_18_RekSai",
+      "name": "雷珂煞",
+      "cost": 1,
+      "trait_ids": [
+        "DA_18_Blackthorn",
+        "DA_18_Brawler"
+      ]
+    },
+    {
+      "id": "DA_18_Sentry",
+      "name": "小石子",
+      "cost": 1,
+      "trait_ids": [
+        "DA_Riftbeast18",
+        "DA_18_Invoker"
+      ]
+    },
+    {
+      "id": "DA_18_Varus",
+      "name": "法洛士",
+      "cost": 1,
+      "trait_ids": [
+        "DA_18_Inferno",
+        "DA_18_Rapidfire"
+      ]
+    },
+    {
+      "id": "DA_18_Veigar",
+      "name": "維迦",
+      "cost": 1,
+      "trait_ids": [
+        "DA_18_Blackthorn",
+        "DA_18_Sprykin",
+        "DA_18_Spellweaver"
+      ]
+    },
+    {
+      "id": "DA_18_Xayah",
+      "name": "剎雅",
+      "cost": 1,
+      "trait_ids": [
+        "DA_18_Elderwood",
+        "DA_18_Fae",
+        "DA_18_Rapidfire"
+      ]
+    },
+    {
+      "id": "DA_18_Yorick",
+      "name": "約瑞科",
+      "cost": 1,
+      "trait_ids": [
+        "DA_18_Blossom",
+        "DA_Juggernaut18",
+        "DA_18_Summoner"
+      ]
+    },
+    {
+      "id": "DA_Cinderling18",
+      "name": "樹精",
+      "cost": 1,
+      "trait_ids": [
+        "DA_Riftbeast18",
+        "DA_18_Hunter"
+      ]
+    },
+    {
+      "id": "DA_Karma18",
+      "name": "卡瑪",
+      "cost": 1,
+      "trait_ids": [
+        "DA_18_Blossom",
+        "DA_18_Spellweaver"
+      ]
+    },
+    {
+      "id": "DA_18_Alistar",
+      "name": "亞歷斯塔",
+      "cost": 2,
+      "trait_ids": [
+        "DA_18_Elderwood",
+        "DA_18_Brawler"
+      ]
+    },
+    {
+      "id": "DA_18_Caitlyn",
+      "name": "凱特琳",
+      "cost": 2,
+      "trait_ids": [
+        "DA_18_Coven",
+        "DA_18_Hunter"
+      ]
+    },
+    {
+      "id": "DA_18_Elise",
+      "name": "伊莉絲",
+      "cost": 2,
+      "trait_ids": [
+        "DA_18_Coven",
+        "DA_18_Vanguard"
+      ]
+    },
+    {
+      "id": "DA_18_Kayle",
+      "name": "凱爾",
+      "cost": 2,
+      "trait_ids": [
+        "DA_18_Solar",
+        "DA_18_Rapidfire"
+      ]
+    },
+    {
+      "id": "DA_18_LeBlanc",
+      "name": "勒布朗",
+      "cost": 2,
+      "trait_ids": [
+        "DA_18_Elderwood",
+        "DA_18_Spellweaver"
+      ]
+    },
+    {
+      "id": "DA_18_Sejuani",
+      "name": "史瓦妮",
+      "cost": 2,
+      "trait_ids": [
+        "DA_18_Solar",
+        "DA_Juggernaut18"
+      ]
+    },
+    {
+      "id": "DA_18_Shen",
+      "name": "慎",
+      "cost": 2,
+      "trait_ids": [
+        "DA_18_Inferno",
+        "DA_18_Defender"
+      ]
+    },
+    {
+      "id": "DA_18_Teemo",
+      "name": "提摩",
+      "cost": 2,
+      "trait_ids": [
+        "DA_18_Sprykin",
+        "DA_18_Invoker"
+      ]
+    },
+    {
+      "id": "DA_18_Warwick",
+      "name": "沃維克",
+      "cost": 2,
+      "trait_ids": [
+        "DA_18_Blackthorn",
+        "DA_18_Slayer"
+      ]
+    },
+    {
+      "id": "DA_18_Yunara",
+      "name": "尤娜拉",
+      "cost": 2,
+      "trait_ids": [
+        "DA_18_Blossom",
+        "DA_18_Executioner"
+      ]
+    },
+    {
+      "id": "DA_Gromp18_AP",
+      "name": "啾吉",
+      "cost": 2,
+      "trait_ids": [
+        "DA_Riftbeast18",
+        "DA_18_Adaptor"
+      ]
+    },
+    {
+      "id": "DA_Murkwolf18",
+      "name": "魔狼",
+      "cost": 2,
+      "trait_ids": [
+        "DA_Riftbeast18",
+        "DA_18_Slayer"
+      ]
+    },
+    {
+      "id": "DA_Scuttlecrab18",
+      "name": "河蟹",
+      "cost": 2,
+      "trait_ids": [
+        "DA_Riftbeast18",
+        "DA_Juggernaut18"
+      ]
+    },
+    {
+      "id": "DA_18_Azir",
+      "name": "阿祈爾",
+      "cost": 3,
+      "trait_ids": [
+        "DA_18_Blackthorn",
+        "DA_18_Executioner",
+        "DA_18_Summoner"
+      ]
+    },
+    {
+      "id": "DA_18_Cassiopeia",
+      "name": "卡莎碧雅",
+      "cost": 3,
+      "trait_ids": [
+        "DA_18_Coven",
+        "DA_18_Spellweaver"
+      ]
+    },
+    {
+      "id": "DA_18_Diana",
+      "name": "黛安娜",
+      "cost": 3,
+      "trait_ids": [
+        "DA_18_Lunar",
+        "DA_18_Slayer",
+        "DA_18_Vanguard"
+      ]
+    },
+    {
+      "id": "DA_18_Hecarim",
+      "name": "赫克林",
+      "cost": 3,
+      "trait_ids": [
+        "DA_18_Elderwood",
+        "DA_18_Vanguard"
+      ]
+    },
+    {
+      "id": "DA_18_KhaZix",
+      "name": "卡力斯",
+      "cost": 3,
+      "trait_ids": [
+        "DA_18_Rival"
+      ]
+    },
+    {
+      "id": "DA_18_MasterYi_AD",
+      "name": "易大師",
+      "cost": 3,
+      "trait_ids": [
+        "DA_18_Blossom",
+        "DA_18_Adaptor"
+      ]
+    },
+    {
+      "id": "DA_18_Rammus",
+      "name": "拉姆斯",
+      "cost": 3,
+      "trait_ids": [
+        "DA_18_Sprykin",
+        "DA_18_Defender"
+      ]
+    },
+    {
+      "id": "DA_18_Rengar",
+      "name": "雷葛爾",
+      "cost": 3,
+      "trait_ids": [
+        "DA_18_Rival"
+      ]
+    },
+    {
+      "id": "DA_18_Tristana",
+      "name": "崔絲塔娜",
+      "cost": 3,
+      "trait_ids": [
+        "DA_18_Fae",
+        "DA_18_Sprykin",
+        "DA_18_Hunter"
+      ]
+    },
+    {
+      "id": "DA_CrimsonRaptor18",
+      "name": "巨喙鳥媽媽",
+      "cost": 3,
+      "trait_ids": [
+        "DA_Riftbeast18",
+        "DA_18_Summoner",
+        "DA_18_Rapidfire"
+      ]
+    },
+    {
+      "id": "DA_Fiddlesticks18",
+      "name": "費德提克",
+      "cost": 3,
+      "trait_ids": [
+        "DA_FloraFatalis18",
+        "DA_18_Defender",
+        "DA_18_Spellweaver"
+      ]
+    },
+    {
+      "id": "DA_KogMaw18_AD",
+      "name": "寇格魔",
+      "cost": 3,
+      "trait_ids": [
+        "DA_18_Caustic",
+        "DA_18_Adaptor",
+        "DA_18_Invoker"
+      ]
+    },
+    {
+      "id": "DA_Krug18",
+      "name": "石怪",
+      "cost": 3,
+      "trait_ids": [
+        "DA_Riftbeast18",
+        "DA_18_Brawler"
+      ]
+    },
+    {
+      "id": "DA_Vi18",
+      "name": "菲艾",
+      "cost": 3,
+      "trait_ids": [
+        "DA_Primal18",
+        "DA_Juggernaut18"
+      ]
+    },
+    {
+      "id": "DA_18_Ahri",
+      "name": "阿璃",
+      "cost": 4,
+      "trait_ids": [
+        "DA_18_Blossom",
+        "DA_18_Spellweaver"
+      ]
+    },
+    {
+      "id": "DA_18_Aphelios",
+      "name": "亞菲利歐",
+      "cost": 4,
+      "trait_ids": [
+        "DA_18_Lunar",
+        "DA_18_Rapidfire"
+      ]
+    },
+    {
+      "id": "DA_18_Ezreal",
+      "name": "伊澤瑞爾",
+      "cost": 4,
+      "trait_ids": [
+        "DA_18_Elderwood",
+        "DA_18_Executioner"
+      ]
+    },
+    {
+      "id": "DA_18_Lillia",
+      "name": "莉莉亞",
+      "cost": 4,
+      "trait_ids": [
+        "DA_18_Fae",
+        "DA_18_Defender"
+      ]
+    },
+    {
+      "id": "DA_18_Malphite",
+      "name": "墨菲特",
+      "cost": 4,
+      "trait_ids": [
+        "DA_18_Blackthorn",
+        "DA_18_Battlemage"
+      ]
+    },
+    {
+      "id": "DA_18_Morgana",
+      "name": "魔甘娜",
+      "cost": 4,
+      "trait_ids": [
+        "DA_18_Coven",
+        "DA_18_Invoker"
+      ]
+    },
+    {
+      "id": "DA_18_Sett",
+      "name": "賽特",
+      "cost": 4,
+      "trait_ids": [
+        "DA_18_Blossom",
+        "DA_18_Brawler"
+      ]
+    },
+    {
+      "id": "DA_18_Sivir",
+      "name": "希維爾",
+      "cost": 4,
+      "trait_ids": [
+        "DA_Primal18",
+        "DA_18_Hunter"
+      ]
+    },
+    {
+      "id": "DA_18_Soraka",
+      "name": "索拉卡",
+      "cost": 4,
+      "trait_ids": [
+        "DA_FloraFatalis18",
+        "DA_18_Executioner"
+      ]
+    },
+    {
+      "id": "DA_18_Zyra",
+      "name": "枷蘿",
+      "cost": 4,
+      "trait_ids": [
+        "DA_18_ZyraUniqueTrait",
+        "DA_18_Summoner"
+      ]
+    },
+    {
+      "id": "DA_Amumu18",
+      "name": "阿姆姆",
+      "cost": 4,
+      "trait_ids": [
+        "DA_18_Inferno",
+        "DA_Juggernaut18"
+      ]
+    },
+    {
+      "id": "DA_Brambleback18",
+      "name": "樹精長老",
+      "cost": 4,
+      "trait_ids": [
+        "DA_Riftbeast18",
+        "DA_18_Slayer"
+      ]
+    },
+    {
+      "id": "DA_Nidalee18_AP",
+      "name": "奈德麗",
+      "cost": 4,
+      "trait_ids": [
+        "DA_Primal18",
+        "DA_18_Adaptor"
+      ]
+    },
+    {
+      "id": "DA_Sentinel18",
+      "name": "守望者",
+      "cost": 4,
+      "trait_ids": [
+        "DA_Riftbeast18",
+        "DA_18_Vanguard",
+        "DA_18_Invoker"
+      ]
+    },
+    {
+      "id": "DA_18_Alune",
+      "name": "亞盧妮",
+      "cost": 5,
+      "trait_ids": [
+        "DA_AluneUniqueTrait18",
+        "DA_18_Lunar",
+        "DA_18_Spellweaver"
+      ]
+    },
+    {
+      "id": "DA_18_Ashe",
+      "name": "艾希",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_Blossom",
+        "DA_18_Hunter"
+      ]
+    },
+    {
+      "id": "DA_18_ElderDragon",
+      "name": "遠古巨龍",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_ApexPredator",
+        "DA_Riftbeast18"
+      ]
+    },
+    {
+      "id": "DA_18_GnarSmall",
+      "name": "吶兒",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_Elderwood",
+        "DA_18_Sprykin",
+        "DA_18_Brawler"
+      ]
+    },
+    {
+      "id": "DA_18_Ivern",
+      "name": "埃爾文",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_Greenfather"
+      ]
+    },
+    {
+      "id": "DA_18_Kennen",
+      "name": "凱能",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_Inferno",
+        "DA_18_Executioner"
+      ]
+    },
+    {
+      "id": "DA_18_Maokai",
+      "name": "茂凱",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_Maokai_UniqueTrait",
+        "DA_Juggernaut18"
+      ]
+    },
+    {
+      "id": "DA_Draven18",
+      "name": "達瑞文",
+      "cost": 5,
+      "trait_ids": [
+        "DA_DravenUniqueTrait18"
+      ]
+    },
+    {
+      "id": "DA_Lux18_Base",
+      "name": "拉克絲",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_LuxUniqueTrait"
+      ]
+    },
+    {
+      "id": "DA_Taric18",
+      "name": "塔里克",
+      "cost": 5,
+      "trait_ids": [
+        "DA_Emerald18",
+        "DA_18_Vanguard"
+      ]
+    }
+  ],
+  "lux_forms": [
+    {
+      "id": "DA_18_Lux_Coven",
+      "name": "拉克絲(女巫)",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_Coven",
+        "DA_18_LuxUniqueTrait"
+      ],
+      "base_champion_id": "DA_Lux18_Base"
+    },
+    {
+      "id": "DA_18_Lux_Elderwood",
+      "name": "拉克絲(神木精靈)",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_Elderwood",
+        "DA_18_LuxUniqueTrait"
+      ],
+      "base_champion_id": "DA_Lux18_Base"
+    },
+    {
+      "id": "DA_18_Lux_Fae",
+      "name": "拉克絲(妖精)",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_Fae",
+        "DA_18_LuxUniqueTrait"
+      ],
+      "base_champion_id": "DA_Lux18_Base"
+    },
+    {
+      "id": "DA_18_Lux_Inferno",
+      "name": "拉克絲(地獄火使者)",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_Inferno",
+        "DA_18_LuxUniqueTrait"
+      ],
+      "base_champion_id": "DA_Lux18_Base"
+    },
+    {
+      "id": "DA_18_Lux_Moonbeam",
+      "name": "拉克絲(月華)",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_Lunar",
+        "DA_18_LuxUniqueTrait"
+      ],
+      "base_champion_id": "DA_Lux18_Base"
+    },
+    {
+      "id": "DA_18_Lux_Primal",
+      "name": "拉克絲(野性)",
+      "cost": 5,
+      "trait_ids": [
+        "DA_Primal18",
+        "DA_18_LuxUniqueTrait"
+      ],
+      "base_champion_id": "DA_Lux18_Base"
+    },
+    {
+      "id": "DA_18_Lux_Sunbeam",
+      "name": "拉克絲(日輝)",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_Solar",
+        "DA_18_LuxUniqueTrait"
+      ],
+      "base_champion_id": "DA_Lux18_Base"
+    },
+    {
+      "id": "DA_Lux18_Blackthorn",
+      "name": "拉克絲(黑荊棘)",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_Blackthorn",
+        "DA_18_LuxUniqueTrait"
+      ],
+      "base_champion_id": "DA_Lux18_Base"
+    },
+    {
+      "id": "DA_Lux18_Blossom",
+      "name": "拉克絲(盛放繁花)",
+      "cost": 5,
+      "trait_ids": [
+        "DA_18_Blossom",
+        "DA_18_LuxUniqueTrait"
+      ],
+      "base_champion_id": "DA_Lux18_Base"
+    }
+  ],
+  "traits": [
+    {
+      "id": "DA_18_Adaptor",
+      "name": "幻化者",
+      "breakpoints": [
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "DA_18_ApexPredator",
+      "name": "頂尖掠食者",
+      "breakpoints": [
+        1
+      ]
+    },
+    {
+      "id": "DA_18_Battlemage",
+      "name": "巨岩壁壘",
+      "breakpoints": [
+        1
+      ]
+    },
+    {
+      "id": "DA_18_Blackthorn",
+      "name": "黑荊棘",
+      "breakpoints": [
+        2,
+        4,
+        6
+      ]
+    },
+    {
+      "id": "DA_18_Blossom",
+      "name": "盛放繁花",
+      "breakpoints": [
+        3,
+        5,
+        7,
+        9,
+        11
+      ]
+    },
+    {
+      "id": "DA_18_Brawler",
+      "name": "武鬥家",
+      "breakpoints": [
+        2,
+        4,
+        6
+      ]
+    },
+    {
+      "id": "DA_18_Caustic",
+      "name": "腐蝕",
+      "breakpoints": [
+        1
+      ]
+    },
+    {
+      "id": "DA_18_Coven",
+      "name": "女巫",
+      "breakpoints": [
+        3,
+        4,
+        5,
+        7
+      ]
+    },
+    {
+      "id": "DA_18_Defender",
+      "name": "捍衛者",
+      "breakpoints": [
+        2,
+        4,
+        6
+      ]
+    },
+    {
+      "id": "DA_18_Eclipse",
+      "name": "日蝕",
+      "breakpoints": [
+        null
+      ]
+    },
+    {
+      "id": "DA_18_Elderwood",
+      "name": "神木精靈",
+      "breakpoints": [
+        3,
+        5,
+        7,
+        9,
+        11
+      ]
+    },
+    {
+      "id": "DA_18_Executioner",
+      "name": "處刑者",
+      "breakpoints": [
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "DA_18_Fae",
+      "name": "妖精",
+      "breakpoints": [
+        2,
+        4
+      ]
+    },
+    {
+      "id": "DA_18_Greenfather",
+      "name": "綠林",
+      "breakpoints": [
+        1
+      ]
+    },
+    {
+      "id": "DA_18_Hunter",
+      "name": "獵手",
+      "breakpoints": [
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "DA_18_Inferno",
+      "name": "地獄火使者",
+      "breakpoints": [
+        2,
+        3,
+        5,
+        7
+      ]
+    },
+    {
+      "id": "DA_18_Invoker",
+      "name": "神諭者",
+      "breakpoints": [
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "DA_18_Lunar",
+      "name": "月光使者",
+      "breakpoints": [
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "DA_18_LuxUniqueTrait",
+      "name": "聖靈使",
+      "breakpoints": [
+        1
+      ]
+    },
+    {
+      "id": "DA_18_Maokai_UniqueTrait",
+      "name": "原始林",
+      "breakpoints": [
+        1
+      ]
+    },
+    {
+      "id": "DA_18_Rapidfire",
+      "name": "速射",
+      "breakpoints": [
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "DA_18_Rival",
+      "name": "仇敵",
+      "breakpoints": [
+        1,
+        1,
+        2
+      ]
+    },
+    {
+      "id": "DA_18_Slayer",
+      "name": "劫肆者",
+      "breakpoints": [
+        2,
+        4,
+        6
+      ]
+    },
+    {
+      "id": "DA_18_Solar",
+      "name": "日輝之光",
+      "breakpoints": [
+        3
+      ]
+    },
+    {
+      "id": "DA_18_Spellweaver",
+      "name": "術士",
+      "breakpoints": [
+        2,
+        4,
+        6
+      ]
+    },
+    {
+      "id": "DA_18_Sprykin",
+      "name": "百戰老兵",
+      "breakpoints": [
+        3,
+        5,
+        7
+      ]
+    },
+    {
+      "id": "DA_18_Summoner",
+      "name": "喚物大師",
+      "breakpoints": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": "DA_18_Vanguard",
+      "name": "先鋒戰士",
+      "breakpoints": [
+        2,
+        4,
+        6
+      ]
+    },
+    {
+      "id": "DA_18_ZyraUniqueTrait",
+      "name": "荊棘少女",
+      "breakpoints": [
+        1
+      ]
+    },
+    {
+      "id": "DA_AluneUniqueTrait18",
+      "name": "調節",
+      "breakpoints": [
+        1
+      ]
+    },
+    {
+      "id": "DA_DravenUniqueTrait18",
+      "name": "賞金獵手",
+      "breakpoints": [
+        1
+      ]
+    },
+    {
+      "id": "DA_Emerald18",
+      "name": "翡翠化身",
+      "breakpoints": [
+        1
+      ]
+    },
+    {
+      "id": "DA_FloraFatalis18",
+      "name": "絕命花華",
+      "breakpoints": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "DA_Juggernaut18",
+      "name": "重裝戰士",
+      "breakpoints": [
+        2,
+        4,
+        6
+      ]
+    },
+    {
+      "id": "DA_Primal18",
+      "name": "野性",
+      "breakpoints": [
+        2,
+        4
+      ]
+    },
+    {
+      "id": "DA_Riftbeast18",
+      "name": "峽谷巨獸",
+      "breakpoints": [
+        3,
+        5,
+        7,
+        10
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "DA_18_EmblemBlackthorn",
+      "name": "黑荊棘徽章",
+      "component_ids": [
+        "DA_Component_Spatula",
+        "DA_Component_GiantsBelt"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemBlossom",
+      "name": "盛放繁花徽章",
+      "component_ids": [
+        "DA_Component_Spatula",
+        "DA_Component_NeedlesslyLargeRod"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemBrawler",
+      "name": "武鬥家徽章",
+      "component_ids": [
+        "DA_Component_FryingPan",
+        "DA_Component_GiantsBelt"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemCoven",
+      "name": "女巫徽章",
+      "component_ids": []
+    },
+    {
+      "id": "DA_18_EmblemDefender",
+      "name": "捍衛者徽章",
+      "component_ids": []
+    },
+    {
+      "id": "DA_18_EmblemElderwood",
+      "name": "神木精靈徽章",
+      "component_ids": [
+        "DA_Component_Spatula",
+        "DA_Component_ChainVest"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemExecutioner",
+      "name": "處刑者徽章",
+      "component_ids": [
+        "DA_Component_FryingPan",
+        "DA_Component_SparringGloves"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemFae",
+      "name": "妖精徽章",
+      "component_ids": [
+        "DA_Component_Spatula",
+        "DA_Component_BFSword"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemFloraFatalis",
+      "name": "絕命花華徽章",
+      "component_ids": []
+    },
+    {
+      "id": "DA_18_EmblemFloraFatalisAugment",
+      "name": "絕命花華徽章",
+      "component_ids": []
+    },
+    {
+      "id": "DA_18_EmblemHunter",
+      "name": "獵手徽章",
+      "component_ids": [
+        "DA_Component_FryingPan",
+        "DA_Component_BFSword"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemInferno",
+      "name": "地獄火使者徽章",
+      "component_ids": [
+        "DA_Component_Spatula",
+        "DA_Component_RecurveBow"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemInvoker",
+      "name": "神諭者徽章",
+      "component_ids": [
+        "DA_Component_FryingPan",
+        "DA_Component_TearOfTheGoddess"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemJuggernaut",
+      "name": "重裝戰士徽章",
+      "component_ids": []
+    },
+    {
+      "id": "DA_18_EmblemLunar",
+      "name": "月華徽章",
+      "component_ids": [
+        "DA_Component_Spatula",
+        "DA_Component_TearOfTheGoddess"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemPrimal",
+      "name": "野性徽章",
+      "component_ids": [
+        "DA_Component_Spatula",
+        "DA_Component_SparringGloves"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemRapidfire",
+      "name": "速射徽章",
+      "component_ids": [
+        "DA_Component_FryingPan",
+        "DA_Component_RecurveBow"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemSlayer",
+      "name": "劫肆者徽章",
+      "component_ids": [
+        "DA_Component_FryingPan",
+        "DA_Component_NegatronCloak"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemSpellweaver",
+      "name": "術士徽章",
+      "component_ids": [
+        "DA_Component_FryingPan",
+        "DA_Component_NeedlesslyLargeRod"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemSprykin",
+      "name": "百戰老兵徽章",
+      "component_ids": [
+        "DA_Component_Spatula",
+        "DA_Component_NegatronCloak"
+      ]
+    },
+    {
+      "id": "DA_18_EmblemVanguard",
+      "name": "先鋒戰士徽章",
+      "component_ids": [
+        "DA_Component_FryingPan",
+        "DA_Component_ChainVest"
+      ]
+    },
+    {
+      "id": "DA_AbilityBooster18",
+      "name": "魔攻強化",
+      "component_ids": []
+    },
+    {
+      "id": "DA_AdaptiveHelm",
+      "name": "適性神盔",
+      "component_ids": [
+        "DA_Component_TearOfTheGoddess",
+        "DA_Component_NegatronCloak"
+      ]
+    },
+    {
+      "id": "DA_AdaptiveHelm_Radiant",
+      "name": "聖光適性神盔",
+      "component_ids": []
+    },
+    {
+      "id": "DA_ArchangelsStaff",
+      "name": "大天使之杖",
+      "component_ids": [
+        "DA_Component_NeedlesslyLargeRod",
+        "DA_Component_TearOfTheGoddess"
+      ]
+    },
+    {
+      "id": "DA_ArchangelsStaffRadiant",
+      "name": "聖光大天使之杖",
+      "component_ids": []
+    },
+    {
+      "id": "DA_ArmorMRBooster18",
+      "name": "雙防強化",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_AegisOfDawn",
+      "name": "黎明聖盾",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_AegisOfDusk",
+      "name": "黃昏聖盾",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_BlightingJewel",
+      "name": "枯萎寶石",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_Dawncore",
+      "name": "破曉之核",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_EternalPact",
+      "name": "永恆契約",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_Fishbones",
+      "name": "惡鯊火箭",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_ForbiddenIdol",
+      "name": "禁忌之像",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_GamblersBlade",
+      "name": "賭徒之刀",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_GoldCollector",
+      "name": "金幣蒐集者",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_HellfireHatchet",
+      "name": "獄火手斧",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_HorizonFocus",
+      "name": "視界專注",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_Hullcrusher",
+      "name": "碎船戰斧",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_InfinityForce",
+      "name": "無盡之力",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_LichBane",
+      "name": "巫妖之禍",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_LightshieldCrest",
+      "name": "光盾之紋",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_LudensTempest",
+      "name": "盧登驟雨",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_Manazane",
+      "name": "魔力之蘊",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_Mittens",
+      "name": "縮小手套",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_MogulsMail",
+      "name": "權貴之甲",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_NavoriFlickerblade",
+      "name": "閃刃",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_RapidFireCannon",
+      "name": "衝擊火炮",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_SeekersArmguard",
+      "name": "探索者護腕",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_SilvermereDawn",
+      "name": "銀織黎明",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_StatikkShiv",
+      "name": "史提克彈簧刀",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_TheIndomitable",
+      "name": "不屈鬥魂",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_TitanicHydra",
+      "name": "泰坦九頭蛇",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_VoidGauntlet",
+      "name": "虛空武鬥場",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_WitsEnd",
+      "name": "智慧末刃",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Artifact_ZhonyasParadox",
+      "name": "中婭悖論之鐘",
+      "component_ids": []
+    },
+    {
+      "id": "DA_AttackBooster18",
+      "name": "物攻強化",
+      "component_ids": []
+    },
+    {
+      "id": "DA_BlastPotion18",
+      "name": "爆炸藥水",
+      "component_ids": []
+    },
+    {
+      "id": "DA_BlastPotion18_Radiant",
+      "name": "聖光爆炸藥水",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Bloodthirster",
+      "name": "嗜血者",
+      "component_ids": [
+        "DA_Component_BFSword",
+        "DA_Component_NegatronCloak"
+      ]
+    },
+    {
+      "id": "DA_BloodthirsterRadiant",
+      "name": "聖光嗜血者",
+      "component_ids": []
+    },
+    {
+      "id": "DA_BlueBuff",
+      "name": "藍Buff",
+      "component_ids": [
+        "DA_Component_TearOfTheGoddess",
+        "DA_Component_TearOfTheGoddess"
+      ]
+    },
+    {
+      "id": "DA_BlueBuffRadiant",
+      "name": "聖光藍Buff",
+      "component_ids": []
+    },
+    {
+      "id": "DA_BrambleVest",
+      "name": "刺藤胸甲",
+      "component_ids": [
+        "DA_Component_ChainVest",
+        "DA_Component_ChainVest"
+      ]
+    },
+    {
+      "id": "DA_BrambleVestRadiant",
+      "name": "聖光刺藤胸甲",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Component_BFSword",
+      "name": "暴風之劍",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Component_ChainVest",
+      "name": "鎖子甲",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Component_FryingPan",
+      "name": "平底鍋",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Component_GiantsBelt",
+      "name": "巨人腰帶",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Component_NeedlesslyLargeRod",
+      "name": "巨型魔棒",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Component_NegatronCloak",
+      "name": "負極斗篷",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Component_RecurveBow",
+      "name": "反曲弓",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Component_SparringGloves",
+      "name": "格鬥手套",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Component_Spatula",
+      "name": "鍋鏟",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Component_TearOfTheGoddess",
+      "name": "女神之淚",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Consumable_ChampionDuplicator",
+      "name": "英雄複製裝置",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Consumable_GoldenItemRemover",
+      "name": "黃金裝備移除器",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Consumable_ItemRemover",
+      "name": "裝備移除器",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Consumable_LesserChampionDuplicator",
+      "name": "初級英雄複製裝置",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Crownguard",
+      "name": "皇冠守衛",
+      "component_ids": [
+        "DA_Component_NeedlesslyLargeRod",
+        "DA_Component_ChainVest"
+      ]
+    },
+    {
+      "id": "DA_CrownguardRadiant",
+      "name": "聖光皇冠守衛",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Deathblade",
+      "name": "死神之刃",
+      "component_ids": [
+        "DA_Component_BFSword",
+        "DA_Component_BFSword"
+      ]
+    },
+    {
+      "id": "DA_DeathbladeRadiant",
+      "name": "聖光死神之刃",
+      "component_ids": []
+    },
+    {
+      "id": "DA_DragonsClaw",
+      "name": "龍之爪",
+      "component_ids": [
+        "DA_Component_NegatronCloak",
+        "DA_Component_NegatronCloak"
+      ]
+    },
+    {
+      "id": "DA_DragonsClawRadiant",
+      "name": "聖光龍之爪",
+      "component_ids": []
+    },
+    {
+      "id": "DA_EdgeOfNight",
+      "name": "夜色緣界",
+      "component_ids": [
+        "DA_Component_BFSword",
+        "DA_Component_ChainVest"
+      ]
+    },
+    {
+      "id": "DA_EdgeOfNightRadiant",
+      "name": "聖光夜色緣界",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Evenshroud",
+      "name": "均等法衣",
+      "component_ids": [
+        "DA_Component_NegatronCloak",
+        "DA_Component_GiantsBelt"
+      ]
+    },
+    {
+      "id": "DA_EvenshroudRadiant",
+      "name": "聖光均等法衣",
+      "component_ids": []
+    },
+    {
+      "id": "DA_GargoyleStoneplate",
+      "name": "石像鬼磐核",
+      "component_ids": [
+        "DA_Component_ChainVest",
+        "DA_Component_NegatronCloak"
+      ]
+    },
+    {
+      "id": "DA_GargoyleStoneplate_Radiant",
+      "name": "聖光石像鬼磐核",
+      "component_ids": []
+    },
+    {
+      "id": "DA_GiantSlayer",
+      "name": "巨人殺手",
+      "component_ids": [
+        "DA_Component_RecurveBow",
+        "DA_Component_BFSword"
+      ]
+    },
+    {
+      "id": "DA_GiantSlayer_Radiant",
+      "name": "聖光巨人殺手",
+      "component_ids": []
+    },
+    {
+      "id": "DA_GuinsoosRageblade",
+      "name": "鬼索的狂暴之刃",
+      "component_ids": [
+        "DA_Component_RecurveBow",
+        "DA_Component_NeedlesslyLargeRod"
+      ]
+    },
+    {
+      "id": "DA_GuinsoosRagebladeRadiant",
+      "name": "聖光鬼索的狂暴之刃",
+      "component_ids": []
+    },
+    {
+      "id": "DA_HandOfJustice",
+      "name": "正義手套",
+      "component_ids": [
+        "DA_Component_TearOfTheGoddess",
+        "DA_Component_SparringGloves"
+      ]
+    },
+    {
+      "id": "DA_HandOfJusticeRadiant",
+      "name": "聖光正義手套",
+      "component_ids": []
+    },
+    {
+      "id": "DA_HealthBooster18",
+      "name": "生命補充包",
+      "component_ids": []
+    },
+    {
+      "id": "DA_HealthPotion18",
+      "name": "生命藥水",
+      "component_ids": []
+    },
+    {
+      "id": "DA_HealthPotion18_Radiant",
+      "name": "聖光生命藥水",
+      "component_ids": []
+    },
+    {
+      "id": "DA_HextechGunblade",
+      "name": "海克斯科技槍刃",
+      "component_ids": [
+        "DA_Component_BFSword",
+        "DA_Component_NeedlesslyLargeRod"
+      ]
+    },
+    {
+      "id": "DA_HextechGunbladeRadiant",
+      "name": "聖光海克斯科技槍刃",
+      "component_ids": []
+    },
+    {
+      "id": "DA_InfinityEdge",
+      "name": "無盡之刃",
+      "component_ids": [
+        "DA_Component_BFSword",
+        "DA_Component_SparringGloves"
+      ]
+    },
+    {
+      "id": "DA_InfinityEdgeRadiant",
+      "name": "聖光無盡之刃",
+      "component_ids": []
+    },
+    {
+      "id": "DA_IonicSpark",
+      "name": "離子星火",
+      "component_ids": [
+        "DA_Component_NeedlesslyLargeRod",
+        "DA_Component_NegatronCloak"
+      ]
+    },
+    {
+      "id": "DA_IonicSparkRadiant",
+      "name": "聖光離子星火",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Item_Artifact_TalismanOfAscension",
+      "name": "昇華護符",
+      "component_ids": []
+    },
+    {
+      "id": "DA_JeweledGauntlet",
+      "name": "寶石手套",
+      "component_ids": [
+        "DA_Component_SparringGloves",
+        "DA_Component_NeedlesslyLargeRod"
+      ]
+    },
+    {
+      "id": "DA_JeweledGauntletRadiant",
+      "name": "聖光寶石手套",
+      "component_ids": []
+    },
+    {
+      "id": "DA_KrakensFury",
+      "name": "海妖之怒",
+      "component_ids": [
+        "DA_Component_RecurveBow",
+        "DA_Component_NegatronCloak"
+      ]
+    },
+    {
+      "id": "DA_KrakensFury_Radiant",
+      "name": "聖光海妖之怒",
+      "component_ids": []
+    },
+    {
+      "id": "DA_LastWhisper",
+      "name": "最後耳語",
+      "component_ids": [
+        "DA_Component_RecurveBow",
+        "DA_Component_SparringGloves"
+      ]
+    },
+    {
+      "id": "DA_LastWhisperRadiant",
+      "name": "聖光最後耳語",
+      "component_ids": []
+    },
+    {
+      "id": "DA_LuckyItemChest",
+      "name": "幸運道具寶箱",
+      "component_ids": []
+    },
+    {
+      "id": "DA_ManaPotion18",
+      "name": "魔力藥水",
+      "component_ids": []
+    },
+    {
+      "id": "DA_ManaPotion18_Radiant",
+      "name": "聖光魔力藥水",
+      "component_ids": []
+    },
+    {
+      "id": "DA_ManaRegenBooster18",
+      "name": "魔力回復強化",
+      "component_ids": []
+    },
+    {
+      "id": "DA_MasterworkUpgrade",
+      "name": "傑作升級道具",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Morellonomicon",
+      "name": "黑魔禁書",
+      "component_ids": [
+        "DA_Component_GiantsBelt",
+        "DA_Component_NeedlesslyLargeRod"
+      ]
+    },
+    {
+      "id": "DA_MorellonomiconRadiant",
+      "name": "聖光黑魔禁書",
+      "component_ids": []
+    },
+    {
+      "id": "DA_NashorsTooth",
+      "name": "納什之牙",
+      "component_ids": [
+        "DA_Component_RecurveBow",
+        "DA_Component_GiantsBelt"
+      ]
+    },
+    {
+      "id": "DA_NashorsToothRadiant",
+      "name": "聖光納什之牙",
+      "component_ids": []
+    },
+    {
+      "id": "DA_ProtectorsVow",
+      "name": "保衛者之誓",
+      "component_ids": [
+        "DA_Component_ChainVest",
+        "DA_Component_TearOfTheGoddess"
+      ]
+    },
+    {
+      "id": "DA_ProtectorsVowRadiant",
+      "name": "聖光保衛者之誓",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Quicksilver",
+      "name": "水銀兜帽",
+      "component_ids": [
+        "DA_Component_NegatronCloak",
+        "DA_Component_SparringGloves"
+      ]
+    },
+    {
+      "id": "DA_QuicksilverRadiant",
+      "name": "聖光水銀兜帽",
+      "component_ids": []
+    },
+    {
+      "id": "DA_RabadonsDeathcap",
+      "name": "死亡之帽",
+      "component_ids": [
+        "DA_Component_NeedlesslyLargeRod",
+        "DA_Component_NeedlesslyLargeRod"
+      ]
+    },
+    {
+      "id": "DA_RabadonsDeathcap_Radiant",
+      "name": "聖光死亡之帽",
+      "component_ids": []
+    },
+    {
+      "id": "DA_RadiantLuckyItemChest",
+      "name": "聖光幸運道具寶箱",
+      "component_ids": []
+    },
+    {
+      "id": "DA_RedBuff",
+      "name": "紅Buff",
+      "component_ids": [
+        "DA_Component_RecurveBow",
+        "DA_Component_RecurveBow"
+      ]
+    },
+    {
+      "id": "DA_RedBuffRadiant",
+      "name": "聖光紅Buff",
+      "component_ids": []
+    },
+    {
+      "id": "DA_Reforger",
+      "name": "重鑄器",
+      "component_ids": []
+    },
+    {
+      "id": "DA_SpearOfShojin",
+      "name": "精進之矛",
+      "component_ids": [
+        "DA_Component_TearOfTheGoddess",
+        "DA_Component_BFSword"
+      ]
+    },
+    {
+      "id": "DA_SpearOfShojinRadiant",
+      "name": "聖光精進之矛",
+      "component_ids": []
+    },
+    {
+      "id": "DA_SpeedBooster18",
+      "name": "攻速強化",
+      "component_ids": []
+    },
+    {
+      "id": "DA_SpiritVisage",
+      "name": "振奮盔甲",
+      "component_ids": [
+        "DA_Component_GiantsBelt",
+        "DA_Component_TearOfTheGoddess"
+      ]
+    },
+    {
+      "id": "DA_SpiritVisage_Radiant",
+      "name": "聖光振奮盔甲",
+      "component_ids": []
+    },
+    {
+      "id": "DA_SteadfastHeart",
+      "name": "堅定之心",
+      "component_ids": [
+        "DA_Component_ChainVest",
+        "DA_Component_SparringGloves"
+      ]
+    },
+    {
+      "id": "DA_SteadfastHeartRadiant",
+      "name": "聖光堅定之心",
+      "component_ids": []
+    },
+    {
+      "id": "DA_SteraksGage",
+      "name": "史特拉克手套",
+      "component_ids": [
+        "DA_Component_BFSword",
+        "DA_Component_GiantsBelt"
+      ]
+    },
+    {
+      "id": "DA_SteraksGageRadiant",
+      "name": "聖光史特拉克手套",
+      "component_ids": []
+    },
+    {
+      "id": "DA_StrikersFlail",
+      "name": "打手連枷",
+      "component_ids": [
+        "DA_Component_GiantsBelt",
+        "DA_Component_SparringGloves"
+      ]
+    },
+    {
+      "id": "DA_StrikersFlailRadiant",
+      "name": "聖光打手連枷",
+      "component_ids": []
+    },
+    {
+      "id": "DA_SunfireCape",
+      "name": "日炎斗篷",
+      "component_ids": [
+        "DA_Component_ChainVest",
+        "DA_Component_GiantsBelt"
+      ]
+    },
+    {
+      "id": "DA_SunfireCape_Radiant",
+      "name": "聖光日炎斗篷",
+      "component_ids": []
+    },
+    {
+      "id": "DA_TacticiansCape",
+      "name": "聯盟棋手披風",
+      "component_ids": [
+        "DA_Component_Spatula",
+        "DA_Component_FryingPan"
+      ]
+    },
+    {
+      "id": "DA_TacticiansCrown",
+      "name": "棋手皇冠",
+      "component_ids": [
+        "DA_Component_Spatula",
+        "DA_Component_Spatula"
+      ]
+    },
+    {
+      "id": "DA_TacticiansShield",
+      "name": "棋手之盾",
+      "component_ids": [
+        "DA_Component_FryingPan",
+        "DA_Component_FryingPan"
+      ]
+    },
+    {
+      "id": "DA_ThiefsGloves",
+      "name": "竊賊手套",
+      "component_ids": [
+        "DA_Component_SparringGloves",
+        "DA_Component_SparringGloves"
+      ]
+    },
+    {
+      "id": "DA_ThiefsGlovesRadiant",
+      "name": "聖光竊賊手套",
+      "component_ids": []
+    },
+    {
+      "id": "DA_TitansResolve",
+      "name": "泰坦的決意",
+      "component_ids": [
+        "DA_Component_RecurveBow",
+        "DA_Component_ChainVest"
+      ]
+    },
+    {
+      "id": "DA_TitansResolve_Radiant",
+      "name": "聖光泰坦的決意",
+      "component_ids": []
+    },
+    {
+      "id": "DA_VoidStaff",
+      "name": "虛空之杖",
+      "component_ids": [
+        "DA_Component_RecurveBow",
+        "DA_Component_TearOfTheGoddess"
+      ]
+    },
+    {
+      "id": "DA_VoidStaffRadiant",
+      "name": "聖光虛空之杖",
+      "component_ids": []
+    },
+    {
+      "id": "DA_WarmogsArmor",
+      "name": "好戰者鎧甲",
+      "component_ids": [
+        "DA_Component_GiantsBelt",
+        "DA_Component_GiantsBelt"
+      ]
+    },
+    {
+      "id": "DA_WarmogsArmorRadiant",
+      "name": "聖光好戰者鎧甲",
+      "component_ids": []
+    }
+  ],
+  "augment_candidates": [
+    {
+      "id": "DA_18_BigGrabBag",
+      "name": "大禮包"
+    },
+    {
+      "id": "DA_18_BlossomTraitAugment",
+      "name": "繁花之喚"
+    },
+    {
+      "id": "DA_18_BranchingOut",
+      "name": "斜槓英雄"
+    },
+    {
+      "id": "DA_18_BranchingOutPlus",
+      "name": "斜槓英雄+"
+    },
+    {
+      "id": "DA_18_CaretakersAlly",
+      "name": "守望者之友"
+    },
+    {
+      "id": "DA_18_CovenTraitAugment",
+      "name": "巫會使徒"
+    },
+    {
+      "id": "DA_18_CovenTraitAugment_LootToAP",
+      "name": "暗黑儀式"
+    },
+    {
+      "id": "DA_18_DuoQueue",
+      "name": "雙排"
+    },
+    {
+      "id": "DA_18_ElderwoodTraitAugment",
+      "name": "自然庇護"
+    },
+    {
+      "id": "DA_18_FOURcing",
+      "name": "四之力"
+    },
+    {
+      "id": "DA_18_FaeTraitAugment",
+      "name": "妖精巨化"
+    },
+    {
+      "id": "DA_18_FloraFatalisAugment",
+      "name": "奪命花華"
+    },
+    {
+      "id": "DA_18_GoodForSomethingI",
+      "name": "死得有價值I"
+    },
+    {
+      "id": "DA_18_InfernoTraitAugment",
+      "name": "開火"
+    },
+    {
+      "id": "DA_18_LunarTraitAugment",
+      "name": "太陽與月亮"
+    },
+    {
+      "id": "DA_18_LunarTraitAugmentPlus",
+      "name": "太陽與月亮+"
+    },
+    {
+      "id": "DA_18_LuxAugmentII",
+      "name": "全來源大師"
+    },
+    {
+      "id": "DA_18_OneTwoFive",
+      "name": "一、二、五！"
+    },
+    {
+      "id": "DA_18_OnesTwosThree",
+      "name": "一、二、三"
+    },
+    {
+      "id": "DA_18_PrimalAugmentPlus_Nidalee",
+      "name": "獸性大發+"
+    },
+    {
+      "id": "DA_18_PrimalAugmentPlus_Sivir",
+      "name": "獸性大發+"
+    },
+    {
+      "id": "DA_18_PrimalAugment_Nidalee",
+      "name": "獸性大發"
+    },
+    {
+      "id": "DA_18_PrimalAugment_Sivir",
+      "name": "獸性大發"
+    },
+    {
+      "id": "DA_18_ResidualMagic",
+      "name": "殘餘魔法"
+    },
+    {
+      "id": "DA_18_ResidualMagicPlus",
+      "name": "殘餘魔法+"
+    },
+    {
+      "id": "DA_18_ResidualMagicPlusPlus",
+      "name": "殘餘魔法++"
+    },
+    {
+      "id": "DA_18_RiftbeastTraitAugment",
+      "name": "戰爭機器 峽谷巨獸"
+    },
+    {
+      "id": "DA_18_RivalsAugment",
+      "name": "領先群雄"
+    },
+    {
+      "id": "DA_18_SolarTraitAugment",
+      "name": "烈陽驕子"
+    },
+    {
+      "id": "DA_18_SprykinAugment",
+      "name": "毛茸茸小夥伴"
+    },
+    {
+      "id": "DA_18_WeightTheWorth",
+      "name": "衡量價值"
+    },
+    {
+      "id": "DA_18_WispRebatePlus",
+      "name": "神火返利"
+    },
+    {
+      "id": "DA_18_WispRebatePlusPlus",
+      "name": "神火返利+"
+    },
+    {
+      "id": "DA_AdvancedLoan",
+      "name": "進階貸款"
+    },
+    {
+      "id": "DA_AdvancedLoanPlus",
+      "name": "進階貸款+"
+    },
+    {
+      "id": "DA_ArcaneViktory",
+      "name": "奧術：維克特必勝"
+    },
+    {
+      "id": "DA_Ascension",
+      "name": "英雄飛昇"
+    },
+    {
+      "id": "DA_AugmentedPower",
+      "name": "增幅之力"
+    },
+    {
+      "id": "DA_BacklineBlueprint",
+      "name": "後排藍圖"
+    },
+    {
+      "id": "DA_BackupBows",
+      "name": "備用弓箭"
+    },
+    {
+      "id": "DA_BandOfThieves",
+      "name": "神偷軍團"
+    },
+    {
+      "id": "DA_BandOfThievesII",
+      "name": "神偷軍團 II"
+    },
+    {
+      "id": "DA_BandOfThievesIIPlus",
+      "name": "神偷軍團II+"
+    },
+    {
+      "id": "DA_BandOfThievesIIPlusPlus",
+      "name": "神偷軍團II++"
+    },
+    {
+      "id": "DA_BaronsLair",
+      "name": "巴龍巢穴"
+    },
+    {
+      "id": "DA_BeltOverflow",
+      "name": "腰帶多多"
+    },
+    {
+      "id": "DA_BirthdayPresent",
+      "name": "生日禮物"
+    },
+    {
+      "id": "DA_BirthdayReunion",
+      "name": "生日團聚"
+    },
+    {
+      "id": "DA_BlackthornTraitAugment",
+      "name": "道具抽取"
+    },
+    {
+      "id": "DA_BodyguardTraining",
+      "name": "保鑣訓練"
+    },
+    {
+      "id": "DA_BonusGift",
+      "name": "額外禮物"
+    },
+    {
+      "id": "DA_BonusGiftPlus",
+      "name": "額外禮物+"
+    },
+    {
+      "id": "DA_BoosterPack",
+      "name": "強化包"
+    },
+    {
+      "id": "DA_BoosterPackPlus",
+      "name": "強化包+"
+    },
+    {
+      "id": "DA_BoosterPackPlusPlus",
+      "name": "強化包++"
+    },
+    {
+      "id": "DA_BoxingLessons",
+      "name": "拳擊訓練"
+    },
+    {
+      "id": "DA_BronzeForLifeI",
+      "name": "銅級之命I"
+    },
+    {
+      "id": "DA_BronzeForLifeII",
+      "name": "銅級之命II"
+    },
+    {
+      "id": "DA_BuildABud",
+      "name": "開局新手包"
+    },
+    {
+      "id": "DA_BuriedTreasuresIII",
+      "name": "地底寶藏 III"
+    },
+    {
+      "id": "DA_CalculatedLoss",
+      "name": "這次戰敗也在計算之中"
+    },
+    {
+      "id": "DA_CallToChaos",
+      "name": "混沌召喚"
+    },
+    {
+      "id": "DA_CalledShot",
+      "name": "打擊宣言"
+    },
+    {
+      "id": "DA_CapitalGainsI",
+      "name": "資本利得I"
+    },
+    {
+      "id": "DA_CapitalGainsII",
+      "name": "資本利得II"
+    },
+    {
+      "id": "DA_CaretakersFavor",
+      "name": "守望者眷顧"
+    },
+    {
+      "id": "DA_CarveAPath",
+      "name": "殺出血路"
+    },
+    {
+      "id": "DA_CelestialBlessingI",
+      "name": "天賜聖典 I"
+    },
+    {
+      "id": "DA_CelestialBlessingII",
+      "name": "天賜聖典 II"
+    },
+    {
+      "id": "DA_CelestialBlessingIII",
+      "name": "天賜聖典 III"
+    },
+    {
+      "id": "DA_ChallengersGrace",
+      "name": "挑戰者恩惠"
+    },
+    {
+      "id": "DA_ChampDelivery",
+      "name": "英雄外送"
+    },
+    {
+      "id": "DA_ChampDeliveryPlus",
+      "name": "英雄外送+"
+    },
+    {
+      "id": "DA_ChampDeliveryPlusPlus",
+      "name": "英雄外送++"
+    },
+    {
+      "id": "DA_ClearMind",
+      "name": "清晰思緒"
+    },
+    {
+      "id": "DA_ClockworkAccelerator",
+      "name": "發條加速器"
+    },
+    {
+      "id": "DA_ClutteredMind",
+      "name": "思緒雜亂"
+    },
+    {
+      "id": "DA_CognitiveOverload",
+      "name": "認知超載"
+    },
+    {
+      "id": "DA_CognitiveTax",
+      "name": "智商稅"
+    },
+    {
+      "id": "DA_CognitiveTaxPlus",
+      "name": "智商稅+"
+    },
+    {
+      "id": "DA_ComebackStory",
+      "name": "逆轉佳話"
+    },
+    {
+      "id": "DA_CommerceCore",
+      "name": "貿易核心"
+    },
+    {
+      "id": "DA_ComponentBuffet",
+      "name": "組件自助餐"
+    },
+    {
+      "id": "DA_ComponentQuest",
+      "name": "組件任務"
+    },
+    {
+      "id": "DA_ConstructACompanion",
+      "name": "打造夥伴"
+    },
+    {
+      "id": "DA_CookingPot",
+      "name": "烹飪鍋"
+    },
+    {
+      "id": "DA_Coronation",
+      "name": "加冕"
+    },
+    {
+      "id": "DA_Corrosion",
+      "name": "腐蝕"
+    },
+    {
+      "id": "DA_CraftedCrafting",
+      "name": "精心製作"
+    },
+    {
+      "id": "DA_CryMeARiver",
+      "name": "淚如泉湧"
+    },
+    {
+      "id": "DA_CyberneticImplants_Gold",
+      "name": "模控機械移植"
+    },
+    {
+      "id": "DA_CyberneticUplink_Gold",
+      "name": "模控機械上鏈"
+    },
+    {
+      "id": "DA_DeadlierBlades",
+      "name": "更致命之刃"
+    },
+    {
+      "id": "DA_DeadlierCaps",
+      "name": "致死之帽"
+    },
+    {
+      "id": "DA_Dummify",
+      "name": "鈍化"
+    },
+    {
+      "id": "DA_EarlyLearnings",
+      "name": "早期教育"
+    },
+    {
+      "id": "DA_ElectrochargeI",
+      "name": "電光反擊 I"
+    },
+    {
+      "id": "DA_ElectrochargeII",
+      "name": "電光反擊 II"
+    },
+    {
+      "id": "DA_EpicRolldown",
+      "name": "史詩重抽"
+    },
+    {
+      "id": "DA_Epoch",
+      "name": "紀元"
+    },
+    {
+      "id": "DA_EpochPlus",
+      "name": "紀元+"
+    },
+    {
+      "id": "DA_ExclusiveCustomization",
+      "name": "量身訂做"
+    },
+    {
+      "id": "DA_ExpectedUnexpectedness",
+      "name": "預料中的意外"
+    },
+    {
+      "id": "DA_Expedition",
+      "name": "遠征"
+    },
+    {
+      "id": "DA_ExplosiveGrowth",
+      "name": "爆炸性成長"
+    },
+    {
+      "id": "DA_ExplosiveGrowthPlus",
+      "name": "爆炸性成長+"
+    },
+    {
+      "id": "DA_ExtraBuckles",
+      "name": "額外扣環"
+    },
+    {
+      "id": "DA_FeelingLucky",
+      "name": "鴻運當頭"
+    },
+    {
+      "id": "DA_FindYourCenter",
+      "name": "中堅自強"
+    },
+    {
+      "id": "DA_Flexible",
+      "name": "靈活變通"
+    },
+    {
+      "id": "DA_FlowingTears",
+      "name": "淚光閃閃"
+    },
+    {
+      "id": "DA_FocusedFire",
+      "name": "集中火力"
+    },
+    {
+      "id": "DA_ForgeAFriend",
+      "name": "鑄造朋友"
+    },
+    {
+      "id": "DA_ForgedInStrength",
+      "name": "力量鍛造"
+    },
+    {
+      "id": "DA_FrontlineFoundation",
+      "name": "前線基礎"
+    },
+    {
+      "id": "DA_FutureFocused",
+      "name": "著眼未來"
+    },
+    {
+      "id": "DA_GainGold",
+      "name": "獲得21金錢"
+    },
+    {
+      "id": "DA_GiantAndMighty",
+      "name": "巨大強悍"
+    },
+    {
+      "id": "DA_GildedSteel",
+      "name": "不破金鋼"
+    },
+    {
+      "id": "DA_GlassCannon_Gold",
+      "name": "玻璃大砲II"
+    },
+    {
+      "id": "DA_GlassCannon_Silver",
+      "name": "玻璃大砲I"
+    },
+    {
+      "id": "DA_GoingLong",
+      "name": "長久之計"
+    },
+    {
+      "id": "DA_GoldDestiny",
+      "name": "金色命運"
+    },
+    {
+      "id": "DA_GoldDestinyPlus",
+      "name": "金色命運+"
+    },
+    {
+      "id": "DA_GoldenEgg",
+      "name": "黃金蛋"
+    },
+    {
+      "id": "DA_GoldenGamble",
+      "name": "黃金豪賭"
+    },
+    {
+      "id": "DA_GoldenGamblePlus",
+      "name": "黃金豪賭+"
+    },
+    {
+      "id": "DA_GoldenGamblePlusPlus",
+      "name": "黃金豪賭++"
+    },
+    {
+      "id": "DA_GroupHugI",
+      "name": "大家來抱抱 I"
+    },
+    {
+      "id": "DA_GroupHugII",
+      "name": "大家來抱抱II"
+    },
+    {
+      "id": "DA_HardBargain",
+      "name": "討價還價"
+    },
+    {
+      "id": "DA_HardCommit",
+      "name": "強力投入"
+    },
+    {
+      "id": "DA_HealingOrbsI",
+      "name": "治癒靈球 I"
+    },
+    {
+      "id": "DA_HealingOrbsII",
+      "name": "治癒靈球 II"
+    },
+    {
+      "id": "DA_HedgeFund",
+      "name": "避險基金"
+    },
+    {
+      "id": "DA_HeroicGrabBag",
+      "name": "英雄禮包"
+    },
+    {
+      "id": "DA_HeroicGrabBagPlus",
+      "name": "英雄禮包+"
+    },
+    {
+      "id": "DA_HeroicGrabBagPlusPlus",
+      "name": "英雄禮包++"
+    },
+    {
+      "id": "DA_HoldTheLine",
+      "name": "堅守前線"
+    },
+    {
+      "id": "DA_Hustler",
+      "name": "私房錢"
+    },
+    {
+      "id": "DA_InfinityProtection",
+      "name": "無限守護"
+    },
+    {
+      "id": "DA_InvestedPlus",
+      "name": "投資+"
+    },
+    {
+      "id": "DA_InvestedPlusPlus",
+      "name": "投資++"
+    },
+    {
+      "id": "DA_InvestmentStrategy",
+      "name": "投資策略II"
+    },
+    {
+      "id": "DA_InvestmentStrategyI",
+      "name": "投資策略I"
+    },
+    {
+      "id": "DA_IronAssets",
+      "name": "鋼鐵素材"
+    },
+    {
+      "id": "DA_ItemGrabBag",
+      "name": "道具組合包I"
+    },
+    {
+      "id": "DA_ItsMeBaby",
+      "name": "是我，寶貝"
+    },
+    {
+      "id": "DA_JeweledLotus_I",
+      "name": "珠光蓮花I"
+    },
+    {
+      "id": "DA_JeweledLotus_II",
+      "name": "珠光蓮花II"
+    },
+    {
+      "id": "DA_KickStart",
+      "name": "加速開始"
+    },
+    {
+      "id": "DA_Kingslayer",
+      "name": "弒君之道"
+    },
+    {
+      "id": "DA_KnowYourEnemy",
+      "name": "知己知彼"
+    },
+    {
+      "id": "DA_LateGameScaling",
+      "name": "大器晚成"
+    },
+    {
+      "id": "DA_LateGameSpecialist",
+      "name": "專打後期"
+    },
+    {
+      "id": "DA_LatentForge",
+      "name": "潛在火爐"
+    },
+    {
+      "id": "DA_LegionOfThrees",
+      "name": "「三」之軍團"
+    },
+    {
+      "id": "DA_LevelUp",
+      "name": "升級！"
+    },
+    {
+      "id": "DA_LivingForge",
+      "name": "活火爐"
+    },
+    {
+      "id": "DA_LoadedDice",
+      "name": "灌鉛骰子"
+    },
+    {
+      "id": "DA_LuckyGloves",
+      "name": "好運手套"
+    },
+    {
+      "id": "DA_LuckyGlovesPlus",
+      "name": "好運手套+"
+    },
+    {
+      "id": "DA_LuxurySubscription",
+      "name": "訂購奢侈品"
+    },
+    {
+      "id": "DA_MagicRoll",
+      "name": "魔法擲骰"
+    },
+    {
+      "id": "DA_MakeshiftArmorI",
+      "name": "臨時戰甲I"
+    },
+    {
+      "id": "DA_MakeshiftArmorII",
+      "name": "臨時戰甲II"
+    },
+    {
+      "id": "DA_MaliciousMonetization",
+      "name": "惡性經營"
+    },
+    {
+      "id": "DA_MaxBuild",
+      "name": "頂裝"
+    },
+    {
+      "id": "DA_Min_Max",
+      "name": "最大最小化"
+    },
+    {
+      "id": "DA_MissedConnections",
+      "name": "就差你一個"
+    },
+    {
+      "id": "DA_MoneyHungryPlus",
+      "name": "貪財+"
+    },
+    {
+      "id": "DA_MoneyHungry_NotBroken",
+      "name": "貪財"
+    },
+    {
+      "id": "DA_MoneyMonsoon",
+      "name": "天外橫財"
+    },
+    {
+      "id": "DA_NestingAnvils",
+      "name": "套娃鐵砧"
+    },
+    {
+      "id": "DA_NestingAnvilsPlus",
+      "name": "套娃鐵砧+"
+    },
+    {
+      "id": "DA_NoScoutNoPivot",
+      "name": "不偵察不換陣容"
+    },
+    {
+      "id": "DA_OneBuffTwoBuff",
+      "name": "一個Buff，兩個Buff"
+    },
+    {
+      "id": "DA_PandorasBench",
+      "name": "潘朵拉的備戰區"
+    },
+    {
+      "id": "DA_PandorasItemsI",
+      "name": "潘朵拉的道具I"
+    },
+    {
+      "id": "DA_PandorasItemsIII",
+      "name": "潘朵拉的道具III"
+    },
+    {
+      "id": "DA_PandorasItemsIIMinus",
+      "name": "潘朵拉的道具II"
+    },
+    {
+      "id": "DA_PandorasItemsIIPlus",
+      "name": "潘朵拉的道具II+"
+    },
+    {
+      "id": "DA_PandorasItemsIIPlusPlus",
+      "name": "潘朵拉的道具II++"
+    },
+    {
+      "id": "DA_PartialAscension",
+      "name": "不完全飛昇"
+    },
+    {
+      "id": "DA_PatienceIsAVirtue",
+      "name": "耐心是美德"
+    },
+    {
+      "id": "DA_PatientStudy",
+      "name": "耐心學習"
+    },
+    {
+      "id": "DA_Pilfer",
+      "name": "盜取"
+    },
+    {
+      "id": "DA_PlotArmor",
+      "name": "主角威能"
+    },
+    {
+      "id": "DA_PortableForge",
+      "name": "攜帶型打鐵舖"
+    },
+    {
+      "id": "DA_PrismaticDestiny",
+      "name": "稜鏡命運"
+    },
+    {
+      "id": "DA_PrismaticDestinyPlus",
+      "name": "稜鏡命運+"
+    },
+    {
+      "id": "DA_PrismaticTicket",
+      "name": "稜鏡票券"
+    },
+    {
+      "id": "DA_PromisedProtection",
+      "name": "誓言守護"
+    },
+    {
+      "id": "DA_QuickStreaks",
+      "name": "接二連三"
+    },
+    {
+      "id": "DA_RadiantRascal",
+      "name": "聖光無賴"
+    },
+    {
+      "id": "DA_RadiantRelic",
+      "name": "聖物抉擇"
+    },
+    {
+      "id": "DA_Recombobulator",
+      "name": "重整裝置"
+    },
+    {
+      "id": "DA_Replication",
+      "name": "複製"
+    },
+    {
+      "id": "DA_Retribution",
+      "name": "復仇"
+    },
+    {
+      "id": "DA_RollingForDays",
+      "name": "抽好抽滿"
+    },
+    {
+      "id": "DA_SalvageBin",
+      "name": "回收再利用"
+    },
+    {
+      "id": "DA_SalvageBinPlus",
+      "name": "回收再利用+"
+    },
+    {
+      "id": "DA_SeraphimsStaff",
+      "name": "熾天使之杖"
+    },
+    {
+      "id": "DA_ShimmerscaleEssence",
+      "name": "微光龍鱗精粹"
+    },
+    {
+      "id": "DA_ShoppingSpree",
+      "name": "買不手軟"
+    },
+    {
+      "id": "DA_SilverDestiny",
+      "name": "銀色命運"
+    },
+    {
+      "id": "DA_SilverDestinyPlus",
+      "name": "銀色命運+"
+    },
+    {
+      "id": "DA_SilverDestinyPlusPlus",
+      "name": "銀色命運++"
+    },
+    {
+      "id": "DA_SilverSpoon",
+      "name": "銀湯匙"
+    },
+    {
+      "id": "DA_Slammin",
+      "name": "砸起來"
+    },
+    {
+      "id": "DA_SlamminPlus",
+      "name": "砸起來+"
+    },
+    {
+      "id": "DA_SliceOfLife",
+      "name": "循序漸進"
+    },
+    {
+      "id": "DA_SlightlyMagicRoll",
+      "name": "一點點重抽魔法"
+    },
+    {
+      "id": "DA_SmallGrabBag",
+      "name": "小型禮包"
+    },
+    {
+      "id": "DA_SoloLeveling",
+      "name": "獨自升等"
+    },
+    {
+      "id": "DA_SoloPlate",
+      "name": "單人磐核"
+    },
+    {
+      "id": "DA_SoulAwakening",
+      "name": "魂力覺醒"
+    },
+    {
+      "id": "DA_SpeedyDoubleKill",
+      "name": "疾速雙殺"
+    },
+    {
+      "id": "DA_SpiritOfRedemption",
+      "name": "靈魂救贖"
+    },
+    {
+      "id": "DA_SpreadingRoots",
+      "name": "荊棘蔓延"
+    },
+    {
+      "id": "DA_SpreadingRootsPlus",
+      "name": "荊棘蔓延+"
+    },
+    {
+      "id": "DA_Staffsmith",
+      "name": "杖匠"
+    },
+    {
+      "id": "DA_StandUnited",
+      "name": "並肩作戰"
+    },
+    {
+      "id": "DA_SweetTreats",
+      "name": "美味甜點"
+    },
+    {
+      "id": "DA_SwordOverflow",
+      "name": "刀劍湧流"
+    },
+    {
+      "id": "DA_Swordsmith",
+      "name": "劍匠"
+    },
+    {
+      "id": "DA_TacticiansKitchen",
+      "name": "棋手廚房"
+    },
+    {
+      "id": "DA_TeamBuilding",
+      "name": "建立團隊"
+    },
+    {
+      "id": "DA_TheGoldenDragon",
+      "name": "黃金巨龍"
+    },
+    {
+      "id": "DA_TheTower",
+      "name": "防禦高塔"
+    },
+    {
+      "id": "DA_TheTraitTree",
+      "name": "特性神木"
+    },
+    {
+      "id": "DA_TheTraitTreePlus",
+      "name": "特性神木+"
+    },
+    {
+      "id": "DA_TimeSkip",
+      "name": "時光跳躍"
+    },
+    {
+      "id": "DA_TonsOfStatsI",
+      "name": "能力值大補包"
+    },
+    {
+      "id": "DA_TonsOfStatsII",
+      "name": "能力值大補包"
+    },
+    {
+      "id": "DA_TradeSector",
+      "name": "交易之星"
+    },
+    {
+      "id": "DA_TradeSectorPlus",
+      "name": "交易之星+"
+    },
+    {
+      "id": "DA_TraitLadder",
+      "name": "特性階梯"
+    },
+    {
+      "id": "DA_TwinGuardians",
+      "name": "雙生守衛"
+    },
+    {
+      "id": "DA_URF",
+      "name": "阿福快打"
+    },
+    {
+      "id": "DA_UpwardMobility",
+      "name": "向上流動"
+    },
+    {
+      "id": "DA_UrfsGrabBag",
+      "name": "阿福大禮包"
+    },
+    {
+      "id": "DA_VerticalityI",
+      "name": "特性參天I"
+    },
+    {
+      "id": "DA_VerticalityII",
+      "name": "特性參天II"
+    },
+    {
+      "id": "DA_VerticalityIII",
+      "name": "特性參天III"
+    },
+    {
+      "id": "DA_WandOverflow",
+      "name": "魔杖湧流"
+    },
+    {
+      "id": "DA_Warpath",
+      "name": "刃馬合一"
+    },
+    {
+      "id": "DA_WeStickTogether",
+      "name": "攜手同行"
+    },
+    {
+      "id": "DA_WorththeWait",
+      "name": "值得等待"
+    },
+    {
+      "id": "DA_WorththeWaitII",
+      "name": "值得等待II"
+    },
+    {
+      "id": "DA_WovenMagic",
+      "name": "魔力編織"
+    },
+    {
+      "id": "DA_YoungAndWildAndFree",
+      "name": "自由奔放"
+    },
+    {
+      "id": "TFT10_Augment_CrashTestDummies",
+      "name": "碰撞測試"
+    },
+    {
+      "id": "TFT10_Augment_FullyAdapted",
+      "name": "完全適應"
+    },
+    {
+      "id": "TFT10_Augment_GoingLong",
+      "name": "長久之計"
+    },
+    {
+      "id": "TFT10_Augment_GoodForSomethingSilver",
+      "name": "死得有價值I"
+    },
+    {
+      "id": "TFT10_Augment_HeroicGrabBag",
+      "name": "英雄禮包"
+    },
+    {
+      "id": "TFT10_Augment_LittleBuddies",
+      "name": "小小夥伴"
+    },
+    {
+      "id": "TFT10_Augment_Scapegoat",
+      "name": "代罪羔羊"
+    },
+    {
+      "id": "TFT11_Augment_AtWhatCost",
+      "name": "不惜代價"
+    },
+    {
+      "id": "TFT11_Augment_BloodBank",
+      "name": "午餐錢"
+    },
+    {
+      "id": "TFT11_Augment_Buildabud",
+      "name": "開局新手包"
+    },
+    {
+      "id": "TFT11_Augment_Calltochaos",
+      "name": "混沌召喚"
+    },
+    {
+      "id": "TFT11_Augment_Epoch",
+      "name": "紀元"
+    },
+    {
+      "id": "TFT11_Augment_EpochPlus",
+      "name": "紀元+"
+    },
+    {
+      "id": "TFT11_Augment_OverEncumbered",
+      "name": "過重負擔"
+    },
+    {
+      "id": "TFT11_Augment_Prizefighter",
+      "name": "拳擊選手"
+    },
+    {
+      "id": "TFT11_Augment_RadiantRefactor",
+      "name": "聖光重構"
+    },
+    {
+      "id": "TFT11_Augment_RainingGold",
+      "name": "天降金幣"
+    },
+    {
+      "id": "TFT11_Augment_RainingGoldPlus",
+      "name": "天降金幣+"
+    },
+    {
+      "id": "TFT11_Augment_Reinfourcement",
+      "name": "四重援軍"
+    },
+    {
+      "id": "TFT11_Augment_ScoreboardScrapper",
+      "name": "刷新計分板"
+    },
+    {
+      "id": "TFT11_Augment_Slammin",
+      "name": "砸起來"
+    },
+    {
+      "id": "TFT11_Augment_Slammin_Plus",
+      "name": "砸起來+"
+    },
+    {
+      "id": "TFT11_Augment_TinyButDeadly",
+      "name": "致命豆丁"
+    },
+    {
+      "id": "TFT16_Augment_UltraRapidFire",
+      "name": "阿福快打"
+    },
+    {
+      "id": "TFT6_Augment_BandOfThieves2",
+      "name": "神偷軍團 II"
+    },
+    {
+      "id": "TFT6_Augment_BandOfThieves2Plus",
+      "name": "神偷軍團 II+"
+    },
+    {
+      "id": "TFT6_Augment_BandOfThieves2PlusPlus",
+      "name": "神偷軍團 II++"
+    },
+    {
+      "id": "TFT6_Augment_CalculatedLoss",
+      "name": "這次戰敗也在計算之中"
+    },
+    {
+      "id": "TFT6_Augment_ClearMind",
+      "name": "清晰思緒"
+    },
+    {
+      "id": "TFT6_Augment_CyberneticImplants2",
+      "name": "模控機械移植"
+    },
+    {
+      "id": "TFT6_Augment_CyberneticUplink2",
+      "name": "模控機械上鏈"
+    },
+    {
+      "id": "TFT6_Augment_CyberneticUplink3",
+      "name": "模控機械上鏈III"
+    },
+    {
+      "id": "TFT6_Augment_Distancing",
+      "name": "流亡孤軍 I"
+    },
+    {
+      "id": "TFT6_Augment_Distancing2",
+      "name": "流亡孤軍 II"
+    },
+    {
+      "id": "TFT6_Augment_Diversify1",
+      "name": "並肩作戰"
+    },
+    {
+      "id": "TFT6_Augment_Electrocharge1",
+      "name": "電光反擊 I"
+    },
+    {
+      "id": "TFT6_Augment_Electrocharge2",
+      "name": "電光反擊 II"
+    },
+    {
+      "id": "TFT6_Augment_ForceOfNature",
+      "name": "招兵買馬"
+    },
+    {
+      "id": "TFT6_Augment_ForceOfNaturePlus",
+      "name": "招兵買馬+"
+    },
+    {
+      "id": "TFT6_Augment_GachaAddict",
+      "name": "稜鏡票券"
+    },
+    {
+      "id": "TFT6_Augment_HyperRoll",
+      "name": "私房錢"
+    },
+    {
+      "id": "TFT6_Augment_ItemGrabBag1",
+      "name": "道具組合包I"
+    },
+    {
+      "id": "TFT6_Augment_Keepers1",
+      "name": "守望相助 I"
+    },
+    {
+      "id": "TFT6_Augment_Keepers2",
+      "name": "守望相助 II"
+    },
+    {
+      "id": "TFT6_Augment_MakeshiftArmor1",
+      "name": "臨時戰甲 I"
+    },
+    {
+      "id": "TFT6_Augment_MakeshiftArmor2",
+      "name": "臨時戰甲 II"
+    },
+    {
+      "id": "TFT6_Augment_MaxLevel10",
+      "name": "升級！"
+    },
+    {
+      "id": "TFT6_Augment_OneTwoFive",
+      "name": "一、二、五！"
+    },
+    {
+      "id": "TFT6_Augment_PandorasItems",
+      "name": "潘朵拉的道具"
+    },
+    {
+      "id": "TFT6_Augment_PortableForge",
+      "name": "攜帶型打鐵舖"
+    },
+    {
+      "id": "TFT6_Augment_RadiantRelics",
+      "name": "聖物抉擇"
+    },
+    {
+      "id": "TFT6_Augment_Recombobulator",
+      "name": "重整裝置"
+    },
+    {
+      "id": "TFT6_Augment_SalvageBin",
+      "name": "回收再利用"
+    },
+    {
+      "id": "TFT6_Augment_SalvageBinHR",
+      "name": "回收再利用"
+    },
+    {
+      "id": "TFT6_Augment_SecondWind1",
+      "name": "回春"
+    },
+    {
+      "id": "TFT6_Augment_SecondWind2",
+      "name": "再接再厲 II"
+    },
+    {
+      "id": "TFT6_Augment_SunfireBoard",
+      "name": "日炎燎原"
+    },
+    {
+      "id": "TFT6_Augment_TheGoldenEgg",
+      "name": "黃金蛋"
+    },
+    {
+      "id": "TFT6_Augment_ThriftShop",
+      "name": "精打細算"
+    },
+    {
+      "id": "TFT6_Augment_TinyTitans",
+      "name": "小小大英雄"
+    },
+    {
+      "id": "TFT6_Augment_TradeSector",
+      "name": "貿易大亨"
+    },
+    {
+      "id": "TFT6_Augment_TradeSector2",
+      "name": "貿易核心"
+    },
+    {
+      "id": "TFT6_Augment_Twins2",
+      "name": "出雙入對"
+    },
+    {
+      "id": "TFT7_Augment_AFK",
+      "name": "強制中離"
+    },
+    {
+      "id": "TFT7_Augment_BandOfThieves1",
+      "name": "神偷軍團"
+    },
+    {
+      "id": "TFT7_Augment_BestFriends1",
+      "name": "一生摯友 I"
+    },
+    {
+      "id": "TFT7_Augment_BestFriends2",
+      "name": "一生摯友 II"
+    },
+    {
+      "id": "TFT7_Augment_BigFriend",
+      "name": "超大型靠山 I"
+    },
+    {
+      "id": "TFT7_Augment_BigFriend2",
+      "name": "超大型靠山 II"
+    },
+    {
+      "id": "TFT7_Augment_BirthdayPresents",
+      "name": "生日禮物"
+    },
+    {
+      "id": "TFT7_Augment_ClutteredMind",
+      "name": "思緒雜亂"
+    },
+    {
+      "id": "TFT7_Augment_CursedCrown",
+      "name": "詛咒之冠"
+    },
+    {
+      "id": "TFT7_Augment_LategameSpecialist",
+      "name": "專打後期"
+    },
+    {
+      "id": "TFT7_Augment_LivingForge",
+      "name": "活火爐"
+    },
+    {
+      "id": "TFT7_Augment_LuckyGloves",
+      "name": "好運手套"
+    },
+    {
+      "id": "TFT7_Augment_LuckyGlovesPlus",
+      "name": "好運手套+"
+    },
+    {
+      "id": "TFT7_Augment_PandorasBench",
+      "name": "潘朵拉的備戰區"
+    },
+    {
+      "id": "TFT7_Augment_Preparation",
+      "name": "整裝備戰 I"
+    },
+    {
+      "id": "TFT7_Augment_Preparation2",
+      "name": "整裝備戰 II"
+    },
+    {
+      "id": "TFT7_Augment_UrfsGrabBag2",
+      "name": "阿福大禮包"
+    },
+    {
+      "id": "TFT8_Augment_SalvageBinPlus",
+      "name": "回收再利用+"
+    },
+    {
+      "id": "TFT9_Augment_AllThatShimmers",
+      "name": "鱗光四射"
+    },
+    {
+      "id": "TFT9_Augment_ArmyBuilding",
+      "name": "建立團隊"
+    },
+    {
+      "id": "TFT9_Augment_BardPlaybook1",
+      "name": "守望者之友"
+    },
+    {
+      "id": "TFT9_Augment_BardPlaybook2",
+      "name": "守望者眷顧"
+    },
+    {
+      "id": "TFT9_Augment_BardPlaybook3",
+      "name": "守望者之選"
+    },
+    {
+      "id": "TFT9_Augment_BigGrabBag",
+      "name": "大禮包"
+    },
+    {
+      "id": "TFT9_Augment_BuildingACollectionPlusPlus",
+      "name": "地底寶藏"
+    },
+    {
+      "id": "TFT9_Augment_Commander_Ascension",
+      "name": "飛昇"
+    },
+    {
+      "id": "TFT9_Augment_Commander_FinalAscension",
+      "name": "最終飛昇"
+    },
+    {
+      "id": "TFT9_Augment_Commander_PartialAscension",
+      "name": "不完全飛昇"
+    },
+    {
+      "id": "TFT9_Augment_Commander_RollingForDays",
+      "name": "抽好抽滿I"
+    },
+    {
+      "id": "TFT9_Augment_Commander_TeamingUp1",
+      "name": "人多好辦事"
+    },
+    {
+      "id": "TFT9_Augment_CustomerIsAlwaysRight",
+      "name": "組件自助餐"
+    },
+    {
+      "id": "TFT9_Augment_DravenSpoilsOfWar",
+      "name": "戰爭紅利I"
+    },
+    {
+      "id": "TFT9_Augment_DravenSpoilsOfWar2",
+      "name": "戰爭紅利II"
+    },
+    {
+      "id": "TFT9_Augment_DravenSpoilsOfWar3",
+      "name": "戰爭紅利III"
+    },
+    {
+      "id": "TFT9_Augment_GreaterJeweledLotus",
+      "name": "珠光蓮花II"
+    },
+    {
+      "id": "TFT9_Augment_HealingOrbsI",
+      "name": "治療靈球 I"
+    },
+    {
+      "id": "TFT9_Augment_HealingOrbsII",
+      "name": "治療靈球 II"
+    },
+    {
+      "id": "TFT9_Augment_HedgeFund",
+      "name": "避險基金"
+    },
+    {
+      "id": "TFT9_Augment_HedgeFundPlus",
+      "name": "避險基金+"
+    },
+    {
+      "id": "TFT9_Augment_HighEndSector",
+      "name": "買不手軟"
+    },
+    {
+      "id": "TFT9_Augment_IronAssets",
+      "name": "鋼鐵素材"
+    },
+    {
+      "id": "TFT9_Augment_JeweledLotus",
+      "name": "珠光蓮花 I"
+    },
+    {
+      "id": "TFT9_Augment_KnowYourEnemy",
+      "name": "知己知彼"
+    },
+    {
+      "id": "TFT9_Augment_LearningFromExperience2",
+      "name": "耐心學習"
+    },
+    {
+      "id": "TFT9_Augment_Legend_HighEndSector",
+      "name": "買不手軟"
+    },
+    {
+      "id": "TFT9_Augment_LongTimeCrafting",
+      "name": "潛在火爐"
+    },
+    {
+      "id": "TFT9_Augment_MissedConnections",
+      "name": "就差你一個"
+    },
+    {
+      "id": "TFT9_Augment_OneTwosThree",
+      "name": "一二三"
+    },
+    {
+      "id": "TFT9_Augment_PandorasItems2",
+      "name": "潘朵拉的道具 II"
+    },
+    {
+      "id": "TFT9_Augment_PandorasRadiantBox",
+      "name": "潘朵拉的道具 III"
+    },
+    {
+      "id": "TFT9_Augment_PumpingUp",
+      "name": "越戰越勇 I"
+    },
+    {
+      "id": "TFT9_Augment_PumpingUp2",
+      "name": "越戰越勇 II"
+    },
+    {
+      "id": "TFT9_Augment_PumpingUp3",
+      "name": "越戰越勇 III"
+    },
+    {
+      "id": "TFT9_Augment_RiskyMoves",
+      "name": "高風險高報酬"
+    },
+    {
+      "id": "TFT9_Augment_RollTheDice",
+      "name": "聖光無賴"
+    },
+    {
+      "id": "TFT9_Augment_SilverSpoon",
+      "name": "銀湯匙"
+    },
+    {
+      "id": "TFT9_Augment_StarsAreBorn",
+      "name": "巨星的誕生"
+    },
+    {
+      "id": "TFT9_Augment_StarterKit",
+      "name": "新手大禮包"
+    },
+    {
+      "id": "TFT9_Augment_TiniestTitanPlus",
+      "name": "迷你小英雄"
+    },
+    {
+      "id": "TFT9_Augment_TonsOfStats",
+      "name": "能力值大補包"
+    },
+    {
+      "id": "TFT9_Augment_YouHaveMyBow",
+      "name": "吾弓效命於您"
+    },
+    {
+      "id": "TFT9_Augment_YoungAndWildAndFree",
+      "name": "自由奔放"
+    },
+    {
+      "id": "TFT_Augment_AdvancedLoan",
+      "name": "進階貸款"
+    },
+    {
+      "id": "TFT_Augment_AdvancedLoanPlus",
+      "name": "進階貸款+"
+    },
+    {
+      "id": "TFT_Augment_AimForTheTop",
+      "name": "挑戰巔峰！"
+    },
+    {
+      "id": "TFT_Augment_AllThatShimmersPlus",
+      "name": "鱗光四射+"
+    },
+    {
+      "id": "TFT_Augment_AnExaltedAdventure",
+      "name": "非凡冒險"
+    },
+    {
+      "id": "TFT_Augment_AnotherOne",
+      "name": "再來一個！"
+    },
+    {
+      "id": "TFT_Augment_AnotherOnePlus",
+      "name": "再來一個！+"
+    },
+    {
+      "id": "TFT_Augment_ArcaneViktory",
+      "name": "奧術：維克特必勝"
+    },
+    {
+      "id": "TFT_Augment_AuraFarming",
+      "name": "營造氣場"
+    },
+    {
+      "id": "TFT_Augment_AwakenedSoul",
+      "name": "魂力覺醒"
+    },
+    {
+      "id": "TFT_Augment_BacklineBlueprint",
+      "name": "後排藍圖"
+    },
+    {
+      "id": "TFT_Augment_BackupDancers",
+      "name": "伴舞團"
+    },
+    {
+      "id": "TFT_Augment_BeltOverflow",
+      "name": "腰帶多多"
+    },
+    {
+      "id": "TFT_Augment_BirthdayReunion",
+      "name": "生日團聚"
+    },
+    {
+      "id": "TFT_Augment_BlazingSoul",
+      "name": "熾熱靈魂I"
+    },
+    {
+      "id": "TFT_Augment_BlazingSoul2",
+      "name": "熾熱靈魂II"
+    },
+    {
+      "id": "TFT_Augment_BloodRage",
+      "name": "嗜血狂怒"
+    },
+    {
+      "id": "TFT_Augment_BodyguardTraining",
+      "name": "保鑣訓練"
+    },
+    {
+      "id": "TFT_Augment_BoosterPack",
+      "name": "強化包"
+    },
+    {
+      "id": "TFT_Augment_BoosterPackPlus",
+      "name": "強化包+"
+    },
+    {
+      "id": "TFT_Augment_BoosterPackPlusPlus",
+      "name": "強化包++"
+    },
+    {
+      "id": "TFT_Augment_BoxingLessons",
+      "name": "拳擊訓練"
+    },
+    {
+      "id": "TFT_Augment_BranchingOut",
+      "name": "斜槓英雄"
+    },
+    {
+      "id": "TFT_Augment_BranchingOutPlus",
+      "name": "斜槓英雄+"
+    },
+    {
+      "id": "TFT_Augment_BronzeForLife2",
+      "name": "銅級之命II"
+    },
+    {
+      "id": "TFT_Augment_BronzeForLifeI",
+      "name": "銅級之命I"
+    },
+    {
+      "id": "TFT_Augment_CalledShot",
+      "name": "打擊宣言"
+    },
+    {
+      "id": "TFT_Augment_ChaosEvolution",
+      "name": "混沌進化"
+    },
+    {
+      "id": "TFT_Augment_ChargeTransfer1",
+      "name": "電荷轉移 I"
+    },
+    {
+      "id": "TFT_Augment_ChargeTransfer2",
+      "name": "電荷轉移 II"
+    },
+    {
+      "id": "TFT_Augment_ClimbTheLadder1",
+      "name": "攀升之階I"
+    },
+    {
+      "id": "TFT_Augment_ClimbTheLadder2",
+      "name": "攀升之階II"
+    },
+    {
+      "id": "TFT_Augment_ClockworkAccelerator",
+      "name": "發條加速器"
+    },
+    {
+      "id": "TFT_Augment_CloningFacility",
+      "name": "複製設施"
+    },
+    {
+      "id": "TFT_Augment_CognitiveOverload",
+      "name": "認知超載"
+    },
+    {
+      "id": "TFT_Augment_CognitiveTax",
+      "name": "智商稅"
+    },
+    {
+      "id": "TFT_Augment_CognitiveTaxPlus",
+      "name": "智商稅+"
+    },
+    {
+      "id": "TFT_Augment_ComebackStory",
+      "name": "逆轉佳話"
+    },
+    {
+      "id": "TFT_Augment_ComponentQuestBow",
+      "name": "備用弓箭"
+    },
+    {
+      "id": "TFT_Augment_ComponentQuestRod",
+      "name": "連續施法"
+    },
+    {
+      "id": "TFT_Augment_ComponentQuestSword",
+      "name": "殺出血路"
+    },
+    {
+      "id": "TFT_Augment_ComponentQuestTear",
+      "name": "淚光閃閃"
+    },
+    {
+      "id": "TFT_Augment_ConstructACompanion",
+      "name": "打造夥伴"
+    },
+    {
+      "id": "TFT_Augment_CookingPot",
+      "name": "烹飪鍋"
+    },
+    {
+      "id": "TFT_Augment_Coronation",
+      "name": "加冕"
+    },
+    {
+      "id": "TFT_Augment_Corrosion",
+      "name": "腐蝕"
+    },
+    {
+      "id": "TFT_Augment_CosmicRestart",
+      "name": "宇宙重啟"
+    },
+    {
+      "id": "TFT_Augment_CraftedCrafting",
+      "name": "精心製作"
+    },
+    {
+      "id": "TFT_Augment_Crossfire2",
+      "name": "慧眼穿雲"
+    },
+    {
+      "id": "TFT_Augment_CrownguardSpirit",
+      "name": "皇冠意志"
+    },
+    {
+      "id": "TFT_Augment_CryMeARiver",
+      "name": "淚如泉湧"
+    },
+    {
+      "id": "TFT_Augment_DeadlierCaps",
+      "name": "致死之帽"
+    },
+    {
+      "id": "TFT_Augment_Dhampyr1",
+      "name": "吸血活力 I"
+    },
+    {
+      "id": "TFT_Augment_Dummify",
+      "name": "鈍化"
+    },
+    {
+      "id": "TFT_Augment_DuoQueue",
+      "name": "雙排"
+    },
+    {
+      "id": "TFT_Augment_EarlyLearning",
+      "name": "早期教育"
+    },
+    {
+      "id": "TFT_Augment_EfficientShopper",
+      "name": "高效率購物"
+    },
+    {
+      "id": "TFT_Augment_EpicRolldown",
+      "name": "史詩重抽"
+    },
+    {
+      "id": "TFT_Augment_EvilBeyondMeasure",
+      "name": "邪惡爆表"
+    },
+    {
+      "id": "TFT_Augment_ExclusiveCustomization",
+      "name": "量身訂做"
+    },
+    {
+      "id": "TFT_Augment_ExclusiveCustomization2",
+      "name": "量身訂做 II"
+    },
+    {
+      "id": "TFT_Augment_ExpectedUnexpectedness",
+      "name": "預料中的意外"
+    },
+    {
+      "id": "TFT_Augment_Expedition",
+      "name": "遠征"
+    },
+    {
+      "id": "TFT_Augment_ExplosiveGrowth",
+      "name": "爆炸性成長"
+    },
+    {
+      "id": "TFT_Augment_ExplosiveGrowthPlus",
+      "name": "爆炸性成長+"
+    },
+    {
+      "id": "TFT_Augment_EyeForAnEye",
+      "name": "以眼還眼"
+    },
+    {
+      "id": "TFT_Augment_EyeForAnEyePlus",
+      "name": "以眼還眼+"
+    },
+    {
+      "id": "TFT_Augment_FeedTheFlames",
+      "name": "熊熊火勢"
+    },
+    {
+      "id": "TFT_Augment_FeelingLucky",
+      "name": "鴻運當頭"
+    },
+    {
+      "id": "TFT_Augment_FindYourCenter",
+      "name": "中堅自強"
+    },
+    {
+      "id": "TFT_Augment_FiresalePlus",
+      "name": "跳樓大拍賣"
+    },
+    {
+      "id": "TFT_Augment_Flexible",
+      "name": "靈活變通"
+    },
+    {
+      "id": "TFT_Augment_FoodfightTactics",
+      "name": "食物大戰"
+    },
+    {
+      "id": "TFT_Augment_ForgeAFriend",
+      "name": "鑄造朋友"
+    },
+    {
+      "id": "TFT_Augment_ForgeRod",
+      "name": "杖匠"
+    },
+    {
+      "id": "TFT_Augment_ForgeSword",
+      "name": "劍匠"
+    },
+    {
+      "id": "TFT_Augment_ForgedInStrength",
+      "name": "力量鍛造"
+    },
+    {
+      "id": "TFT_Augment_ForwardThinking",
+      "name": "超前部署"
+    },
+    {
+      "id": "TFT_Augment_FrontlineFoundation",
+      "name": "前線基礎"
+    },
+    {
+      "id": "TFT_Augment_FuriousBlows",
+      "name": "真派氣功"
+    },
+    {
+      "id": "TFT_Augment_GainGold",
+      "name": "獲得@Gold@金錢"
+    },
+    {
+      "id": "TFT_Augment_GiantAndMighty",
+      "name": "巨大強悍"
+    },
+    {
+      "id": "TFT_Augment_GildedSteel",
+      "name": "不破金鋼"
+    },
+    {
+      "id": "TFT_Augment_GlassCannonI",
+      "name": "玻璃大砲I"
+    },
+    {
+      "id": "TFT_Augment_GlassCannonII",
+      "name": "玻璃大砲II"
+    },
+    {
+      "id": "TFT_Augment_GoldDestiny",
+      "name": "金色命運"
+    },
+    {
+      "id": "TFT_Augment_GoldDestinyPlus",
+      "name": "金色命運+"
+    },
+    {
+      "id": "TFT_Augment_GoldForDummies",
+      "name": "散財假人"
+    },
+    {
+      "id": "TFT_Augment_GoldenGamble",
+      "name": "黃金豪賭"
+    },
+    {
+      "id": "TFT_Augment_GoldenGamblePlus",
+      "name": "黃金豪賭+"
+    },
+    {
+      "id": "TFT_Augment_GoldenGamblePlusPlus",
+      "name": "黃金豪賭++"
+    },
+    {
+      "id": "TFT_Augment_GoldenQuest",
+      "name": "黃金任務"
+    },
+    {
+      "id": "TFT_Augment_Golemify",
+      "name": "化為魔像"
+    },
+    {
+      "id": "TFT_Augment_GroupHug1",
+      "name": "大家來抱抱 I"
+    },
+    {
+      "id": "TFT_Augment_GroupHug2",
+      "name": "大家來抱抱 II"
+    },
+    {
+      "id": "TFT_Augment_GuardbreakerSpirit",
+      "name": "戰錘意志"
+    },
+    {
+      "id": "TFT_Augment_HardBargain",
+      "name": "討價還價"
+    },
+    {
+      "id": "TFT_Augment_HardCommit",
+      "name": "強力投入"
+    },
+    {
+      "id": "TFT_Augment_HeadStart",
+      "name": "延遲開始"
+    },
+    {
+      "id": "TFT_Augment_HeavyIsTheCrown",
+      "name": "沉重王冠"
+    },
+    {
+      "id": "TFT_Augment_HeftyRolls",
+      "name": "千抽百鍊"
+    },
+    {
+      "id": "TFT_Augment_HeroicGrabBagPlus",
+      "name": "英雄禮包+"
+    },
+    {
+      "id": "TFT_Augment_HeroicGrabBagPlusPlus",
+      "name": "英雄禮包++"
+    },
+    {
+      "id": "TFT_Augment_HighVoltage",
+      "name": "高電壓"
+    },
+    {
+      "id": "TFT_Augment_HoldTheLine",
+      "name": "堅守前線"
+    },
+    {
+      "id": "TFT_Augment_HomeCooking",
+      "name": "物資箱"
+    },
+    {
+      "id": "TFT_Augment_HowlingGale",
+      "name": "颶風呼嘯"
+    },
+    {
+      "id": "TFT_Augment_Incoming",
+      "name": "點燃引信"
+    },
+    {
+      "id": "TFT_Augment_InfinityProtection",
+      "name": "無限守護"
+    },
+    {
+      "id": "TFT_Augment_InvestedPlus",
+      "name": "投資+"
+    },
+    {
+      "id": "TFT_Augment_InvestedPlusPlus",
+      "name": "投資++"
+    },
+    {
+      "id": "TFT_Augment_InvestmentStrategy1",
+      "name": "投資策略I"
+    },
+    {
+      "id": "TFT_Augment_InvestmentStrategy2",
+      "name": "投資策略II"
+    },
+    {
+      "id": "TFT_Augment_ItemCollector1",
+      "name": "道具收藏家I"
+    },
+    {
+      "id": "TFT_Augment_ItemCollector2",
+      "name": "道具收藏家II"
+    },
+    {
+      "id": "TFT_Augment_ItemGargoyleStoneplate",
+      "name": "單人磐核"
+    },
+    {
+      "id": "TFT_Augment_ItemSpiritVisage",
+      "name": "靈魂救贖"
+    },
+    {
+      "id": "TFT_Augment_JustSlayer",
+      "name": "無差別屠殺"
+    },
+    {
+      "id": "TFT_Augment_KickStart",
+      "name": "加速開始"
+    },
+    {
+      "id": "TFT_Augment_LastSecondSave",
+      "name": "救命關頭"
+    },
+    {
+      "id": "TFT_Augment_LateGameScaling",
+      "name": "大器晚成"
+    },
+    {
+      "id": "TFT_Augment_LegionOfThrees",
+      "name": "「三」之軍團"
+    },
+    {
+      "id": "TFT_Augment_Lineup",
+      "name": "陣容"
+    },
+    {
+      "id": "TFT_Augment_LuxurySubscription",
+      "name": "訂購奢侈品"
+    },
+    {
+      "id": "TFT_Augment_MagicRoll",
+      "name": "魔法擲骰"
+    },
+    {
+      "id": "TFT_Augment_MagicRollMinus",
+      "name": "一點點重抽魔法"
+    },
+    {
+      "id": "TFT_Augment_MarksMan",
+      "name": "集中火力"
+    },
+    {
+      "id": "TFT_Augment_MaxBuild",
+      "name": "頂裝"
+    },
+    {
+      "id": "TFT_Augment_MinMaxer",
+      "name": "最大最小化"
+    },
+    {
+      "id": "TFT_Augment_MirroredMonetization",
+      "name": "惡性經營"
+    },
+    {
+      "id": "TFT_Augment_Misfits",
+      "name": "怪咖集合"
+    },
+    {
+      "id": "TFT_Augment_MoneyHungry",
+      "name": "貪財"
+    },
+    {
+      "id": "TFT_Augment_MoneyMonsoon",
+      "name": "天外橫財"
+    },
+    {
+      "id": "TFT_Augment_Moonlight",
+      "name": "月光"
+    },
+    {
+      "id": "TFT_Augment_MuseumHeist",
+      "name": "組件強盜"
+    },
+    {
+      "id": "TFT_Augment_NineLives",
+      "name": "九命"
+    },
+    {
+      "id": "TFT_Augment_NoScoutNoPivot",
+      "name": "不偵察不換陣容"
+    },
+    {
+      "id": "TFT_Augment_NobleSacrifice",
+      "name": "高貴犧牲"
+    },
+    {
+      "id": "TFT_Augment_OneBuffTwoBuff",
+      "name": "一個Buff，兩個Buff"
+    },
+    {
+      "id": "TFT_Augment_Overheal",
+      "name": "超量治癒"
+    },
+    {
+      "id": "TFT_Augment_PatienceIsAVirtue",
+      "name": "耐心是美德"
+    },
+    {
+      "id": "TFT_Augment_Pilfer",
+      "name": "盜取"
+    },
+    {
+      "id": "TFT_Augment_Placebo",
+      "name": "安慰劑"
+    },
+    {
+      "id": "TFT_Augment_PlaceboPlus",
+      "name": "安慰劑+"
+    },
+    {
+      "id": "TFT_Augment_PlotArmor",
+      "name": "主角威能"
+    },
+    {
+      "id": "TFT_Augment_PocketRecombobulator",
+      "name": "口袋重整裝置"
+    },
+    {
+      "id": "TFT_Augment_PowerUp",
+      "name": "增幅之力"
+    },
+    {
+      "id": "TFT_Augment_PrismaticDestiny",
+      "name": "稜鏡命運"
+    },
+    {
+      "id": "TFT_Augment_Protagonist",
+      "name": "主角光環"
+    },
+    {
+      "id": "TFT_Augment_PsychicForge",
+      "name": "念力鑄造"
+    },
+    {
+      "id": "TFT_Augment_Pyromaniac",
+      "name": "縱火狂"
+    },
+    {
+      "id": "TFT_Augment_QualityOverQuantity",
+      "name": "質大於量"
+    },
+    {
+      "id": "TFT_Augment_QuietQuitting",
+      "name": "默默退場"
+    },
+    {
+      "id": "TFT_Augment_Replication",
+      "name": "複製"
+    },
+    {
+      "id": "TFT_Augment_RerollTransfer",
+      "name": "重抽轉移"
+    },
+    {
+      "id": "TFT_Augment_RestartMission",
+      "name": "重新開始任務"
+    },
+    {
+      "id": "TFT_Augment_Retribution",
+      "name": "復仇"
+    },
+    {
+      "id": "TFT_Augment_RiggedShopPlus",
+      "name": "黑箱商店+"
+    },
+    {
+      "id": "TFT_Augment_SavingsAccount",
+      "name": "儲蓄帳戶"
+    },
+    {
+      "id": "TFT_Augment_SeraphimsStaff",
+      "name": "熾天使之杖"
+    },
+    {
+      "id": "TFT_Augment_ShimmerscaleEssence",
+      "name": "微光龍鱗精粹"
+    },
+    {
+      "id": "TFT_Augment_ShojinSpirit",
+      "name": "長矛意志"
+    },
+    {
+      "id": "TFT_Augment_SideEffects",
+      "name": "副作用"
+    },
+    {
+      "id": "TFT_Augment_SilverDestiny",
+      "name": "銀色命運"
+    },
+    {
+      "id": "TFT_Augment_SilverDestinyPlus",
+      "name": "銀色命運+"
+    },
+    {
+      "id": "TFT_Augment_SilverDestinyPlusPlus",
+      "name": "銀色命運++"
+    },
+    {
+      "id": "TFT_Augment_SizeMatters",
+      "name": "大小很重要"
+    },
+    {
+      "id": "TFT_Augment_SliceOfLife",
+      "name": "循序漸進"
+    },
+    {
+      "id": "TFT_Augment_SmallGrabBag",
+      "name": "小型禮包"
+    },
+    {
+      "id": "TFT_Augment_SoloLeveling",
+      "name": "獨自升等"
+    },
+    {
+      "id": "TFT_Augment_SpeedyDoubleKill",
+      "name": "疾速雙殺"
+    },
+    {
+      "id": "TFT_Augment_SpiritLink1",
+      "name": "靈魂連結"
+    },
+    {
+      "id": "TFT_Augment_SpreadingRoots",
+      "name": "荊棘蔓延"
+    },
+    {
+      "id": "TFT_Augment_SpreadingRootsPlus",
+      "name": "荊棘蔓延+"
+    },
+    {
+      "id": "TFT_Augment_StoryOfSeven",
+      "name": "七的傳說"
+    },
+    {
+      "id": "TFT_Augment_SubscriptionService",
+      "name": "訂閱服務"
+    },
+    {
+      "id": "TFT_Augment_Survivor",
+      "name": "生存專家"
+    },
+    {
+      "id": "TFT_Augment_SweetTreats",
+      "name": "美味甜點"
+    },
+    {
+      "id": "TFT_Augment_SwordOverflow",
+      "name": "刀劍湧流"
+    },
+    {
+      "id": "TFT_Augment_TableScraps",
+      "name": "檯面殘渣"
+    },
+    {
+      "id": "TFT_Augment_TacticiansKitchen",
+      "name": "棋手廚房"
+    },
+    {
+      "id": "TFT_Augment_TeslaCoil",
+      "name": "特斯拉線圈"
+    },
+    {
+      "id": "TFT_Augment_TheBaronsLair",
+      "name": "巴龍巢穴"
+    },
+    {
+      "id": "TFT_Augment_TheDarkinBlade",
+      "name": "血祭"
+    },
+    {
+      "id": "TFT_Augment_TheGoldenDragon",
+      "name": "黃金巨龍"
+    },
+    {
+      "id": "TFT_Augment_TheTower",
+      "name": "防禦高塔"
+    },
+    {
+      "id": "TFT_Augment_TheVidalion",
+      "name": "魔力編織"
+    },
+    {
+      "id": "TFT_Augment_ThornPlatedArmor",
+      "name": "棘刺盔甲"
+    },
+    {
+      "id": "TFT_Augment_TimeSkip",
+      "name": "時光跳躍"
+    },
+    {
+      "id": "TFT_Augment_TitanicTitan",
+      "name": "巨型泰坦"
+    },
+    {
+      "id": "TFT_Augment_TombRaider1",
+      "name": "盜墓者I"
+    },
+    {
+      "id": "TFT_Augment_TombRaider2",
+      "name": "盜墓者II"
+    },
+    {
+      "id": "TFT_Augment_TragicalBlade",
+      "name": "更致命之刃"
+    },
+    {
+      "id": "TFT_Augment_TraitTree",
+      "name": "特性神木"
+    },
+    {
+      "id": "TFT_Augment_TraitTreePlus",
+      "name": "特性神木+"
+    },
+    {
+      "id": "TFT_Augment_TreasureHunt",
+      "name": "尋寶遊戲"
+    },
+    {
+      "id": "TFT_Augment_Trifecta1",
+      "name": "三連勝I"
+    },
+    {
+      "id": "TFT_Augment_Trifecta2",
+      "name": "三連勝II"
+    },
+    {
+      "id": "TFT_Augment_TwinGuardians",
+      "name": "雙生守衛"
+    },
+    {
+      "id": "TFT_Augment_TwoMuchValue",
+      "name": "價值爆棚"
+    },
+    {
+      "id": "TFT_Augment_TwoTanky",
+      "name": "坦度雙倍"
+    },
+    {
+      "id": "TFT_Augment_TwoTrick",
+      "name": "雙戲法"
+    },
+    {
+      "id": "TFT_Augment_Underdogs",
+      "name": "絕境逆轉"
+    },
+    {
+      "id": "TFT_Augment_Unforgotten",
+      "name": "戰國軍閥之榮耀"
+    },
+    {
+      "id": "TFT_Augment_UnlimitedPower",
+      "name": "無盡力量"
+    },
+    {
+      "id": "TFT_Augment_UpwardMobility",
+      "name": "向上流動"
+    },
+    {
+      "id": "TFT_Augment_UrfsGambit",
+      "name": "阿福奇兵"
+    },
+    {
+      "id": "TFT_Augment_WandOverflow",
+      "name": "魔杖湧流"
+    },
+    {
+      "id": "TFT_Augment_WarmogsBuckle",
+      "name": "心之抗防"
+    },
+    {
+      "id": "TFT_Augment_Warpath",
+      "name": "刃馬合一"
+    },
+    {
+      "id": "TFT_Augment_WaterLotus1",
+      "name": "怒放之蓮I"
+    },
+    {
+      "id": "TFT_Augment_WaterLotus2",
+      "name": "怒放之蓮II"
+    },
+    {
+      "id": "TFT_Augment_Waverider",
+      "name": "鴻運當頭"
+    },
+    {
+      "id": "TFT_Augment_WeStickTogether",
+      "name": "攜手同行"
+    },
+    {
+      "id": "TFT_Augment_WinOut",
+      "name": "脫穎而出"
+    },
+    {
+      "id": "TFT_Augment_WorthTheWaitGold",
+      "name": "值得等待"
+    },
+    {
+      "id": "TFT_Augment_WorthTheWaitPrismatic",
+      "name": "值得等待II"
+    }
+  ],
+  "wisp_candidates": [
+    {
+      "id": "DA_18_AfterShock",
+      "name": "餘震"
+    },
+    {
+      "id": "DA_18_AfterShock_Upgrade",
+      "name": "餘震"
+    },
+    {
+      "id": "DA_18_AllFives",
+      "name": "一律五費"
+    },
+    {
+      "id": "DA_18_AllFives_Upgrade",
+      "name": "一律五費"
+    },
+    {
+      "id": "DA_18_AllFours",
+      "name": "一律四費"
+    },
+    {
+      "id": "DA_18_AllFours_Upgrade",
+      "name": "一律四費"
+    },
+    {
+      "id": "DA_18_AllOnes",
+      "name": "一律一費"
+    },
+    {
+      "id": "DA_18_AllOnes_Upgrade",
+      "name": "一律一費"
+    },
+    {
+      "id": "DA_18_AllThrees",
+      "name": "一律三費"
+    },
+    {
+      "id": "DA_18_AllThrees_Upgrade",
+      "name": "一律三費"
+    },
+    {
+      "id": "DA_18_AllTwos",
+      "name": "一律兩費"
+    },
+    {
+      "id": "DA_18_AllTwos_Upgrade",
+      "name": "一律兩費"
+    },
+    {
+      "id": "DA_18_BackrowStar",
+      "name": "後排巨星"
+    },
+    {
+      "id": "DA_18_BackrowStar_Upgrade",
+      "name": "後排巨星"
+    },
+    {
+      "id": "DA_18_BarkArmor",
+      "name": "樹皮護甲"
+    },
+    {
+      "id": "DA_18_BarkArmor_Upgrade",
+      "name": "樹皮護甲"
+    },
+    {
+      "id": "DA_18_BloodMoney",
+      "name": "血汗錢"
+    },
+    {
+      "id": "DA_18_BloodMoney_Upgrade",
+      "name": "血汗錢"
+    },
+    {
+      "id": "DA_18_BronzeSpoon",
+      "name": "銅湯匙"
+    },
+    {
+      "id": "DA_18_BronzeSpoon_Upgrade",
+      "name": "銅湯匙"
+    },
+    {
+      "id": "DA_18_CircleofElders",
+      "name": "長老圈"
+    },
+    {
+      "id": "DA_18_CircleofElders_Upgrade",
+      "name": "長老圈"
+    },
+    {
+      "id": "DA_18_Counterspell",
+      "name": "反制法術"
+    },
+    {
+      "id": "DA_18_Counterspell_Prismatic",
+      "name": "反制法術"
+    },
+    {
+      "id": "DA_18_Counterspell_Upgrade",
+      "name": "反制法術"
+    },
+    {
+      "id": "DA_18_Drizzle",
+      "name": "魔力細雨"
+    },
+    {
+      "id": "DA_18_DrizzleUpgrade",
+      "name": "魔力細雨"
+    },
+    {
+      "id": "DA_18_EarlyFix",
+      "name": "提前修復"
+    },
+    {
+      "id": "DA_18_EarlyFix_Upgrade",
+      "name": "提前修復"
+    },
+    {
+      "id": "DA_18_Experienced",
+      "name": "高手"
+    },
+    {
+      "id": "DA_18_Experienced_Upgrade",
+      "name": "高手"
+    },
+    {
+      "id": "DA_18_Fellowship",
+      "name": "團契"
+    },
+    {
+      "id": "DA_18_Fellowship_Upgrade",
+      "name": "團契"
+    },
+    {
+      "id": "DA_18_Fertilize",
+      "name": "施肥"
+    },
+    {
+      "id": "DA_18_Fertilize_Upgrade",
+      "name": "施肥"
+    },
+    {
+      "id": "DA_18_ForestMage",
+      "name": "森林法師"
+    },
+    {
+      "id": "DA_18_ForestMage_Upgrade",
+      "name": "森林法師"
+    },
+    {
+      "id": "DA_18_Freeroller",
+      "name": "抽抽樂"
+    },
+    {
+      "id": "DA_18_Freeroller_Upgrade",
+      "name": "抽抽樂"
+    },
+    {
+      "id": "DA_18_GiantGrowth",
+      "name": "巨大成長"
+    },
+    {
+      "id": "DA_18_GiantGrowth_Upgrade",
+      "name": "巨大成長"
+    },
+    {
+      "id": "DA_18_GroveArmor",
+      "name": "樹林盔甲"
+    },
+    {
+      "id": "DA_18_GroveArmorUpgrade",
+      "name": "樹林盔甲"
+    },
+    {
+      "id": "DA_18_HeatedRivalry",
+      "name": "激烈對決"
+    },
+    {
+      "id": "DA_18_HeatedRivalry_Upgrade",
+      "name": "激烈對決"
+    },
+    {
+      "id": "DA_18_HeroicSacrifice",
+      "name": "英勇犧牲"
+    },
+    {
+      "id": "DA_18_HeroicSacrifice_Upgrade",
+      "name": "英勇犧牲"
+    },
+    {
+      "id": "DA_18_Hummingbird",
+      "name": "蜂鳥"
+    },
+    {
+      "id": "DA_18_Hummingbird_Prismatic",
+      "name": "蜂鳥"
+    },
+    {
+      "id": "DA_18_Hummingbird_Upgrade",
+      "name": "蜂鳥"
+    },
+    {
+      "id": "DA_18_Infliction",
+      "name": "施加痛苦"
+    },
+    {
+      "id": "DA_18_Infliction_Upgrade",
+      "name": "施加痛苦"
+    },
+    {
+      "id": "DA_18_KillingFrenzy",
+      "name": "殺戮狂熱"
+    },
+    {
+      "id": "DA_18_KillingFrenzy_Upgrade",
+      "name": "殺戮狂熱"
+    },
+    {
+      "id": "DA_18_LifeDebt",
+      "name": "生命債"
+    },
+    {
+      "id": "DA_18_LifeDebt_Upgrade",
+      "name": "生命債"
+    },
+    {
+      "id": "DA_18_LightningStorm",
+      "name": "閃電風暴"
+    },
+    {
+      "id": "DA_18_LightningStorm_Prismatic",
+      "name": "閃電風暴"
+    },
+    {
+      "id": "DA_18_LightningStorm_Upgrade",
+      "name": "閃電風暴"
+    },
+    {
+      "id": "DA_18_LightningStrike",
+      "name": "天降雷霆"
+    },
+    {
+      "id": "DA_18_LightningStrike_Upgrade",
+      "name": "天降雷霆"
+    },
+    {
+      "id": "DA_18_LostTravelers",
+      "name": "迷途旅人"
+    },
+    {
+      "id": "DA_18_LostTravelers_Upgrade",
+      "name": "迷途旅人"
+    },
+    {
+      "id": "DA_18_MajorPolymorph",
+      "name": "大幅變形"
+    },
+    {
+      "id": "DA_18_MajorPolymorph_Upgrade",
+      "name": "大幅變形"
+    },
+    {
+      "id": "DA_18_MercenaryForce",
+      "name": "傭兵部隊"
+    },
+    {
+      "id": "DA_18_MercenaryForce_Upgrade",
+      "name": "傭兵部隊"
+    },
+    {
+      "id": "DA_18_MinorPolymorph",
+      "name": "稍稍變形"
+    },
+    {
+      "id": "DA_18_MinorPolymorph_Upgrade",
+      "name": "稍稍變形"
+    },
+    {
+      "id": "DA_18_Mitosis",
+      "name": "有絲分裂"
+    },
+    {
+      "id": "DA_18_Mitosis_Upgrade",
+      "name": "有絲分裂"
+    },
+    {
+      "id": "DA_18_Moonrise",
+      "name": "月升"
+    },
+    {
+      "id": "DA_18_MoonriseUpgrade",
+      "name": "月升"
+    },
+    {
+      "id": "DA_18_Payday",
+      "name": "發薪日"
+    },
+    {
+      "id": "DA_18_PaydayUpgrade",
+      "name": "發薪日"
+    },
+    {
+      "id": "DA_18_PocketChange",
+      "name": "蠅頭小利"
+    },
+    {
+      "id": "DA_18_PocketChange_Upgrade",
+      "name": "蠅頭小利"
+    },
+    {
+      "id": "DA_18_Polymorph",
+      "name": "變形"
+    },
+    {
+      "id": "DA_18_Polymorph_Upgrade",
+      "name": "變形"
+    },
+    {
+      "id": "DA_18_Preppers",
+      "name": "準備者"
+    },
+    {
+      "id": "DA_18_Preppers_Upgrade",
+      "name": "準備者"
+    },
+    {
+      "id": "DA_18_ProlificPower",
+      "name": "豐沛能量"
+    },
+    {
+      "id": "DA_18_ProlificPower_Upgrade",
+      "name": "豐沛能量"
+    },
+    {
+      "id": "DA_18_Propagate",
+      "name": "繁殖"
+    },
+    {
+      "id": "DA_18_Propagate_Upgrade",
+      "name": "繁殖"
+    },
+    {
+      "id": "DA_18_Radiantize",
+      "name": "光芒萬丈"
+    },
+    {
+      "id": "DA_18_Radiantize_Upgrade",
+      "name": "光芒萬丈"
+    },
+    {
+      "id": "DA_18_Resistant",
+      "name": "堅如磐石"
+    },
+    {
+      "id": "DA_18_Resistant_Upgrade",
+      "name": "堅如磐石"
+    },
+    {
+      "id": "DA_18_Starfall",
+      "name": "殞星召喚"
+    },
+    {
+      "id": "DA_18_Starfall_Upgrade",
+      "name": "殞星召喚"
+    },
+    {
+      "id": "DA_18_SunfireSorcery",
+      "name": "日炎之術"
+    },
+    {
+      "id": "DA_18_SunfireSorcery_Upgrade",
+      "name": "日炎之術"
+    },
+    {
+      "id": "DA_18_Supercritical",
+      "name": "超級暴擊"
+    },
+    {
+      "id": "DA_18_SupercriticalUpgrade",
+      "name": "超級暴擊"
+    },
+    {
+      "id": "DA_18_TatteredArmor",
+      "name": "殘破護甲"
+    },
+    {
+      "id": "DA_18_TatteredArmor_Prismatic",
+      "name": "殘破護甲"
+    },
+    {
+      "id": "DA_18_TatteredArmor_Upgrade",
+      "name": "殘破護甲"
+    },
+    {
+      "id": "DA_18_Tremors",
+      "name": "地動山搖"
+    },
+    {
+      "id": "DA_18_Tremors_Prismatic",
+      "name": "地動山搖"
+    },
+    {
+      "id": "DA_18_Tremors_Upgrade",
+      "name": "地動山搖"
+    },
+    {
+      "id": "DA_18_UltraAscension",
+      "name": "究極飛昇"
+    },
+    {
+      "id": "DA_18_UltraAscension_Prismatic",
+      "name": "究極飛昇"
+    },
+    {
+      "id": "DA_18_UltraAscension_Upgrade",
+      "name": "究極飛昇"
+    },
+    {
+      "id": "DA_18_VerdantVitality",
+      "name": "蒼翠活力"
+    },
+    {
+      "id": "DA_18_VerdantVitality_Upgrade",
+      "name": "蒼翠活力"
+    },
+    {
+      "id": "DA_18_YordleSpirit",
+      "name": "約德爾之魂"
+    },
+    {
+      "id": "DA_18_YordleSpirit_Upgrade",
+      "name": "約德爾之魂"
+    },
+    {
+      "id": "DA_AbandonShip18",
+      "name": "棄船"
+    },
+    {
+      "id": "DA_AbandonShip18_Upgrade",
+      "name": "棄船"
+    },
+    {
+      "id": "DA_AnimateShop18",
+      "name": "動態商店"
+    },
+    {
+      "id": "DA_AnimateShop18_Upgrade",
+      "name": "動態商店"
+    },
+    {
+      "id": "DA_Apprentice18",
+      "name": "學徒"
+    },
+    {
+      "id": "DA_Apprentice18_Upgrade",
+      "name": "學徒"
+    },
+    {
+      "id": "DA_Artifactinate18",
+      "name": "神器活現"
+    },
+    {
+      "id": "DA_Artifactinate18_Upgrade",
+      "name": "神器活現"
+    },
+    {
+      "id": "DA_Barrier18",
+      "name": "光盾"
+    },
+    {
+      "id": "DA_Barrier18_Prismatic",
+      "name": "光盾"
+    },
+    {
+      "id": "DA_Barrier18_Upgrade",
+      "name": "光盾"
+    },
+    {
+      "id": "DA_Barter18",
+      "name": "發願"
+    },
+    {
+      "id": "DA_Barter18_Upgrade",
+      "name": "發願"
+    },
+    {
+      "id": "DA_BearsVisit18",
+      "name": "狂熊來訪"
+    },
+    {
+      "id": "DA_BearsVisit18_Upgrade",
+      "name": "猛虎來訪"
+    },
+    {
+      "id": "DA_BeggarsWisp18",
+      "name": "乞求神火"
+    },
+    {
+      "id": "DA_BeggarsWisp18_Upgrade",
+      "name": "乞求神火"
+    },
+    {
+      "id": "DA_BigBoom18",
+      "name": "大爆炸"
+    },
+    {
+      "id": "DA_BigBoom18_Upgrade",
+      "name": "大爆炸"
+    },
+    {
+      "id": "DA_BigGuns18",
+      "name": "大傢伙"
+    },
+    {
+      "id": "DA_BigGuns18_Upgrade",
+      "name": "大傢伙"
+    },
+    {
+      "id": "DA_BlastPotion18_Charm",
+      "name": "爆炸藥水"
+    },
+    {
+      "id": "DA_BlastPotion18_Upgrade_Charm",
+      "name": "爆炸藥水"
+    },
+    {
+      "id": "DA_Blaze18",
+      "name": "烈炎"
+    },
+    {
+      "id": "DA_Blaze18_Prismatic",
+      "name": "烈炎"
+    },
+    {
+      "id": "DA_Blaze18_Upgrade",
+      "name": "烈炎"
+    },
+    {
+      "id": "DA_BloodAndIron18",
+      "name": "鮮血和鋼鐵"
+    },
+    {
+      "id": "DA_BloodAndIron18_Upgrade",
+      "name": "鮮血和鋼鐵"
+    },
+    {
+      "id": "DA_BoosterShot18",
+      "name": "強星針"
+    },
+    {
+      "id": "DA_BoosterShot18_Upgrade",
+      "name": "強星針"
+    },
+    {
+      "id": "DA_BorderVillage18",
+      "name": "邊境村莊"
+    },
+    {
+      "id": "DA_BorderVillage18_Upgrade",
+      "name": "邊境村莊"
+    },
+    {
+      "id": "DA_BorrowedGear18",
+      "name": "借來的裝備"
+    },
+    {
+      "id": "DA_BorrowedGear18_Upgrade",
+      "name": "借來的裝備"
+    },
+    {
+      "id": "DA_Bulwark18",
+      "name": "堡壘"
+    },
+    {
+      "id": "DA_Bulwark18_Upgrade",
+      "name": "堡壘"
+    },
+    {
+      "id": "DA_BunchOBelts18",
+      "name": "腰帶多多"
+    },
+    {
+      "id": "DA_BunchOBeltsUpgrade18",
+      "name": "腰帶多多"
+    },
+    {
+      "id": "DA_CloneCompanion18",
+      "name": "分身夥伴"
+    },
+    {
+      "id": "DA_CloneCompanion18_Prismatic",
+      "name": "分身夥伴"
+    },
+    {
+      "id": "DA_CloneCompanionUpgrade18",
+      "name": "分身夥伴"
+    },
+    {
+      "id": "DA_CoinFlip18",
+      "name": "擲硬幣"
+    },
+    {
+      "id": "DA_CoinFlip18_Upgrade",
+      "name": "擲硬幣"
+    },
+    {
+      "id": "DA_Combust18",
+      "name": "爆發四散"
+    },
+    {
+      "id": "DA_Combust18_Prismatic",
+      "name": "爆發四散"
+    },
+    {
+      "id": "DA_Combust18_Upgrade",
+      "name": "爆發四散"
+    },
+    {
+      "id": "DA_CurioCart18",
+      "name": "珍品購物車"
+    },
+    {
+      "id": "DA_CurioCart18_Upgrade",
+      "name": "珍品購物車"
+    },
+    {
+      "id": "DA_Cutpurse18",
+      "name": "竊賊"
+    },
+    {
+      "id": "DA_Cutpurse18_Upgrade",
+      "name": "竊賊"
+    },
+    {
+      "id": "DA_DieRoll18",
+      "name": "擲骰"
+    },
+    {
+      "id": "DA_DieRoll18_Upgrade",
+      "name": "擲骰"
+    },
+    {
+      "id": "DA_Diversified18",
+      "name": "多元化"
+    },
+    {
+      "id": "DA_DiversifiedUpgrade18",
+      "name": "多元化"
+    },
+    {
+      "id": "DA_DoodadBag18",
+      "name": "雜物包"
+    },
+    {
+      "id": "DA_DoodadBag18_Upgrade",
+      "name": "雜物包"
+    },
+    {
+      "id": "DA_DoodadJar18",
+      "name": "雜物罐"
+    },
+    {
+      "id": "DA_DoodadJar18_Upgrade",
+      "name": "雜物罐"
+    },
+    {
+      "id": "DA_DoodadSack18",
+      "name": "雜物麻袋"
+    },
+    {
+      "id": "DA_DoodadSack18_Upgrade",
+      "name": "雜物麻袋"
+    },
+    {
+      "id": "DA_Downpour18",
+      "name": "傾盆大雨"
+    },
+    {
+      "id": "DA_Downpour18_Prismatic",
+      "name": "傾盆大雨"
+    },
+    {
+      "id": "DA_Downpour18_Upgrade",
+      "name": "傾盆大雨"
+    },
+    {
+      "id": "DA_EssenceTheft18",
+      "name": "銷魂"
+    },
+    {
+      "id": "DA_EssenceTheft18_Upgrade",
+      "name": "銷魂"
+    },
+    {
+      "id": "DA_FlashFire18",
+      "name": "閃光火焰"
+    },
+    {
+      "id": "DA_FlashFire18_Upgrade",
+      "name": "閃光火焰"
+    },
+    {
+      "id": "DA_FlipFrenzy18",
+      "name": "擲幣狂熱"
+    },
+    {
+      "id": "DA_FlipFrenzy18_Upgrade",
+      "name": "擲幣狂熱"
+    },
+    {
+      "id": "DA_Flow18",
+      "name": "風湧"
+    },
+    {
+      "id": "DA_Flow18_Upgrade",
+      "name": "風湧"
+    },
+    {
+      "id": "DA_ForestGuide18",
+      "name": "森林嚮導"
+    },
+    {
+      "id": "DA_ForestGuide18_Upgrade",
+      "name": "森林嚮導"
+    },
+    {
+      "id": "DA_ForestTwins18",
+      "name": "森林雙子"
+    },
+    {
+      "id": "DA_ForestTwinsUpgrade18",
+      "name": "森林雙子"
+    },
+    {
+      "id": "DA_FoundFriend18",
+      "name": "找到朋友了"
+    },
+    {
+      "id": "DA_FoundFriend18_Upgrade",
+      "name": "找到朋友了"
+    },
+    {
+      "id": "DA_GiantsAura18",
+      "name": "巨人靈氣"
+    },
+    {
+      "id": "DA_GiantsAura18_Prismatic",
+      "name": "巨人靈氣"
+    },
+    {
+      "id": "DA_GiantsAura18_Upgrade",
+      "name": "巨人靈氣"
+    },
+    {
+      "id": "DA_GoldenGoose18",
+      "name": "金鵝"
+    },
+    {
+      "id": "DA_GoldenGooseUpgrade18",
+      "name": "金鵝"
+    },
+    {
+      "id": "DA_Grandmaster18",
+      "name": "宗師"
+    },
+    {
+      "id": "DA_Grandmaster18_Upgrade",
+      "name": "宗師"
+    },
+    {
+      "id": "DA_GreaterChaos18",
+      "name": "高級混亂"
+    },
+    {
+      "id": "DA_GreaterChaos18_Upgrade",
+      "name": "高級混亂"
+    },
+    {
+      "id": "DA_GrowUp18",
+      "name": "成長"
+    },
+    {
+      "id": "DA_GrowUp18_Upgrade",
+      "name": "成長"
+    },
+    {
+      "id": "DA_HandOfBaron18",
+      "name": "巴龍之爪"
+    },
+    {
+      "id": "DA_HandOfBaron18_Upgrade",
+      "name": "巴龍之爪"
+    },
+    {
+      "id": "DA_HealthPotion18_Charm",
+      "name": "生命藥水"
+    },
+    {
+      "id": "DA_HealthPotion18_Upgrade_Charm",
+      "name": "生命藥水"
+    },
+    {
+      "id": "DA_HeroOfProphecy18",
+      "name": "預言英雄"
+    },
+    {
+      "id": "DA_HeroOfProphecy18_Upgrade",
+      "name": "預言英雄"
+    },
+    {
+      "id": "DA_HerosEntrance18",
+      "name": "英靈之門"
+    },
+    {
+      "id": "DA_HerosEntranceUpgrade18",
+      "name": "英靈之門"
+    },
+    {
+      "id": "DA_Hireling18",
+      "name": "傭兵"
+    },
+    {
+      "id": "DA_Hireling18_Prismatic",
+      "name": "傭兵"
+    },
+    {
+      "id": "DA_Hireling18_Upgrade",
+      "name": "傭兵"
+    },
+    {
+      "id": "DA_HomingFireflies18",
+      "name": "追蹤螢火蟲"
+    },
+    {
+      "id": "DA_HomingFireflies18_Upgrade",
+      "name": "追蹤螢火蟲"
+    },
+    {
+      "id": "DA_Hugify18",
+      "name": "變大吧"
+    },
+    {
+      "id": "DA_Hugify18_Prismatic",
+      "name": "變大吧"
+    },
+    {
+      "id": "DA_Hugify18_Upgrade",
+      "name": "變大吧"
+    },
+    {
+      "id": "DA_IdleCraftsman18",
+      "name": "閒人工匠"
+    },
+    {
+      "id": "DA_IdleCraftsman18_Upgrade",
+      "name": "閒人工匠"
+    },
+    {
+      "id": "DA_ImprovedReach18",
+      "name": "提升攻擊距離"
+    },
+    {
+      "id": "DA_ImprovedReach18_Upgrade",
+      "name": "提升攻擊距離"
+    },
+    {
+      "id": "DA_IronCore18",
+      "name": "鐵核心"
+    },
+    {
+      "id": "DA_IronCore18_Upgrade",
+      "name": "鐵核心"
+    },
+    {
+      "id": "DA_Ironwood18",
+      "name": "鐵木"
+    },
+    {
+      "id": "DA_Ironwood18_Upgrade",
+      "name": "鐵木"
+    },
+    {
+      "id": "DA_Journeyman18",
+      "name": "旅行者"
+    },
+    {
+      "id": "DA_Journeyman18_Upgrade",
+      "name": "旅行者"
+    },
+    {
+      "id": "DA_Jungling18",
+      "name": "打野"
+    },
+    {
+      "id": "DA_Jungling18_Upgrade",
+      "name": "打野"
+    },
+    {
+      "id": "DA_KillersRegret18",
+      "name": "殺手的悔恨"
+    },
+    {
+      "id": "DA_KillersRegretUpgrade18",
+      "name": "殺手的悔恨"
+    },
+    {
+      "id": "DA_KnickKnackBag18",
+      "name": "小玩意包"
+    },
+    {
+      "id": "DA_KnickKnackBag18_Upgrade",
+      "name": "小玩意包"
+    },
+    {
+      "id": "DA_KnickKnackJar18",
+      "name": "小玩意罐"
+    },
+    {
+      "id": "DA_KnickKnackJar18_Upgrade",
+      "name": "小玩意罐"
+    },
+    {
+      "id": "DA_KnickKnackSack18",
+      "name": "小玩意布袋"
+    },
+    {
+      "id": "DA_KnickKnackSack18_Upgrade",
+      "name": "小玩意布袋"
+    },
+    {
+      "id": "DA_LateBloomer18",
+      "name": "大器晚成"
+    },
+    {
+      "id": "DA_LateBloomer18_Prismatic",
+      "name": "大器晚成"
+    },
+    {
+      "id": "DA_LateBloomer18_Upgrade",
+      "name": "大器晚成"
+    },
+    {
+      "id": "DA_LesserChaos18",
+      "name": "初級混沌"
+    },
+    {
+      "id": "DA_LesserChaos18_Upgrade",
+      "name": "初級混沌"
+    },
+    {
+      "id": "DA_LivingSoil18",
+      "name": "活土"
+    },
+    {
+      "id": "DA_LivingSoil18_Upgrade",
+      "name": "活土"
+    },
+    {
+      "id": "DA_Lucky718",
+      "name": "幸運7"
+    },
+    {
+      "id": "DA_Lucky718_Prismatic",
+      "name": "幸運7"
+    },
+    {
+      "id": "DA_Lucky718_Upgrade",
+      "name": "幸運7"
+    },
+    {
+      "id": "DA_ManaPotion18_Charm",
+      "name": "魔力藥水"
+    },
+    {
+      "id": "DA_ManaPotion18_Upgrade_Charm",
+      "name": "魔力藥水"
+    },
+    {
+      "id": "DA_ManaRichSoil18",
+      "name": "魔力土壤"
+    },
+    {
+      "id": "DA_ManaRichSoil18_Upgrade",
+      "name": "魔力土壤"
+    },
+    {
+      "id": "DA_MarksmensGale18",
+      "name": "射手烈風"
+    },
+    {
+      "id": "DA_MarksmensGale18_Upgrade",
+      "name": "射手烈風"
+    },
+    {
+      "id": "DA_MarksmensMarks18",
+      "name": "射手標記"
+    },
+    {
+      "id": "DA_MarksmensMarks18_Upgrade",
+      "name": "射手標記"
+    },
+    {
+      "id": "DA_MiddlePath18",
+      "name": "中路"
+    },
+    {
+      "id": "DA_MiddlePath18_Upgrade",
+      "name": "中路"
+    },
+    {
+      "id": "DA_MoonlightRitual18",
+      "name": "月光儀式"
+    },
+    {
+      "id": "DA_MoonlightRitualUpgrade18",
+      "name": "月光儀式"
+    },
+    {
+      "id": "DA_NaturesAlly18",
+      "name": "自然之友"
+    },
+    {
+      "id": "DA_NaturesAlly18_Upgrade",
+      "name": "自然之友"
+    },
+    {
+      "id": "DA_NaturesWrath18",
+      "name": "自然之怒"
+    },
+    {
+      "id": "DA_NaturesWrath18_Upgrade",
+      "name": "自然之怒"
+    },
+    {
+      "id": "DA_Peddler18",
+      "name": "小販"
+    },
+    {
+      "id": "DA_Peddler18_Upgrade",
+      "name": "小販"
+    },
+    {
+      "id": "DA_PetrifiedDummy18",
+      "name": "石化假人"
+    },
+    {
+      "id": "DA_PetrifiedDummy18_Upgrade",
+      "name": "石化假人"
+    },
+    {
+      "id": "DA_PetrifyShields18",
+      "name": "石化護盾"
+    },
+    {
+      "id": "DA_PetrifyShields18_Upgrade",
+      "name": "石化護盾"
+    },
+    {
+      "id": "DA_PhantomArmor18",
+      "name": "鬼魅護甲"
+    },
+    {
+      "id": "DA_PhantomArmor18_Prismatic",
+      "name": "鬼魅護甲"
+    },
+    {
+      "id": "DA_PhantomArmor18_Upgrade",
+      "name": "鬼魅護甲"
+    },
+    {
+      "id": "DA_PhantomEmblem18",
+      "name": "鬼魅徽章"
+    },
+    {
+      "id": "DA_PhantomEmblemUpgrade18",
+      "name": "鬼魅徽章"
+    },
+    {
+      "id": "DA_PhantomGloves18",
+      "name": "鬼魅手套"
+    },
+    {
+      "id": "DA_PhantomGloves18_Upgrade",
+      "name": "鬼魅手套"
+    },
+    {
+      "id": "DA_PhantomSplash18",
+      "name": "幻影濺射"
+    },
+    {
+      "id": "DA_PhantomSplashUpgrade18",
+      "name": "幻影濺射"
+    },
+    {
+      "id": "DA_PhantomVest18",
+      "name": "鬼魅胸甲"
+    },
+    {
+      "id": "DA_PhantomVest18_Upgrade",
+      "name": "鬼魅胸甲"
+    },
+    {
+      "id": "DA_PlatedShields18",
+      "name": "鍍板護盾"
+    },
+    {
+      "id": "DA_PlatedShields18_Upgrade",
+      "name": "鍍板護盾"
+    },
+    {
+      "id": "DA_Potioncraft18",
+      "name": "藥水製作"
+    },
+    {
+      "id": "DA_Potioncraft18_Upgrade",
+      "name": "藥水製作"
+    },
+    {
+      "id": "DA_PottedLifebloom18",
+      "name": "生命花盆栽"
+    },
+    {
+      "id": "DA_PottedLifebloom18_Upgrade",
+      "name": "生命花盆栽"
+    },
+    {
+      "id": "DA_PottedStonebark18",
+      "name": "石皮樹盆栽"
+    },
+    {
+      "id": "DA_PottedStonebark18_Upgrade",
+      "name": "石皮樹盆栽"
+    },
+    {
+      "id": "DA_Quicken18",
+      "name": "加速"
+    },
+    {
+      "id": "DA_QuickenUpgrade18",
+      "name": "加速"
+    },
+    {
+      "id": "DA_Rain18",
+      "name": "降雨"
+    },
+    {
+      "id": "DA_Rain18_Upgrade",
+      "name": "降雨"
+    },
+    {
+      "id": "DA_RefreshingLight18",
+      "name": "振奮之光"
+    },
+    {
+      "id": "DA_RefreshingLight18_Upgrade",
+      "name": "振奮之光"
+    },
+    {
+      "id": "DA_Regeneration18",
+      "name": "回復生命"
+    },
+    {
+      "id": "DA_Regeneration18_Upgrade",
+      "name": "回復生命"
+    },
+    {
+      "id": "DA_ReturningFriend",
+      "name": "回歸好友"
+    },
+    {
+      "id": "DA_ReturningFriendUpgrade",
+      "name": "回歸好友"
+    },
+    {
+      "id": "DA_Revenge18",
+      "name": "復仇"
+    },
+    {
+      "id": "DA_RevengeUpgrade18",
+      "name": "復仇"
+    },
+    {
+      "id": "DA_RideTheWave18",
+      "name": "乘風破浪"
+    },
+    {
+      "id": "DA_RideTheWaveUpgrade18",
+      "name": "乘風破浪"
+    },
+    {
+      "id": "DA_RollingBones18",
+      "name": "滾動之骨"
+    },
+    {
+      "id": "DA_RollingBones18_Upgrade",
+      "name": "滾動之骨"
+    },
+    {
+      "id": "DA_RolyPolys18",
+      "name": "不倒翁"
+    },
+    {
+      "id": "DA_RolyPolysUpgrade18",
+      "name": "不倒翁"
+    },
+    {
+      "id": "DA_RoomForAShroom",
+      "name": "菇且一試"
+    },
+    {
+      "id": "DA_RoomForAShroomUpgrade",
+      "name": "菇且一試"
+    },
+    {
+      "id": "DA_Salvager18",
+      "name": "回收工具"
+    },
+    {
+      "id": "DA_SalvagerUpgrade18",
+      "name": "回收工具"
+    },
+    {
+      "id": "DA_Scrappy18",
+      "name": "拼拼湊湊"
+    },
+    {
+      "id": "DA_Scrappy18_Upgrade",
+      "name": "拼拼湊湊"
+    },
+    {
+      "id": "DA_SearchParty18",
+      "name": "搜索隊"
+    },
+    {
+      "id": "DA_SearchParty18_Upgrade",
+      "name": "搜索隊"
+    },
+    {
+      "id": "DA_SlowStudy18",
+      "name": "慢速學習"
+    },
+    {
+      "id": "DA_SlowStudyUpgrade18",
+      "name": "慢速學習"
+    },
+    {
+      "id": "DA_Smurfing18",
+      "name": "開小號"
+    },
+    {
+      "id": "DA_Smurfing18_Upgrade",
+      "name": "開小號"
+    },
+    {
+      "id": "DA_Snacktime18",
+      "name": "點心時間！"
+    },
+    {
+      "id": "DA_Snacktime18_Upgrade",
+      "name": "點心時間！"
+    },
+    {
+      "id": "DA_SolarGift18",
+      "name": "日輝之禮"
+    },
+    {
+      "id": "DA_SolarGift18_Upgrade",
+      "name": "日輝之禮"
+    },
+    {
+      "id": "DA_SolitudesCloak18",
+      "name": "孤寂斗篷"
+    },
+    {
+      "id": "DA_SolitudesCloakUpgrade18",
+      "name": "孤寂斗篷"
+    },
+    {
+      "id": "DA_StandAlone18",
+      "name": "一夫當關"
+    },
+    {
+      "id": "DA_StandAlone18_Prismatic",
+      "name": "一夫當關"
+    },
+    {
+      "id": "DA_StandAlone18_Upgrade",
+      "name": "一夫當關"
+    },
+    {
+      "id": "DA_StartingTown18",
+      "name": "新手村"
+    },
+    {
+      "id": "DA_StartingTown18_Upgrade",
+      "name": "新手村"
+    },
+    {
+      "id": "DA_Stealthy18",
+      "name": "隱密行動"
+    },
+    {
+      "id": "DA_Stealthy18_Upgrade",
+      "name": "隱密行動"
+    },
+    {
+      "id": "DA_Terraforming18",
+      "name": "大地形塑"
+    },
+    {
+      "id": "DA_Terraforming18_Upgrade",
+      "name": "大地形塑"
+    },
+    {
+      "id": "DA_ThingamajigBag18",
+      "name": "雜物袋"
+    },
+    {
+      "id": "DA_ThingamajigBag18_Upgrade",
+      "name": "雜物袋"
+    },
+    {
+      "id": "DA_ThingamajigJar18",
+      "name": "雜物罐"
+    },
+    {
+      "id": "DA_ThingamajigJar18_Upgrade",
+      "name": "雜物罐"
+    },
+    {
+      "id": "DA_ThingamajigSack18",
+      "name": "雜物布袋"
+    },
+    {
+      "id": "DA_ThingamajigSack18_Upgrade",
+      "name": "雜物布袋"
+    },
+    {
+      "id": "DA_ThreeMe18",
+      "name": "三個我"
+    },
+    {
+      "id": "DA_ThreeMe18_Upgrade",
+      "name": "三個我"
+    },
+    {
+      "id": "DA_TigersVisit18_Wisp",
+      "name": "猛虎來訪"
+    },
+    {
+      "id": "DA_TigersVisit18_Wisp_Upgrade",
+      "name": "猛虎來訪"
+    },
+    {
+      "id": "DA_TrainingYard18",
+      "name": "訓練場"
+    },
+    {
+      "id": "DA_TrainingYard18_Upgrade",
+      "name": "訓練場"
+    },
+    {
+      "id": "DA_TreetopArchers",
+      "name": "樹梢弓箭手"
+    },
+    {
+      "id": "DA_TreetopArchers_Prismatic",
+      "name": "樹梢弓箭手"
+    },
+    {
+      "id": "DA_TreetopArchers_Upgrade",
+      "name": "樹梢弓箭手"
+    },
+    {
+      "id": "DA_TrophyHunter18",
+      "name": "獎盃獵手"
+    },
+    {
+      "id": "DA_TrophyHunter18_Upgrade",
+      "name": "獎盃獵手"
+    },
+    {
+      "id": "DA_TurtlesVisit18",
+      "name": "烏龜來訪"
+    },
+    {
+      "id": "DA_TurtlesVisit18_Upgrade",
+      "name": "烏龜來訪"
+    },
+    {
+      "id": "DA_WrappedInThorns18",
+      "name": "荊棘纏身"
+    },
+    {
+      "id": "DA_WrappedInThorns18_Upgrade",
+      "name": "荊棘纏身"
+    }
+  ]
+}
