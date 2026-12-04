@@ -1,0 +1,54 @@
+name: Auto-Sync TFT Data Pack
+
+on:
+  schedule:
+    # Run daily at 06:00 UTC (14:00 Asia/Taipei) to pick up Riot Data Dragon patches & fresh MetaTFT/LoLCHESS stats
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      force_catalog:
+        description: 'Force re-download Data Dragon catalog & rebuild visual fingerprints'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  sync-data-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow for visual fingerprint generation
+        run: python3 -m pip install --upgrade pip pillow
+
+      - name: Check Riot Data Dragon & sync live TFT data pack
+        run: |
+          if [ "${{ github.event.inputs.force_catalog }}" = "true" ]; then
+            python3 S19/auto_update_pack.py --force-catalog
+          else
+            python3 S19/auto_update_pack.py
+          fi
+
+      - name: Validate snapshot integrity
+        run: python3 S19/validate_snapshot.py
+
+      - name: Commit & push updated data pack if changed
+        run: |
+          if git diff --quiet S19/; then
+            echo "No data pack changes detected."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add S19/
+          git commit -m "chore(data): auto-sync TFT S19 data pack ($(date -u +'%Y-%m-%d'))"
+          git push origin HEAD:main

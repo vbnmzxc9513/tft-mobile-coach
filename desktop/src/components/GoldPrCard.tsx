@@ -1,10 +1,12 @@
 import React from 'react';
 import { Coins, Minus, Plus } from 'lucide-react';
-import { GoldPrEvaluation, ROUND_ECON_BENCHMARKS } from '../lib/economyEngine';
+import type { EconomyBenchmarksConfig } from '../types';
+import { getActiveBenchmarks, GoldPrEvaluation } from '../lib/economyEngine';
 
 interface GoldPrCardProps {
   evaluation: GoldPrEvaluation;
   stageNum: number;
+  economyConfig?: EconomyBenchmarksConfig;
   compact?: boolean;
   onChangeRound: (round: string) => void;
   onChangeGold: (gold: number) => void;
@@ -15,11 +17,12 @@ const QUICK_GOLDS = [10, 20, 30, 40, 50, 70];
 export const GoldPrCard: React.FC<GoldPrCardProps> = ({
   evaluation,
   stageNum,
+  economyConfig,
   compact = false,
   onChangeRound,
   onChangeGold,
 }) => {
-  const stageRounds = ROUND_ECON_BENCHMARKS.filter((b) => b.stage === stageNum);
+  const stageRounds = getActiveBenchmarks(economyConfig).filter((b) => b.stage === stageNum);
 
   return (
     <div
@@ -155,7 +158,7 @@ export const GoldPrCard: React.FC<GoldPrCardProps> = ({
         <div style={{ color: evaluation.statusColor, fontWeight: 600 }}>→ {evaluation.actionTip}</div>
         {!compact && (
           <div style={{ fontSize: 10, color: '#64748b', marginTop: 1 }}>
-            ※ PR 依 S19（19.1 升 8 需 60 XP）排位標準經濟曲線與當前等級折算估算
+            ※ {evaluation.methodologyNote}
           </div>
         )}
       </div>

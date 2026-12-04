@@ -1,3 +1,5 @@
+import type { EconomyBenchmarksConfig } from '../types';
+
 export interface RoundEconBenchmark {
   round: string;
   stage: number;
@@ -23,11 +25,13 @@ export interface GoldPrEvaluation {
   interestTip: string;
   levelTip: string;
   actionTip: string;
+  methodologyNote: string;
 }
 
 /**
- * Standard TFT Set 19 (19.1, Lv7->8 = 60 XP) ranked economy benchmarks by key round.
- * Values represent typical cash-on-hand at standard player level for that round.
+ * Fallback TFT Set 19 (19.1, Lv7->8 = 60 XP) ranked economy benchmarks by key round.
+ * Runtime prefers externalized `rules.economy_benchmarks` from the active data pack
+ * so future patch XP/economy changes hot-reload without recompiling the app.
  */
 export const ROUND_ECON_BENCHMARKS: RoundEconBenchmark[] = [
   { round: '2-1', stage: 2, expectedLevel: 4, p25: 4, p50: 8, p75: 13, p90: 20, note: '開局首回合，看是否能卡 10 利息或拉 4 打連勝' },
@@ -50,11 +54,24 @@ export const DEFAULT_ROUND_BY_STAGE: Record<number, string> = {
   5: '5-1',
 };
 
-export function getBenchmarkForRound(round: string, fallbackStageNum = 2): RoundEconBenchmark {
-  const exact = ROUND_ECON_BENCHMARKS.find((b) => b.round === round);
+export function getActiveBenchmarks(config?: EconomyBenchmarksConfig): RoundEconBenchmark[] {
+  return config?.rounds?.length ? config.rounds : ROUND_ECON_BENCHMARKS;
+}
+
+export function getDefaultRoundForStage(stageNum: number, config?: EconomyBenchmarksConfig): string {
+  return config?.default_round_by_stage?.[String(stageNum)] || DEFAULT_ROUND_BY_STAGE[stageNum] || '2-3';
+}
+
+export function getBenchmarkForRound(
+  round: string,
+  fallbackStageNum = 2,
+  config?: EconomyBenchmarksConfig
+): RoundEconBenchmark {
+  const list = getActiveBenchmarks(config);
+  const exact = list.find((b) => b.round === round);
   if (exact) return exact;
-  const stageDefault = DEFAULT_ROUND_BY_STAGE[fallbackStageNum] || '2-5';
-  return ROUND_ECON_BENCHMARKS.find((b) => b.round === stageDefault) || ROUND_ECON_BENCHMARKS[2];
+  const stageDefault = getDefaultRoundForStage(fallbackStageNum, config);
+  return list.find((b) => b.round === stageDefault) || list[0];
 }
 
 function interpolatePr(value: number, p25: number, p50: number, p75: number, p90: number): number {
@@ -88,15 +105,16 @@ export function evaluateGoldPr(params: {
   stageNum: number;
   currentLevel: number;
   gold: number;
+  config?: EconomyBenchmarksConfig;
 }): GoldPrEvaluation {
-  const { round, stageNum, currentLevel } = params;
+  const { round, stageNum, currentLevel, config } = params;
   const gold = Math.max(0, Math.min(200, Math.round(params.gold)));
-  const benchmark = getBenchmarkForRound(round, stageNum);
+  const benchmark = getBenchmarkForRound(round, stageNum, config);
 
-  // Account for XP already invested into levels relative to expected level at this round.
-  // Ahead by 1 level ~ +18g equivalent invested; behind by 1 level ~ -14g expected extra cash.
+  const aheadBonus = config?.level_ahead_gold_bonus ?? 18;
+  const behindPenalty = config?.level_behind_gold_penalty ?? 14;
   const levelDiff = currentLevel - benchmark.expectedLevel;
-  const levelGoldAdjustment = levelDiff > 0 ? levelDiff * 18 : levelDiff * 14;
+  const levelGoldAdjustment = levelDiff > 0 ? levelDiff * aheadBonus : levelDiff * behindPenalty;
   const effectiveGold = Math.max(0, gold + levelGoldAdjustment);
 
   const pr = Math.max(
@@ -168,5 +186,7 @@ export function evaluateGoldPr(params: {
     interestTip,
     levelTip,
     actionTip,
+    methodologyNote:
+      config?.note || '依當前賽季排位標準經濟曲線與等級折算估算（可隨資料包熱更新）',
   };
 }

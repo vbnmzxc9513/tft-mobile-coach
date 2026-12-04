@@ -1,22 +1,36 @@
-import React, { useState } from 'react';
-import { CheckCircle2, KeyRound, Radar, ShieldAlert, Sliders, Wifi } from 'lucide-react';
-import type { AiProvider, OverlayConfig } from '../types';
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, CloudDownload, KeyRound, Radar, RefreshCw, ShieldAlert, Sliders, Wifi } from 'lucide-react';
+import type { AiProvider, DataPackStatus, DataPackUpdateResult, OverlayConfig } from '../types';
 import { getOverlayApi } from '../lib/bridge';
 
 interface SettingsTabProps {
   config: OverlayConfig;
+  dataPackStatus: DataPackStatus | null;
   riotPolicyNote: string;
   onSaveConfig: (next: Partial<OverlayConfig>) => Promise<void>;
+  onCheckDataPackUpdate: (force?: boolean) => Promise<DataPackUpdateResult>;
 }
 
 const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'];
 const OPENAI_MODELS = ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'];
 
-export const SettingsTab: React.FC<SettingsTabProps> = ({ config, riotPolicyNote, onSaveConfig }) => {
+export const SettingsTab: React.FC<SettingsTabProps> = ({
+  config,
+  dataPackStatus,
+  riotPolicyNote,
+  onSaveConfig,
+  onCheckDataPackUpdate,
+}) => {
   const [draft, setDraft] = useState<OverlayConfig>(config);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [testing, setTesting] = useState(false);
+  const [checkingPack, setCheckingPack] = useState(false);
+  const [packResult, setPackResult] = useState<DataPackUpdateResult | null>(null);
+
+  useEffect(() => {
+    setDraft(config);
+  }, [config]);
 
   const handleSave = async () => {
     await onSaveConfig(draft);
@@ -38,6 +52,21 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ config, riotPolicyNote
     }
   };
 
+  const handleCheckPack = async (force = false) => {
+    setCheckingPack(true);
+    setPackResult(null);
+    try {
+      await onSaveConfig({
+        autoUpdateDataPack: draft.autoUpdateDataPack,
+        dataPackBaseUrl: draft.dataPackBaseUrl,
+      });
+      const res = await onCheckDataPackUpdate(force);
+      setPackResult(res);
+    } finally {
+      setCheckingPack(false);
+    }
+  };
+
   const updateProvider = (provider: AiProvider) => {
     setDraft((prev) => ({ ...prev, provider }));
   };
@@ -45,7 +74,89 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ config, riotPolicyNote
   return (
     <div className="tab-body">
       <div className="scroll-pane">
-        {/* Automation settings first */}
+        {/* Patch-Adaptive Data Pack Hot-Update Card */}
+        <div className="card card-gold">
+          <div className="section-label">
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#fde68a' }}>
+              <CloudDownload size={12} /> 版本自適應與資料包熱更新（免重新安裝）
+            </span>
+            {dataPackStatus && (
+              <span className="patch-badge">
+                {dataPackStatus.source === 'hot_update' ? '遠端熱更新' : '內建快照'}
+              </span>
+            )}
+          </div>
+
+          {dataPackStatus && (
+            <div style={{ fontSize: 11.5, color: '#e2e8f0', display: 'flex', flexDirection: 'column', gap: 3, marginBottom: 8 }}>
+              <div>
+                <strong>當前賽季：</strong>Set {dataPackStatus.set} {dataPackStatus.titleZhTw}（{dataPackStatus.livePatch} ·{' '}
+                <span style={{ color: '#22d3ee' }}>DDragon {dataPackStatus.dataDragonBuild}</span>）
+              </div>
+              <div style={{ fontSize: 10.5, color: '#94a3b8' }}>
+                資料包版本：<code style={{ color: '#fde68a' }}>{dataPackStatus.packVersion}</code>
+              </div>
+            </div>
+          )}
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={draft.autoUpdateDataPack}
+              onChange={(e) => setDraft({ ...draft, autoUpdateDataPack: e.target.checked })}
+            />
+            <span>啟動時自動檢查最新版資料包（含英雄／增幅／視覺指紋／經濟曲線）</span>
+          </label>
+
+          <label style={{ display: 'block', fontSize: 11, color: '#94a3b8', marginTop: 7 }}>
+            資料包來源 URL（GitHub Actions 每日自動同步官方版本）
+            <input
+              className="input-field"
+              style={{ marginTop: 3, fontSize: 11 }}
+              value={draft.dataPackBaseUrl}
+              onChange={(e) => setDraft({ ...draft, dataPackBaseUrl: e.target.value })}
+            />
+          </label>
+
+          <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+            <button
+              className="btn-primary"
+              style={{ flex: 1 }}
+              disabled={checkingPack}
+              onClick={() => void handleCheckPack(false)}
+            >
+              <RefreshCw size={12} /> {checkingPack ? '檢查中…' : '檢查並熱更新資料包'}
+            </button>
+            <button
+              className="btn-secondary"
+              disabled={checkingPack}
+              onClick={() => void handleCheckPack(true)}
+              title="忽略版本號強制重新下載整個資料包"
+            >
+              強制重抓
+            </button>
+          </div>
+
+          {packResult && (
+            <div
+              style={{
+                marginTop: 6,
+                fontSize: 11,
+                color:
+                  packResult.status === 'updated'
+                    ? '#34d399'
+                    : packResult.status === 'error'
+                    ? '#fb7185'
+                    : '#22d3ee',
+                wordBreak: 'break-word',
+              }}
+            >
+              {packResult.message}
+            </div>
+          )}
+        </div>
+
+        {/* Automation settings */}
         <div className="card">
           <div className="section-label">
             <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>

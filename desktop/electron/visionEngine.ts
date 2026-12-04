@@ -117,6 +117,14 @@ class LocalVisionMatcher {
     return this.champions.length > 0;
   }
 
+  public reloadFingerprints(): void {
+    this.loaded = false;
+    this.champions = [];
+    this.augments = [];
+    this.items = [];
+    this.ensureLoaded();
+  }
+
   private prepareTemplates(map: Record<string, number[]>): PrecomputedTemplate[] {
     const out: PrecomputedTemplate[] = [];
     for (const [id, vec] of Object.entries(map)) {

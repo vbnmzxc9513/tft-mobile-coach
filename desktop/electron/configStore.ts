@@ -26,7 +26,13 @@ export interface OverlayConfig {
   showOnScreenHud: boolean;
   pinnedCompId: string | null;
   calibration: HudCalibration;
+  // Patch-adaptive hot-update data pack settings
+  autoUpdateDataPack: boolean;
+  dataPackBaseUrl: string;
 }
+
+export const DEFAULT_DATA_PACK_BASE_URL =
+  'https://raw.githubusercontent.com/vbnmzxc9513/tft-mobile-coach/main/S19';
 
 export const DEFAULT_CONFIG: OverlayConfig = {
   provider: 'gemini',
@@ -47,6 +53,8 @@ export const DEFAULT_CONFIG: OverlayConfig = {
     augmentYOffset: 0,
     showBoxes: false,
   },
+  autoUpdateDataPack: true,
+  dataPackBaseUrl: DEFAULT_DATA_PACK_BASE_URL,
 };
 
 interface StoredPayload extends Omit<OverlayConfig, 'geminiApiKey' | 'openaiApiKey'> {
@@ -120,6 +128,12 @@ export function loadConfig(): OverlayConfig {
             : 0,
         showBoxes: Boolean(raw.calibration?.showBoxes),
       },
+      autoUpdateDataPack:
+        typeof raw.autoUpdateDataPack === 'boolean' ? raw.autoUpdateDataPack : DEFAULT_CONFIG.autoUpdateDataPack,
+      dataPackBaseUrl:
+        typeof raw.dataPackBaseUrl === 'string' && raw.dataPackBaseUrl.trim()
+          ? raw.dataPackBaseUrl.trim().replace(/\/+$/, '')
+          : DEFAULT_DATA_PACK_BASE_URL,
     };
   } catch {
     return { ...DEFAULT_CONFIG, calibration: { ...DEFAULT_CONFIG.calibration } };
@@ -138,6 +152,7 @@ export function saveConfig(next: Partial<OverlayConfig>): OverlayConfig {
   };
   merged.opacity = Math.min(0.98, Math.max(0.35, merged.opacity));
   merged.scanIntervalMs = Math.min(5000, Math.max(600, merged.scanIntervalMs));
+  merged.dataPackBaseUrl = (merged.dataPackBaseUrl || DEFAULT_DATA_PACK_BASE_URL).trim().replace(/\/+$/, '');
 
   const geminiSecret = encryptSecret(merged.geminiApiKey);
   const openaiSecret = encryptSecret(merged.openaiApiKey);
@@ -158,6 +173,8 @@ export function saveConfig(next: Partial<OverlayConfig>): OverlayConfig {
     showOnScreenHud: merged.showOnScreenHud,
     pinnedCompId: merged.pinnedCompId,
     calibration: merged.calibration,
+    autoUpdateDataPack: merged.autoUpdateDataPack,
+    dataPackBaseUrl: merged.dataPackBaseUrl,
   };
 
   const filePath = getConfigPath();

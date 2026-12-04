@@ -1,9 +1,16 @@
 {
   "set": 19,
+  "set_code": "TFTSet19",
+  "lolchess_season": "set19",
+  "metatft_lookup": "TFTSet19_latest_zh_tw.json",
   "title_zh_tw": "稜鏡巡演",
   "title_en": "Prismatic Tour",
   "patch": "19.1",
-  "checked_on": "2026-12-03",
+  "live_patch": "19.1b",
+  "data_dragon_build": "16.23.1",
+  "pack_version": "19.1-16.23.1-20261204-0250",
+  "checked_on": "2026-12-04",
+  "updated_at": "2026-12-04T02:50:43Z",
   "timezone": "Asia/Taipei",
   "target_server": "TW2",
   "mode": "standard",
@@ -12,6 +19,8 @@
   "rules": "19.1-rules.json",
   "catalog": "19.1-catalog.json",
   "comps": "19.1-comps.json",
+  "live_stats": "19.1-live-stats.json",
+  "fingerprints": "19.1-fingerprints.json",
   "source_manifest": "sources/19.1/manifest.json",
   "previous_set": {
     "set": 18,
@@ -19,9 +28,11 @@
     "note": "Historical archive only"
   },
   "sha256": {
-    "19.1-rules.json": "398f13fcd55960e62c3d562270dc1d8ee4b010cae5966dc35977c084f5041a3b",
+    "19.1-rules.json": "8456c52ed44e82aace4b6931fa9611a062f0e0e3bb27f916461ee342e02b329c",
     "19.1-catalog.json": "742e2c15e7ab154d81f5caad179fceff9908d8aaf486367452afa7665093e937",
     "19.1-comps.json": "34ef80c28efa70996c6587e51949931ae6bc7f93d963b0e3cf00080f6a8553c6",
-    "sources/19.1/manifest.json": "a4f6690ceadac5744c8ae5d4397414b1a42e8deef745e28dfcad3a7c22db5d16"
+    "sources/19.1/manifest.json": "a4f6690ceadac5744c8ae5d4397414b1a42e8deef745e28dfcad3a7c22db5d16",
+    "19.1-live-stats.json": "e0169cd6f475ad6d55ed316d0552bca14ad57bd947e6247a4fe20c9e6ce11068",
+    "19.1-fingerprints.json": "7ddce1d6dfd73f1b90d5b11fbd550ce05f8ed2b6dd9b131a1f43fa72b30a77cf"
   }
 }

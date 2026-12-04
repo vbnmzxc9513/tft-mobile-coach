@@ -62,9 +62,12 @@ def main():
 
     # Validate IDs & cross-references
     champ_ids = {c["id"] for c in catalog["champions"]}
-    require(len(champ_ids) == len(catalog["champions"]) == 94, "Expected 94 unique S19 champions")
+    require(len(champ_ids) == len(catalog["champions"]) and len(champ_ids) >= 50, "Invalid champion list")
     unlockable_ids = {c["id"] for c in catalog["champions"] if c["unlockable"]}
-    require(len(unlockable_ids) == 32, "Expected 32 unlockable champions")
+    if current["patch"] == "19.1":
+        require(len(champ_ids) == 94, "Expected 94 unique S19 19.1 champions")
+        require(len(unlockable_ids) == 32, "Expected 32 unlockable champions in 19.1")
+        require(rules["experience"]["xp_to_next_level"]["7"] == 60, "Patch 19.1 Lv7->8 XP must be 60")
 
     item_ids = {i["id"] for i in catalog["items"]}
     comp_ids = {c["id"] for c in catalog["components"]}
@@ -78,7 +81,28 @@ def main():
         all(sum(odds) == 100 for odds in rules["shop"]["slot_odds_percent_by_level"].values()),
         "Shop odds must sum to 100",
     )
-    require(rules["experience"]["xp_to_next_level"]["7"] == 60, "Patch 19.1 Lv7->8 XP must be 60")
+
+    # Validate externalized economy benchmarks if present
+    econ = rules.get("economy_benchmarks")
+    if econ:
+        rounds = econ.get("rounds", [])
+        require(len(rounds) >= 6, "Expected at least 6 round economy benchmarks")
+        for r in rounds:
+            require(
+                0 <= r["p25"] < r["p50"] < r["p75"] < r["p90"],
+                f"Invalid economy benchmark percentiles for round {r.get('round')}",
+            )
+
+    # Validate hot-reloadable live_stats & fingerprints artifacts
+    for key in ("set_code", "lolchess_season", "metatft_lookup", "data_dragon_build", "live_stats", "fingerprints", "pack_version"):
+        require(bool(current.get(key)), f"Missing manifest key in current.json: {key}")
+
+    live_stats = read_json(ROOT / current["live_stats"])
+    require(live_stats.get("set") == current["set"], "live_stats set mismatch")
+    require(len(live_stats.get("liveComps", [])) >= 5, "Expected at least 5 live comps")
+    fingerprints = read_json(ROOT / current["fingerprints"])
+    require(fingerprints.get("set") == current["set"], "fingerprints set mismatch")
+    require(len(fingerprints.get("champions", {})) >= 50, "Expected champion visual fingerprints")
 
     for comp in comps["comps"]:
         require(set(comp["key_components"]) <= comp_ids, f"Unknown component in comp {comp['id']}")
@@ -113,8 +137,9 @@ def main():
         )
 
     print(
-        f"PASS S{current['set']} {current['patch']} ({current['title_zh_tw']}): "
-        f"hashes, 94 champions (32 unlockables), 36 recipes, {len(comps['comps'])} starter comps, and offline rebuild verified"
+        f"PASS S{current['set']} {current['patch']} ({current['title_zh_tw']}, pack {current['pack_version']}): "
+        f"hashes, {len(champ_ids)} champions ({len(unlockable_ids)} unlockables), 36 recipes, "
+        f"{len(live_stats['liveComps'])} live comps, {len(fingerprints['champions'])} fingerprints, and offline rebuild verified"
     )
 
 

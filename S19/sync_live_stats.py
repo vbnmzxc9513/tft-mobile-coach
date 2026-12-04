@@ -18,23 +18,27 @@ def clean_html(text: str) -> str:
 
 
 ROOT = Path(__file__).resolve().parent
-USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) TFT-S19-Overlay/1.0"
+USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) TFT-Overlay/1.0"
 
-LOLCHESS_URLS = {
-    "champions": "https://tft.dakgg.io/api/v1/data/champions?hl=zh_TW&season=set19",
-    "items": "https://tft.dakgg.io/api/v1/data/items?hl=zh_TW&season=set19",
-    "augments": "https://tft.dakgg.io/api/v1/data/augments?hl=zh_TW&season=set19",
-    "traits": "https://tft.dakgg.io/api/v1/data/traits?hl=zh_TW&season=set19",
-}
 
-METATFT_URLS = {
-    "lookup": "https://data.metatft.com/lookups/TFTSet19_latest_zh_tw.json",
-    "units": "https://api-hc.metatft.com/tft-stat-api/units?queue=1100&patch=current",
-    "items": "https://api-hc.metatft.com/tft-stat-api/items?queue=1100&patch=current",
-    "traits": "https://api-hc.metatft.com/tft-stat-api/traits?queue=1100&patch=current",
-    "comps_data": "https://api-hc.metatft.com/tft-comps-api/comps_data",
-    "comps_stats": "https://api-hc.metatft.com/tft-comps-api/comps_stats",
-}
+def build_lolchess_urls(season: str) -> dict[str, str]:
+    return {
+        "champions": f"https://tft.dakgg.io/api/v1/data/champions?hl=zh_TW&season={season}",
+        "items": f"https://tft.dakgg.io/api/v1/data/items?hl=zh_TW&season={season}",
+        "augments": f"https://tft.dakgg.io/api/v1/data/augments?hl=zh_TW&season={season}",
+        "traits": f"https://tft.dakgg.io/api/v1/data/traits?hl=zh_TW&season={season}",
+    }
+
+
+def build_metatft_urls(lookup_filename: str) -> dict[str, str]:
+    return {
+        "lookup": f"https://data.metatft.com/lookups/{lookup_filename}",
+        "units": "https://api-hc.metatft.com/tft-stat-api/units?queue=1100&patch=current",
+        "items": "https://api-hc.metatft.com/tft-stat-api/items?queue=1100&patch=current",
+        "traits": "https://api-hc.metatft.com/tft-stat-api/traits?queue=1100&patch=current",
+        "comps_data": "https://api-hc.metatft.com/tft-comps-api/comps_data",
+        "comps_stats": "https://api-hc.metatft.com/tft-comps-api/comps_stats",
+    }
 
 
 def fetch_json(url: str, timeout: int = 25):
@@ -151,15 +155,23 @@ def infer_activation_profile(levelling: str, unit_ids: list[str], champ_by_id: d
     }
 
 
-def generate_team_code(unit_ids: list[str], hex_code_by_id: dict[str, str]) -> str:
+def generate_team_code(unit_ids: list[str], hex_code_by_id: dict[str, str], set_code: str = "TFTSet19") -> str:
     codes = [hex_code_by_id[u] for u in unit_ids if u in hex_code_by_id][:10]
     while len(codes) < 10:
         codes.append("000")
-    return f"02{''.join(codes)}TFTSet19"
+    return f"02{''.join(codes)}{set_code}"
 
 
 def main():
-    catalog = json.loads((ROOT / "19.1-catalog.json").read_bytes())
+    current = json.loads((ROOT / "current.json").read_bytes())
+    set_num = int(current["set"])
+    set_code = current.get("set_code", f"TFTSet{set_num}")
+    lolchess_season = current.get("lolchess_season", f"set{set_num}")
+    metatft_lookup = current.get("metatft_lookup", f"{set_code}_latest_zh_tw.json")
+    lolchess_urls = build_lolchess_urls(lolchess_season)
+    metatft_urls = build_metatft_urls(metatft_lookup)
+
+    catalog = json.loads((ROOT / current["catalog"]).read_bytes())
     champ_by_id = {c["id"]: c for c in catalog["champions"]}
     item_by_id = {i["id"]: i for i in catalog["items"]}
     trait_by_id = {t["id"]: t for t in catalog["traits"]}
@@ -167,18 +179,18 @@ def main():
         i["id"]: i["components"] for i in catalog["craftable_items"]
     }
 
-    print("Fetching LoLCHESS zh-TW S19 metadata...")
-    lc_champs_raw = fetch_json(LOLCHESS_URLS["champions"])["champions"]
-    lc_items_raw = fetch_json(LOLCHESS_URLS["items"])["items"]
-    lc_augs_raw = fetch_json(LOLCHESS_URLS["augments"])["augments"]
-    lc_traits_raw = fetch_json(LOLCHESS_URLS["traits"])["traits"]
+    print(f"Fetching LoLCHESS zh-TW Set {set_num} metadata ({lolchess_season})...")
+    lc_champs_raw = fetch_json(lolchess_urls["champions"])["champions"]
+    lc_items_raw = fetch_json(lolchess_urls["items"])["items"]
+    lc_augs_raw = fetch_json(lolchess_urls["augments"])["augments"]
+    lc_traits_raw = fetch_json(lolchess_urls["traits"])["traits"]
 
     lc_trait_name_by_key = {t["key"]: t["name"] for t in lc_traits_raw}
     lc_champ_by_ingame = {c["ingameKey"]: c for c in lc_champs_raw if c.get("ingameKey")}
     lc_item_by_ingame = {i["ingameKey"]: i for i in lc_items_raw if i.get("ingameKey")}
 
-    print("Fetching MetaTFT S19 lookup (Team Planner hex codes) & live ranked statistics...")
-    mt_lookup = fetch_json(METATFT_URLS["lookup"])
+    print(f"Fetching MetaTFT {set_code} lookup (Team Planner hex codes) & live ranked statistics...")
+    mt_lookup = fetch_json(metatft_urls["lookup"])
     hex_code_by_id = {
         u["apiName"]: u["code"]
         for u in mt_lookup.get("units", [])
@@ -190,11 +202,11 @@ def main():
         if u.get("apiName") in champ_by_id
     }
 
-    mt_units = fetch_json(METATFT_URLS["units"])["results"]
-    mt_items = fetch_json(METATFT_URLS["items"])["results"]
-    mt_traits = fetch_json(METATFT_URLS["traits"])["results"]
-    mt_comps_data = fetch_json(METATFT_URLS["comps_data"])["results"]["data"]
-    mt_comps_stats = fetch_json(METATFT_URLS["comps_stats"])["results"]
+    mt_units = fetch_json(metatft_urls["units"])["results"]
+    mt_items = fetch_json(metatft_urls["items"])["results"]
+    mt_traits = fetch_json(metatft_urls["traits"])["results"]
+    mt_comps_data = fetch_json(metatft_urls["comps_data"])["results"]["data"]
+    mt_comps_stats = fetch_json(metatft_urls["comps_stats"])["results"]
 
     total_games_row = next((r for r in mt_comps_stats if r.get("cluster") == ""), None)
     total_boards = int(total_games_row["places"][0]) if total_games_row and total_games_row.get("places") else 1
@@ -360,7 +372,7 @@ def main():
 
         levelling = details.get("levelling", "Standard")
         activation = infer_activation_profile(levelling, unit_ids, champ_by_id)
-        team_code = generate_team_code(unit_ids, hex_code_by_id)
+        team_code = generate_team_code(unit_ids, hex_code_by_id, set_code)
 
         live_comps.append({
             "id": f"cluster_{cid}",
@@ -384,14 +396,14 @@ def main():
         comp["tier"] = "S" if pct <= 0.2 else "A" if pct <= 0.55 else "B" if pct <= 0.85 else "C"
 
     output = {
-        "set": 19,
-        "patch": "19.1b",
+        "set": set_num,
+        "patch": current.get("live_patch", current["patch"]),
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "totalBoardsAnalyzed": total_boards,
         "sources": {
             "rankedStats": "MetaTFT Live Ranked API (queue 1100, current patch)",
-            "zhTwMetadata": "LoLCHESS.GG (tft.dakgg.io) Set 19 zh-TW API",
-            "teamPlannerCodes": "Official Riot TFTSet19 12-bit hex planner codes (94/94 champions)",
+            "zhTwMetadata": f"LoLCHESS.GG (tft.dakgg.io) Set {set_num} zh-TW API",
+            "teamPlannerCodes": f"Official Riot {set_code} 12-bit hex planner codes ({len(hex_code_by_id)}/{len(champ_by_id)} champions)",
             "augmentStatsNote": "Riot Games 已於公開對戰 API 停用單獨增幅勝率統計，因此增幅顯示官方銀/金/稜鏡分級、效果說明與推薦標記（不虛構假勝率）。",
         },
         "teamPlannerCodes": hex_code_by_id,
@@ -402,7 +414,7 @@ def main():
         "liveComps": live_comps,
     }
 
-    out_path = ROOT / "19.1-live-stats.json"
+    out_path = ROOT / current.get("live_stats", f"{current['patch']}-live-stats.json")
     content = json.dumps(output, ensure_ascii=False, indent=2) + "\n"
     with tempfile.NamedTemporaryFile(dir=out_path.parent, delete=False) as tmp:
         tmp_path = Path(tmp.name)

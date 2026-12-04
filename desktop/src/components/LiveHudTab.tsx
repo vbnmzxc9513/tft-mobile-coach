@@ -243,6 +243,7 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
         <GoldPrCard
           evaluation={goldEvaluation}
           stageNum={stageNum}
+          economyConfig={s19.rules.economy_benchmarks}
           compact
           onChangeRound={onChangeRound}
           onChangeGold={onChangeGold}

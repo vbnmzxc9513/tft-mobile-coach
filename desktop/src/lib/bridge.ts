@@ -1,5 +1,7 @@
 import type {
   AskCoachPayload,
+  DataPackStatus,
+  DataPackUpdatedEvent,
   HudCalibration,
   LiveDetectionFrame,
   LiveStatsBundle,
@@ -35,6 +37,8 @@ const DEFAULT_WEB_CONFIG: OverlayConfig = {
     augmentYOffset: 0,
     showBoxes: false,
   },
+  autoUpdateDataPack: true,
+  dataPackBaseUrl: 'https://raw.githubusercontent.com/vbnmzxc9513/tft-mobile-coach/main/S19',
 };
 
 function loadWebConfig(): OverlayConfig {
@@ -215,10 +219,30 @@ function createWebFallbackApi(): TftOverlayApi {
       }
     : null;
 
+  const webPackStatus: DataPackStatus = {
+    source: 'bundled',
+    set: s19Current.set,
+    setCode: s19Current.set_code || `TFTSet${s19Current.set}`,
+    titleZhTw: s19Current.title_zh_tw,
+    patch: s19Current.patch,
+    livePatch: s19Current.live_patch || s19Current.patch,
+    dataDragonBuild: s19Current.data_dragon_build || s19Catalog.data_dragon_build,
+    packVersion: s19Current.pack_version || `${s19Current.patch}-${s19Current.checked_on}`,
+    updatedAt: s19Current.updated_at || s19Current.checked_on,
+    activeDir: 'S19 (內建快照)',
+  };
+
   return {
     getS19Data: async () => bundle,
     getLiveStats: async () => liveStats,
     refreshLiveStats: async () => liveStats,
+    getDataPackStatus: async () => webPackStatus,
+    checkDataPackUpdate: async () => ({
+      status: 'up_to_date',
+      message: `網頁預覽模式使用目前資料包（${webPackStatus.packVersion}）；於 Windows Electron 啟動時將自動從遠端檢查並熱更新最新資料包。`,
+      pack: webPackStatus,
+      remotePackVersion: webPackStatus.packVersion,
+    }),
     getConfig: async () => loadWebConfig(),
     saveConfig: async (partial) => saveWeb(partial),
     getLastDetection: async () => demoFrame,
@@ -255,6 +279,7 @@ function createWebFallbackApi(): TftOverlayApi {
     onLiveDetection: (_cb: (frame: LiveDetectionFrame) => void) => () => {},
     onLiveStatsUpdated: (_cb: (stats: LiveStatsBundle) => void) => () => {},
     onConfigChanged: (_cb: (cfg: OverlayConfig) => void) => () => {},
+    onDataPackUpdated: (_cb: (payload: DataPackUpdatedEvent) => void) => () => {},
   };
 }
 

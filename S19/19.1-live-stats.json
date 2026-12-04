@@ -1,8 +1,8 @@
 {
   "set": 19,
   "patch": "19.1b",
-  "updatedAt": "2026-12-04T02:25:01Z",
-  "totalBoardsAnalyzed": 5108829,
+  "updatedAt": "2026-12-04T02:50:43Z",
+  "totalBoardsAnalyzed": 5176112,
   "sources": {
     "rankedStats": "MetaTFT Live Ranked API (queue 1100, current patch)",
     "zhTwMetadata": "LoLCHESS.GG (tft.dakgg.io) Set 19 zh-TW API",
@@ -124,11 +124,11 @@
         "打手連枷"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Ahri_1794577294-ahri.jpg",
-      "games": 623980,
-      "avgPlace": 4.2,
+      "games": 636816,
+      "avgPlace": 4.19,
       "winRate": 15.0,
       "top4Rate": 55.8,
-      "pickRate": 12.21,
+      "pickRate": 12.3,
       "tier": "A"
     },
     "DA_AkaliKDA19": {
@@ -148,11 +148,11 @@
         "嗜血者"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/AkaliAP_1794577306-akali-kda.jpg",
-      "games": 281903,
+      "games": 287604,
       "avgPlace": 3.83,
       "winRate": 17.6,
-      "top4Rate": 62.3,
-      "pickRate": 5.52,
+      "top4Rate": 62.2,
+      "pickRate": 5.56,
       "tier": "S"
     },
     "DA_Akali_TrueDamage19": {
@@ -173,11 +173,11 @@
         "嗜血者"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Akali_1794577301-akali-truedamage.jpg",
-      "games": 79085,
+      "games": 80740,
       "avgPlace": 3.85,
       "winRate": 16.7,
-      "top4Rate": 63.4,
-      "pickRate": 1.55,
+      "top4Rate": 63.5,
+      "pickRate": 1.56,
       "tier": "S"
     },
     "DA_Alistar19": {
@@ -197,11 +197,11 @@
         "振奮盔甲"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Alistar_1794577318-alistar.jpg",
-      "games": 118563,
+      "games": 120430,
       "avgPlace": 4.71,
       "winRate": 10.3,
       "top4Rate": 46.4,
-      "pickRate": 2.32,
+      "pickRate": 2.33,
       "tier": "C"
     },
     "DA_Alune19": {
@@ -223,11 +223,11 @@
         "寶石手套"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Alune_1794577323-alune.jpg",
-      "games": 559092,
+      "games": 571064,
       "avgPlace": 4.26,
       "winRate": 13.4,
       "top4Rate": 54.6,
-      "pickRate": 10.94,
+      "pickRate": 11.03,
       "tier": "B"
     },
     "DA_Amumu19": {
@@ -247,11 +247,11 @@
         "皇冠守衛"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Amumu_1794577327-amumu.jpg",
-      "games": 248968,
+      "games": 254352,
       "avgPlace": 4.32,
       "winRate": 13.3,
       "top4Rate": 53.8,
-      "pickRate": 4.87,
+      "pickRate": 4.91,
       "tier": "B"
     },
     "DA_Annie19": {
@@ -273,11 +273,11 @@
         "振奮盔甲"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Annie_1794577331-annie.jpg",
-      "games": 754949,
+      "games": 769944,
       "avgPlace": 4.42,
       "winRate": 11.1,
       "top4Rate": 52.0,
-      "pickRate": 14.78,
+      "pickRate": 14.87,
       "tier": "B"
     },
     "DA_Aphelios19": {
@@ -297,11 +297,11 @@
         "最後耳語"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Aphelios_1794577335-aphelios.jpg",
-      "games": 188117,
+      "games": 191997,
       "avgPlace": 3.95,
       "winRate": 12.7,
       "top4Rate": 61.4,
-      "pickRate": 3.68,
+      "pickRate": 3.71,
       "tier": "A"
     },
     "DA_Ashe19": {
@@ -322,11 +322,11 @@
         "紅Buff"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Ashe_1794577340-ashe.jpg",
-      "games": 185869,
+      "games": 189750,
       "avgPlace": 4.37,
       "winRate": 8.4,
       "top4Rate": 54.2,
-      "pickRate": 3.64,
+      "pickRate": 3.67,
       "tier": "B"
     },
     "DA_Aurora19": {
@@ -347,11 +347,11 @@
         "黑魔禁書"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Aurora_1794577345-aurora.jpg",
-      "games": 401610,
+      "games": 408996,
       "avgPlace": 4.43,
-      "winRate": 11.0,
+      "winRate": 11.1,
       "top4Rate": 51.7,
-      "pickRate": 7.86,
+      "pickRate": 7.9,
       "tier": "B"
     },
     "DA_Bard19": {
@@ -372,11 +372,11 @@
         "精進之矛"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Bard_1794577349-bard.jpg",
-      "games": 548742,
+      "games": 559659,
       "avgPlace": 4.91,
       "winRate": 12.5,
       "top4Rate": 41.9,
-      "pickRate": 10.74,
+      "pickRate": 10.81,
       "tier": "D"
     },
     "DA_BaronNashor19": {
@@ -396,11 +396,11 @@
         "巨人殺手"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/BaronNashor_1794577353-baron.jpg",
-      "games": 53738,
+      "games": 54775,
       "avgPlace": 2.56,
-      "winRate": 31.4,
+      "winRate": 31.5,
       "top4Rate": 87.3,
-      "pickRate": 1.05,
+      "pickRate": 1.06,
       "tier": "S"
     },
     "DA_Braum19": {
@@ -421,11 +421,11 @@
         "皇冠守衛"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Braum_1794577357-braum.jpg",
-      "games": 855167,
+      "games": 871495,
       "avgPlace": 4.28,
       "winRate": 13.4,
       "top4Rate": 54.4,
-      "pickRate": 16.74,
+      "pickRate": 16.84,
       "tier": "B"
     },
     "DA_Briar19": {
@@ -446,11 +446,11 @@
         "夜色緣界"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Briar_1794577361-briar.jpg",
-      "games": 309354,
+      "games": 316064,
       "avgPlace": 4.51,
       "winRate": 9.8,
       "top4Rate": 50.1,
-      "pickRate": 6.06,
+      "pickRate": 6.11,
       "tier": "C"
     },
     "DA_Camille19": {
@@ -471,11 +471,11 @@
         "正義手套"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Camille_1794577365-camille.jpg",
-      "games": 350949,
+      "games": 358628,
       "avgPlace": 4.41,
       "winRate": 9.5,
       "top4Rate": 52.9,
-      "pickRate": 6.87,
+      "pickRate": 6.93,
       "tier": "B"
     },
     "DA_DrMundo19": {
@@ -496,11 +496,11 @@
         "皇冠守衛"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/DrMundo_1794577370-drmundo.jpg",
-      "games": 801731,
+      "games": 818659,
       "avgPlace": 3.95,
       "winRate": 19.8,
-      "top4Rate": 59.6,
-      "pickRate": 15.69,
+      "top4Rate": 59.7,
+      "pickRate": 15.82,
       "tier": "A"
     },
     "DA_Draven19": {
@@ -521,11 +521,11 @@
         "精進之矛"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Draven_1794577375-draven.jpg",
-      "games": 374014,
+      "games": 381315,
       "avgPlace": 4.31,
       "winRate": 13.6,
       "top4Rate": 54.0,
-      "pickRate": 7.32,
+      "pickRate": 7.37,
       "tier": "B"
     },
     "DA_Ekko19": {
@@ -547,11 +547,11 @@
         "皇冠守衛"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Ekko_1794577381-ekko.jpg",
-      "games": 579543,
+      "games": 591413,
       "avgPlace": 4.47,
       "winRate": 13.4,
       "top4Rate": 50.4,
-      "pickRate": 11.34,
+      "pickRate": 11.43,
       "tier": "B"
     },
     "DA_Elise19": {
@@ -572,11 +572,11 @@
         "振奮盔甲"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Elise_1794577385-elise.jpg",
-      "games": 362927,
+      "games": 370361,
       "avgPlace": 4.65,
       "winRate": 9.3,
       "top4Rate": 47.7,
-      "pickRate": 7.1,
+      "pickRate": 7.16,
       "tier": "C"
     },
     "DA_Evelynn19": {
@@ -597,11 +597,11 @@
         "嗜血者"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Evelynn_1794577389-evelynn.jpg",
-      "games": 434468,
+      "games": 443396,
       "avgPlace": 4.55,
       "winRate": 12.6,
       "top4Rate": 48.8,
-      "pickRate": 8.5,
+      "pickRate": 8.57,
       "tier": "C"
     },
     "DA_Ezreal19": {
@@ -622,11 +622,11 @@
         "鬼索的狂暴之刃"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Ezreal_1794577393-ezreal.jpg",
-      "games": 267326,
+      "games": 272776,
       "avgPlace": 5.04,
-      "winRate": 6.4,
+      "winRate": 6.3,
       "top4Rate": 40.4,
-      "pickRate": 5.23,
+      "pickRate": 5.27,
       "tier": "D"
     },
     "DA_Galio19": {
@@ -647,11 +647,11 @@
         "日炎斗篷"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Galio_1794577397-galio.jpg",
-      "games": 1405195,
+      "games": 1433158,
       "avgPlace": 4.41,
-      "winRate": 15.3,
+      "winRate": 15.4,
       "top4Rate": 51.4,
-      "pickRate": 27.51,
+      "pickRate": 27.69,
       "tier": "B"
     },
     "DA_Garen19": {
@@ -672,11 +672,11 @@
         "振奮盔甲"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Garen_1794577401-garen.jpg",
-      "games": 765888,
+      "games": 781178,
       "avgPlace": 3.86,
       "winRate": 19.6,
       "top4Rate": 61.9,
-      "pickRate": 14.99,
+      "pickRate": 15.09,
       "tier": "S"
     },
     "DA_Gnar19": {
@@ -697,11 +697,11 @@
         "巨人殺手"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Gnar_1794577405-gnar.jpg",
-      "games": 560225,
+      "games": 571778,
       "avgPlace": 4.29,
       "winRate": 11.7,
       "top4Rate": 55.2,
-      "pickRate": 10.97,
+      "pickRate": 11.05,
       "tier": "B"
     },
     "DA_Gragas19": {
@@ -722,11 +722,11 @@
         "皇冠守衛"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Gragas_1794577410-gragas.jpg",
-      "games": 623553,
+      "games": 636702,
       "avgPlace": 4.72,
       "winRate": 12.0,
       "top4Rate": 45.7,
-      "pickRate": 12.21,
+      "pickRate": 12.3,
       "tier": "C"
     },
     "DA_Graves19": {
@@ -747,11 +747,11 @@
         "史特拉克手套"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Graves_1794577415-graves.jpg",
-      "games": 405367,
-      "avgPlace": 4.17,
+      "games": 414164,
+      "avgPlace": 4.16,
       "winRate": 12.1,
       "top4Rate": 57.5,
-      "pickRate": 7.93,
+      "pickRate": 8.0,
       "tier": "A"
     },
     "DA_Gwen19": {
@@ -772,11 +772,11 @@
         "嗜血者"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Gwen_1794577419-gwen.jpg",
-      "games": 298349,
+      "games": 304365,
       "avgPlace": 4.08,
       "winRate": 11.7,
       "top4Rate": 58.2,
-      "pickRate": 5.84,
+      "pickRate": 5.88,
       "tier": "A"
     },
     "DA_Illaoi19": {
@@ -797,11 +797,11 @@
         "日炎斗篷"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Illaoi_1794577433-illaoi.jpg",
-      "games": 304352,
+      "games": 310712,
       "avgPlace": 4.6,
       "winRate": 11.5,
       "top4Rate": 48.5,
-      "pickRate": 5.96,
+      "pickRate": 6.0,
       "tier": "C"
     },
     "DA_Janna19": {
@@ -823,11 +823,11 @@
         "藍Buff"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Janna_1794577437-janna.jpg",
-      "games": 139709,
+      "games": 142728,
       "avgPlace": 4.12,
       "winRate": 18.6,
       "top4Rate": 55.5,
-      "pickRate": 2.73,
+      "pickRate": 2.76,
       "tier": "A"
     },
     "DA_Jax19": {
@@ -849,11 +849,11 @@
         "正義手套"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Jax_1794577460-jax.jpg",
-      "games": 490663,
+      "games": 500845,
       "avgPlace": 4.62,
       "winRate": 13.9,
       "top4Rate": 47.5,
-      "pickRate": 9.6,
+      "pickRate": 9.68,
       "tier": "C"
     },
     "DA_Jhin19": {
@@ -874,11 +874,11 @@
         "鬼索的狂暴之刃"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Jhin_1794577463-jhin.jpg",
-      "games": 438005,
-      "avgPlace": 4.08,
+      "games": 447781,
+      "avgPlace": 4.09,
       "winRate": 17.3,
       "top4Rate": 57.4,
-      "pickRate": 8.57,
+      "pickRate": 8.65,
       "tier": "A"
     },
     "DA_Jinx19": {
@@ -899,11 +899,11 @@
         "死神之刃"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Jinx_1794577467-jinx.jpg",
-      "games": 621235,
+      "games": 633299,
       "avgPlace": 4.27,
       "winRate": 12.4,
       "top4Rate": 54.3,
-      "pickRate": 12.16,
+      "pickRate": 12.24,
       "tier": "B"
     },
     "DA_KSante19": {
@@ -924,11 +924,11 @@
         "日炎斗篷"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/KSante_1794577476-ksante.jpg",
-      "games": 1225774,
+      "games": 1251600,
       "avgPlace": 4.33,
       "winRate": 14.8,
       "top4Rate": 53.2,
-      "pickRate": 23.99,
+      "pickRate": 24.18,
       "tier": "B"
     },
     "DA_Kaisa19": {
@@ -949,11 +949,11 @@
         "最後耳語"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/KaiSa_1794577482-kaisa.jpg",
-      "games": 446800,
+      "games": 456003,
       "avgPlace": 4.63,
       "winRate": 10.6,
       "top4Rate": 47.6,
-      "pickRate": 8.75,
+      "pickRate": 8.81,
       "tier": "C"
     },
     "DA_Karthus19": {
@@ -974,11 +974,11 @@
         "大天使之杖"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Karthus_1794577487-karthus.jpg",
-      "games": 339213,
+      "games": 346070,
       "avgPlace": 4.49,
       "winRate": 8.9,
       "top4Rate": 51.3,
-      "pickRate": 6.64,
+      "pickRate": 6.69,
       "tier": "C"
     },
     "DA_Katarina19": {
@@ -999,11 +999,11 @@
         "嗜血者"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Katarina_1794577491-katarina.jpg",
-      "games": 119768,
+      "games": 122420,
       "avgPlace": 5.19,
       "winRate": 6.3,
       "top4Rate": 38.1,
-      "pickRate": 2.34,
+      "pickRate": 2.37,
       "tier": "D"
     },
     "DA_Kayle19": {
@@ -1024,11 +1024,11 @@
         "紅Buff"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Kayle_1794577499-kayle.jpg",
-      "games": 349636,
-      "avgPlace": 4.27,
+      "games": 356962,
+      "avgPlace": 4.26,
       "winRate": 10.2,
       "top4Rate": 55.3,
-      "pickRate": 6.84,
+      "pickRate": 6.9,
       "tier": "B"
     },
     "DA_Kayn19": {
@@ -1049,11 +1049,11 @@
         "泰坦的決意"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Kayn_1794577508-kayn.jpg",
-      "games": 363279,
+      "games": 371128,
       "avgPlace": 4.73,
       "winRate": 8.6,
       "top4Rate": 46.5,
-      "pickRate": 7.11,
+      "pickRate": 7.17,
       "tier": "C"
     },
     "DA_Kennen19": {
@@ -1074,11 +1074,11 @@
         "夜色緣界"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Kennen_1794577517-kennen.jpg",
-      "games": 182324,
+      "games": 186192,
       "avgPlace": 5.11,
       "winRate": 7.7,
       "top4Rate": 39.1,
-      "pickRate": 3.57,
+      "pickRate": 3.6,
       "tier": "D"
     },
     "DA_Kobuko19": {
@@ -1099,11 +1099,11 @@
         "皇冠守衛"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Kobuko_1794577521-kobuko.jpg",
-      "games": 358848,
+      "games": 366068,
       "avgPlace": 4.23,
       "winRate": 18.0,
       "top4Rate": 54.5,
-      "pickRate": 7.02,
+      "pickRate": 7.07,
       "tier": "A"
     },
     "DA_LeeSin19": {
@@ -1123,11 +1123,11 @@
         "夜色緣界"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/LeeSin_1794577530-leesin.jpg",
-      "games": 114433,
+      "games": 116901,
       "avgPlace": 3.56,
-      "winRate": 23.1,
+      "winRate": 23.2,
       "top4Rate": 66.6,
-      "pickRate": 2.24,
+      "pickRate": 2.26,
       "tier": "S"
     },
     "DA_Leona19": {
@@ -1149,11 +1149,11 @@
         "皇冠守衛"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Leona_1794577535-leona.jpg",
-      "games": 1408385,
+      "games": 1437311,
       "avgPlace": 4.24,
       "winRate": 15.9,
       "top4Rate": 54.5,
-      "pickRate": 27.57,
+      "pickRate": 27.77,
       "tier": "B"
     },
     "DA_Lillia19": {
@@ -1174,11 +1174,11 @@
         "日炎斗篷"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Lillia_1794577542-lillia.jpg",
-      "games": 591545,
+      "games": 603700,
       "avgPlace": 4.64,
       "winRate": 12.1,
       "top4Rate": 47.7,
-      "pickRate": 11.58,
+      "pickRate": 11.66,
       "tier": "C"
     },
     "DA_Locke19": {
@@ -1199,11 +1199,11 @@
         "殺五社徽章"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Locke_1794577548-locke.jpg",
-      "games": 498594,
+      "games": 507660,
       "avgPlace": 4.3,
       "winRate": 10.5,
-      "top4Rate": 54.8,
-      "pickRate": 9.76,
+      "top4Rate": 54.9,
+      "pickRate": 9.81,
       "tier": "B"
     },
     "DA_Lucian19": {
@@ -1225,11 +1225,11 @@
         "紅Buff"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Lucian_1794577553-lucian.jpg",
-      "games": 787133,
+      "games": 803290,
       "avgPlace": 4.33,
       "winRate": 15.5,
-      "top4Rate": 53.1,
-      "pickRate": 15.41,
+      "top4Rate": 53.0,
+      "pickRate": 15.52,
       "tier": "B"
     },
     "DA_Lulu19": {
@@ -1250,11 +1250,11 @@
         "寶石手套"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Lulu_1794577564-lulu.jpg",
-      "games": 351208,
+      "games": 358312,
       "avgPlace": 4.16,
       "winRate": 18.5,
       "top4Rate": 55.7,
-      "pickRate": 6.87,
+      "pickRate": 6.92,
       "tier": "A"
     },
     "DA_Lux19": {
@@ -1275,11 +1275,11 @@
         "藍Buff"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Lux_1794577573-lux.jpg",
-      "games": 266543,
+      "games": 271808,
       "avgPlace": 4.53,
       "winRate": 10.3,
       "top4Rate": 49.9,
-      "pickRate": 5.22,
+      "pickRate": 5.25,
       "tier": "C"
     },
     "DA_Malzahar19": {
@@ -1300,11 +1300,11 @@
         "死亡之帽"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Malzahar_1794577578-malzahar.jpg",
-      "games": 377198,
+      "games": 385465,
       "avgPlace": 4.22,
       "winRate": 14.5,
       "top4Rate": 55.6,
-      "pickRate": 7.38,
+      "pickRate": 7.45,
       "tier": "A"
     },
     "DA_Mel19": {
@@ -1325,11 +1325,11 @@
         "藍Buff"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Mel_1794577581-mel.jpg",
-      "games": 1007836,
+      "games": 1027852,
       "avgPlace": 4.1,
-      "winRate": 16.5,
+      "winRate": 16.6,
       "top4Rate": 57.3,
-      "pickRate": 19.73,
+      "pickRate": 19.86,
       "tier": "A"
     },
     "DA_MissFortune19": {
@@ -1350,11 +1350,11 @@
         "紅Buff"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/MissFortune_1794577586-missfortune.jpg",
-      "games": 330998,
+      "games": 338061,
       "avgPlace": 3.94,
-      "winRate": 19.5,
-      "top4Rate": 59.7,
-      "pickRate": 6.48,
+      "winRate": 19.6,
+      "top4Rate": 59.8,
+      "pickRate": 6.53,
       "tier": "A"
     },
     "DA_Mordekaiser19": {
@@ -1374,11 +1374,11 @@
         "正義手套"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Mordekaiser_1794577601-mordekaiser.jpg",
-      "games": 247917,
+      "games": 252820,
       "avgPlace": 3.94,
       "winRate": 11.6,
       "top4Rate": 61.8,
-      "pickRate": 4.85,
+      "pickRate": 4.88,
       "tier": "A"
     },
     "DA_Nasus19": {
@@ -1399,11 +1399,11 @@
         "振奮盔甲"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Nasus_1794577611-nasus.jpg",
-      "games": 569679,
-      "avgPlace": 4.31,
+      "games": 582216,
+      "avgPlace": 4.32,
       "winRate": 15.6,
       "top4Rate": 53.4,
-      "pickRate": 11.15,
+      "pickRate": 11.25,
       "tier": "B"
     },
     "DA_Neeko19": {
@@ -1425,11 +1425,11 @@
         "死亡之帽"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Neeko_1794577620-neeko.jpg",
-      "games": 583867,
+      "games": 595769,
       "avgPlace": 4.62,
       "winRate": 11.9,
       "top4Rate": 47.9,
-      "pickRate": 11.43,
+      "pickRate": 11.51,
       "tier": "C"
     },
     "DA_Nidalee19": {
@@ -1450,11 +1450,11 @@
         "死亡之帽"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Nidalee_1794577651-nidalee.jpg",
-      "games": 261042,
+      "games": 266514,
       "avgPlace": 3.27,
       "winRate": 26.8,
       "top4Rate": 72.7,
-      "pickRate": 5.11,
+      "pickRate": 5.15,
       "tier": "S"
     },
     "DA_Nunu19": {
@@ -1475,11 +1475,11 @@
         "寶石手套"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/NunuWillump_1794577655-nunuwillump.jpg",
-      "games": 487385,
+      "games": 497639,
       "avgPlace": 3.84,
       "winRate": 21.1,
       "top4Rate": 61.6,
-      "pickRate": 9.54,
+      "pickRate": 9.61,
       "tier": "S"
     },
     "DA_Olaf19": {
@@ -1501,11 +1501,11 @@
         "海妖之怒"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Olaf_1794577659-olaf.jpg",
-      "games": 825194,
+      "games": 842961,
       "avgPlace": 4.34,
       "winRate": 10.6,
       "top4Rate": 54.3,
-      "pickRate": 16.15,
+      "pickRate": 16.29,
       "tier": "B"
     },
     "DA_Pyke19": {
@@ -1526,11 +1526,11 @@
         "無盡之刃"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Pyke_1794577664-pyke.jpg",
-      "games": 562553,
+      "games": 573729,
       "avgPlace": 3.98,
       "winRate": 14.2,
       "top4Rate": 61.0,
-      "pickRate": 11.01,
+      "pickRate": 11.08,
       "tier": "A"
     },
     "DA_Qiyana19": {
@@ -1551,11 +1551,11 @@
         "泰坦的決意"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Qiyana_1794577668-qiyana.jpg",
-      "games": 129148,
+      "games": 131963,
       "avgPlace": 5.22,
       "winRate": 7.7,
-      "top4Rate": 36.7,
-      "pickRate": 2.53,
+      "top4Rate": 36.8,
+      "pickRate": 2.55,
       "tier": "D"
     },
     "DA_Rakan19": {
@@ -1576,11 +1576,11 @@
         "正義手套"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Rakan_1794577674-rakan.jpg",
-      "games": 138876,
+      "games": 141773,
       "avgPlace": 2.04,
       "winRate": 39.1,
-      "top4Rate": 96.0,
-      "pickRate": 2.72,
+      "top4Rate": 96.1,
+      "pickRate": 2.74,
       "tier": "S"
     },
     "DA_Rell19": {
@@ -1601,11 +1601,11 @@
         "皇冠守衛"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Rell_1794577680-rell.jpg",
-      "games": 510735,
-      "avgPlace": 3.91,
+      "games": 521041,
+      "avgPlace": 3.9,
       "winRate": 19.2,
       "top4Rate": 60.7,
-      "pickRate": 10.0,
+      "pickRate": 10.07,
       "tier": "S"
     },
     "DA_RenataGlasc19": {
@@ -1626,11 +1626,11 @@
         "寶石手套"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/RenataGlasc_1794577687-renata.jpg",
-      "games": 196135,
+      "games": 200427,
       "avgPlace": 4.85,
       "winRate": 10.2,
       "top4Rate": 44.3,
-      "pickRate": 3.84,
+      "pickRate": 3.87,
       "tier": "D"
     },
     "DA_Renekton19": {
@@ -1651,11 +1651,11 @@
         "嗜血者"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Renekton_1794577693-renekton.jpg",
-      "games": 379132,
+      "games": 386853,
       "avgPlace": 4.5,
       "winRate": 9.3,
       "top4Rate": 51.2,
-      "pickRate": 7.42,
+      "pickRate": 7.47,
       "tier": "C"
     },
     "DA_Samira19": {
@@ -1677,11 +1677,11 @@
         "死神之刃"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Samira_1794577699-samira.jpg",
-      "games": 229056,
+      "games": 233615,
       "avgPlace": 4.87,
       "winRate": 9.5,
       "top4Rate": 43.4,
-      "pickRate": 4.48,
+      "pickRate": 4.51,
       "tier": "D"
     },
     "DA_Senna19": {
@@ -1702,11 +1702,11 @@
         "鬼索的狂暴之刃"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Senna_1794577711-senna.jpg",
-      "games": 157221,
+      "games": 160534,
       "avgPlace": 5.12,
-      "winRate": 7.7,
+      "winRate": 7.6,
       "top4Rate": 38.3,
-      "pickRate": 3.08,
+      "pickRate": 3.1,
       "tier": "D"
     },
     "DA_Seraphine19_Indie": {
@@ -1726,11 +1726,11 @@
         "寶石手套"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Seraphine_1794577718-seraphine-f1.jpg",
-      "games": 426757,
+      "games": 435472,
       "avgPlace": 4.12,
       "winRate": 20.2,
       "top4Rate": 56.3,
-      "pickRate": 8.35,
+      "pickRate": 8.41,
       "tier": "A"
     },
     "DA_Sett19": {
@@ -1751,11 +1751,11 @@
         "無盡之刃"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Sett_1794577738-sett.jpg",
-      "games": 345257,
+      "games": 352451,
       "avgPlace": 5.06,
       "winRate": 6.4,
       "top4Rate": 40.3,
-      "pickRate": 6.76,
+      "pickRate": 6.81,
       "tier": "D"
     },
     "DA_Shyvana19": {
@@ -1776,11 +1776,11 @@
         "皇冠守衛"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Shyvana_1794577742-shyvana.jpg",
-      "games": 753309,
+      "games": 768097,
       "avgPlace": 4.18,
       "winRate": 12.9,
       "top4Rate": 56.3,
-      "pickRate": 14.75,
+      "pickRate": 14.84,
       "tier": "A"
     },
     "DA_Smeech19": {
@@ -1801,11 +1801,11 @@
         "夜色緣界"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Smeech_1794577747-smeech.jpg",
-      "games": 444580,
+      "games": 453415,
       "avgPlace": 2.69,
       "winRate": 33.8,
       "top4Rate": 83.5,
-      "pickRate": 8.7,
+      "pickRate": 8.76,
       "tier": "S"
     },
     "DA_Sona19": {
@@ -1826,11 +1826,11 @@
         "虛空之杖"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Sona_1794577785-sona-heartsteel.jpg",
-      "games": 74208,
+      "games": 75965,
       "avgPlace": 2.65,
       "winRate": 43.0,
       "top4Rate": 80.8,
-      "pickRate": 1.45,
+      "pickRate": 1.47,
       "tier": "S"
     },
     "DA_Swain19": {
@@ -1852,11 +1852,11 @@
         "日炎斗篷"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Swain_1794577790-swain.jpg",
-      "games": 1271201,
-      "avgPlace": 4.43,
+      "games": 1295595,
+      "avgPlace": 4.42,
       "winRate": 12.8,
-      "top4Rate": 51.5,
-      "pickRate": 24.88,
+      "top4Rate": 51.6,
+      "pickRate": 25.03,
       "tier": "B"
     },
     "DA_Syndra19": {
@@ -1877,11 +1877,11 @@
         "虛空之杖"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Syndra_1794577732-syndra.jpg",
-      "games": 237216,
+      "games": 242092,
       "avgPlace": 4.32,
       "winRate": 10.8,
       "top4Rate": 54.9,
-      "pickRate": 4.64,
+      "pickRate": 4.68,
       "tier": "B"
     },
     "DA_Taliyah19": {
@@ -1902,11 +1902,11 @@
         "藍Buff"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Taliyah_1794577798-taliyah.jpg",
-      "games": 199207,
-      "avgPlace": 3.79,
+      "games": 203073,
+      "avgPlace": 3.78,
       "winRate": 13.9,
       "top4Rate": 65.0,
-      "pickRate": 3.9,
+      "pickRate": 3.92,
       "tier": "S"
     },
     "DA_Taric19": {
@@ -1927,11 +1927,11 @@
         "振奮盔甲"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Taric_1794577803-taric.jpg",
-      "games": 445464,
+      "games": 455316,
       "avgPlace": 4.46,
       "winRate": 10.3,
       "top4Rate": 52.1,
-      "pickRate": 8.72,
+      "pickRate": 8.8,
       "tier": "B"
     },
     "DA_Teemo19": {
@@ -1952,11 +1952,11 @@
         "死亡之帽"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Teemo_1794577808-teemo.jpg",
-      "games": 248906,
+      "games": 253928,
       "avgPlace": 3.18,
       "winRate": 25.9,
       "top4Rate": 74.2,
-      "pickRate": 4.87,
+      "pickRate": 4.91,
       "tier": "S"
     },
     "DA_Thresh19": {
@@ -1977,11 +1977,11 @@
         "好戰者鎧甲"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Thresh_1794577812-thresh.jpg",
-      "games": 402158,
+      "games": 411223,
       "avgPlace": 4.01,
       "winRate": 18.4,
-      "top4Rate": 58.5,
-      "pickRate": 7.87,
+      "top4Rate": 58.4,
+      "pickRate": 7.94,
       "tier": "A"
     },
     "DA_Tibbers19": {
@@ -2002,11 +2002,11 @@
         "日炎斗篷"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Tibbers_1794577819-tibbers.jpg",
-      "games": 292769,
+      "games": 298777,
       "avgPlace": 4.24,
       "winRate": 11.5,
       "top4Rate": 55.3,
-      "pickRate": 5.73,
+      "pickRate": 5.77,
       "tier": "B"
     },
     "DA_Tristana19": {
@@ -2027,11 +2027,11 @@
         "精進之矛"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Tristana_1794577828-tristana.jpg",
-      "games": 338988,
+      "games": 345806,
       "avgPlace": 4.15,
       "winRate": 18.7,
       "top4Rate": 55.7,
-      "pickRate": 6.64,
+      "pickRate": 6.68,
       "tier": "A"
     },
     "DA_TwistedFate19": {
@@ -2052,11 +2052,11 @@
         "紅Buff"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/TwistedFate_1794577833-twistedfate.jpg",
-      "games": 477844,
+      "games": 487934,
       "avgPlace": 3.58,
       "winRate": 20.2,
       "top4Rate": 67.9,
-      "pickRate": 9.35,
+      "pickRate": 9.43,
       "tier": "S"
     },
     "DA_Varus19": {
@@ -2077,11 +2077,11 @@
         "紅Buff"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Varus_1794577842-varus.jpg",
-      "games": 221518,
+      "games": 225934,
       "avgPlace": 4.56,
       "winRate": 7.8,
-      "top4Rate": 50.4,
-      "pickRate": 4.34,
+      "top4Rate": 50.5,
+      "pickRate": 4.36,
       "tier": "C"
     },
     "DA_Vayne19": {
@@ -2102,11 +2102,11 @@
         "最後耳語"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Vayne_1794577846-vayne.jpg",
-      "games": 551064,
+      "games": 562688,
       "avgPlace": 4.09,
       "winRate": 12.5,
       "top4Rate": 58.6,
-      "pickRate": 10.79,
+      "pickRate": 10.87,
       "tier": "A"
     },
     "DA_Vi19": {
@@ -2127,11 +2127,11 @@
         "正義手套"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Vi_1794577853-vi.jpg",
-      "games": 525111,
+      "games": 536160,
       "avgPlace": 3.94,
       "winRate": 19.1,
       "top4Rate": 60.0,
-      "pickRate": 10.28,
+      "pickRate": 10.36,
       "tier": "A"
     },
     "DA_Viego19": {
@@ -2153,11 +2153,11 @@
         "嗜血者"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Viego_1794577867-viego.jpg",
-      "games": 734543,
+      "games": 749282,
       "avgPlace": 4.28,
       "winRate": 12.8,
       "top4Rate": 54.7,
-      "pickRate": 14.38,
+      "pickRate": 14.48,
       "tier": "B"
     },
     "DA_Vladimir19": {
@@ -2178,11 +2178,11 @@
         "適性神盔"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Vladimir_1794577873-vladimir.jpg",
-      "games": 444896,
+      "games": 454518,
       "avgPlace": 3.88,
       "winRate": 19.9,
       "top4Rate": 60.8,
-      "pickRate": 8.71,
+      "pickRate": 8.78,
       "tier": "S"
     },
     "DA_Wukong19": {
@@ -2202,11 +2202,11 @@
         "日炎斗篷"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Wukong_1794577885-wukong.jpg",
-      "games": 176078,
+      "games": 179861,
       "avgPlace": 4.48,
-      "winRate": 14.7,
+      "winRate": 14.8,
       "top4Rate": 48.6,
-      "pickRate": 3.45,
+      "pickRate": 3.47,
       "tier": "B"
     },
     "DA_Xayah19": {
@@ -2227,11 +2227,11 @@
         "鬼索的狂暴之刃"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Xayah_1794577893-xayah.jpg",
-      "games": 228026,
+      "games": 232930,
       "avgPlace": 4.65,
       "winRate": 12.9,
-      "top4Rate": 45.9,
-      "pickRate": 4.46,
+      "top4Rate": 46.0,
+      "pickRate": 4.5,
       "tier": "C"
     },
     "DA_Yasuo19": {
@@ -2252,11 +2252,11 @@
         "史特拉克手套"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Yasuo_1794577899-yasuo.jpg",
-      "games": 244496,
+      "games": 249822,
       "avgPlace": 4.34,
       "winRate": 11.4,
-      "top4Rate": 53.0,
-      "pickRate": 4.79,
+      "top4Rate": 53.1,
+      "pickRate": 4.83,
       "tier": "B"
     },
     "DA_Yone19": {
@@ -2277,11 +2277,11 @@
         "史特拉克手套"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Yone_1794577909-yone.jpg",
-      "games": 615326,
+      "games": 628224,
       "avgPlace": 4.21,
       "winRate": 13.7,
       "top4Rate": 55.7,
-      "pickRate": 12.04,
+      "pickRate": 12.14,
       "tier": "A"
     },
     "DA_Yorick19": {
@@ -2302,11 +2302,11 @@
         "日炎斗篷"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Yorick_1794577913-yorick.jpg",
-      "games": 843031,
+      "games": 860622,
       "avgPlace": 4.17,
       "winRate": 12.2,
       "top4Rate": 57.0,
-      "pickRate": 16.5,
+      "pickRate": 16.63,
       "tier": "A"
     },
     "DA_Yunara19": {
@@ -2327,11 +2327,11 @@
         "最後耳語"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Yunara_1794577939-yunara.jpg",
-      "games": 150886,
+      "games": 154128,
       "avgPlace": 5.06,
       "winRate": 7.3,
-      "top4Rate": 40.4,
-      "pickRate": 2.95,
+      "top4Rate": 40.5,
+      "pickRate": 2.98,
       "tier": "D"
     },
     "DA_Yuumi19": {
@@ -2352,11 +2352,11 @@
         "黑魔禁書"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Yuumi_1794577943-yuumi.jpg",
-      "games": 494900,
-      "avgPlace": 3.99,
+      "games": 504351,
+      "avgPlace": 4.0,
       "winRate": 15.4,
       "top4Rate": 59.9,
-      "pickRate": 9.69,
+      "pickRate": 9.74,
       "tier": "A"
     },
     "DA_Zac19": {
@@ -2377,11 +2377,11 @@
         "皇冠守衛"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Zac_1794577947-zac.jpg",
-      "games": 542914,
+      "games": 554504,
       "avgPlace": 4.05,
       "winRate": 12.5,
       "top4Rate": 59.8,
-      "pickRate": 10.63,
+      "pickRate": 10.71,
       "tier": "A"
     },
     "DA_Zeri19": {
@@ -2402,11 +2402,11 @@
         "鬼索的狂暴之刃"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Zeri_1794577951-zeri.jpg",
-      "games": 455763,
+      "games": 465102,
       "avgPlace": 4.07,
       "winRate": 18.6,
       "top4Rate": 57.2,
-      "pickRate": 8.92,
+      "pickRate": 8.99,
       "tier": "A"
     },
     "DA_Ziggs19": {
@@ -2428,11 +2428,11 @@
         "海克斯科技槍刃"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Ziggs_1794577956-ziggs.jpg",
-      "games": 418103,
+      "games": 426679,
       "avgPlace": 4.39,
       "winRate": 16.1,
-      "top4Rate": 51.8,
-      "pickRate": 8.18,
+      "top4Rate": 51.9,
+      "pickRate": 8.24,
       "tier": "B"
     },
     "DA_Zoe19": {
@@ -2453,11 +2453,11 @@
         "藍Buff"
       ],
       "imageUrl": "https://cdn.lolchess.gg/upload/images/champions/Zoe_1794577959-zoe.jpg",
-      "games": 221216,
+      "games": 225736,
       "avgPlace": 4.76,
       "winRate": 7.4,
       "top4Rate": 46.7,
-      "pickRate": 4.33,
+      "pickRate": 4.36,
       "tier": "C"
     }
   },
@@ -2467,11 +2467,11 @@
       "name": "適性神盔",
       "desc": "從所有來源獲得額外15%魔力。裝備者根據自身定位獲得額外加成：\n\n坦克和鬥士：增加30雙防。\n\n其他定位：增加10%雙攻。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/AdaptiveHelm_1693209131-6665_tank_t4_jakshotheprotean.png",
-      "games": 809329,
+      "games": 826030,
       "avgPlace": 3.8,
       "winRate": 18.4,
       "top4Rate": 63.7,
-      "pickRate": 15.84,
+      "pickRate": 15.96,
       "tier": "S"
     },
     "DA_AdaptiveHelm_Radiant": {
@@ -2479,10 +2479,10 @@
       "name": "聖光適性神盔",
       "desc": "從所有來源獲得額外30%魔力。裝備者根據自身定位獲得額外加成：\n\n坦克和鬥士：增加80雙防。\n\n其他定位：增加35%雙攻。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/JakshotheProtean_1693364692-adaptive_helm_radiant.png",
-      "games": 8679,
+      "games": 8879,
       "avgPlace": 4.24,
-      "winRate": 15.7,
-      "top4Rate": 54.4,
+      "winRate": 15.8,
+      "top4Rate": 54.3,
       "pickRate": 0.17,
       "tier": "B"
     },
@@ -2491,11 +2491,11 @@
       "name": "奧術大師徽章",
       "desc": "裝備者獲得奧術大師特性。\n\n每次擊殺獲得10魔力。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/ArcanistEmblem_1794986782-T_Arcanist19_Emblem.jpg",
-      "games": 94749,
-      "avgPlace": 4.01,
+      "games": 96657,
+      "avgPlace": 4.0,
       "winRate": 17.9,
       "top4Rate": 58.6,
-      "pickRate": 1.85,
+      "pickRate": 1.87,
       "tier": "A"
     },
     "DA_ArchangelsStaff": {
@@ -2503,11 +2503,11 @@
       "name": "大天使之杖",
       "desc": "戰鬥中每5秒獲得20%魔攻。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/LudensEcho_1667202278-archangel_staff.png",
-      "games": 781821,
+      "games": 798372,
       "avgPlace": 3.96,
       "winRate": 15.4,
       "top4Rate": 60.7,
-      "pickRate": 15.3,
+      "pickRate": 15.42,
       "tier": "A"
     },
     "DA_ArchangelsStaffRadiant": {
@@ -2515,7 +2515,7 @@
       "name": "聖光大天使之杖",
       "desc": "戰鬥中每5秒獲得40%魔攻。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientArchangelsStaff_1651209951.png",
-      "games": 10114,
+      "games": 10334,
       "avgPlace": 4.14,
       "winRate": 14.3,
       "top4Rate": 57.1,
@@ -2527,11 +2527,11 @@
       "name": "黎明聖盾",
       "desc": "每2.5秒偷取1格內敵軍3物防，並回復等同於裝備者物防?的生命。\n\n若同時裝備黃昏聖盾，此道具效果每1.25秒觸發一次。\n\n治療量隨階段提升。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/AegisOfDawn_1777375383-tft_item_artifact_aegisofdawn_tft_set16_bordered.png",
-      "games": 30800,
+      "games": 31446,
       "avgPlace": 4.27,
       "winRate": 12.6,
       "top4Rate": 54.7,
-      "pickRate": 0.6,
+      "pickRate": 0.61,
       "tier": "C"
     },
     "DA_Artifact_AegisOfDusk": {
@@ -2539,7 +2539,7 @@
       "name": "黃昏聖盾",
       "desc": "每2.5秒偷取1格內敵軍3魔防，並造成等同於裝備者魔防18%的魔法傷害。\n\n若同時裝備黎明聖盾，此道具效果每1.25秒觸發一次。\n\n傷害量隨階段提升。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/AegisOfDusk_1777375357-tft_item_artifact_aegisofdusk_tft_set16_bordered.png",
-      "games": 24879,
+      "games": 25389,
       "avgPlace": 4.36,
       "winRate": 12.4,
       "top4Rate": 52.7,
@@ -2551,10 +2551,10 @@
       "name": "枯萎寶石",
       "desc": "造成魔法傷害會降低目標3魔防。若其魔防為0，改為賦予裝備者2魔力。\n\n每0.5秒內，持續傷害效果只能對各個敵軍觸發一次。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/BlightingJewel_1714029927-tft_item_artifact_blightingjewel.png",
-      "games": 26544,
+      "games": 27062,
       "avgPlace": 4.03,
       "winRate": 18.2,
-      "top4Rate": 58.2,
+      "top4Rate": 58.3,
       "pickRate": 0.52,
       "tier": "A"
     },
@@ -2563,7 +2563,7 @@
       "name": "帽帽果汁",
       "desc": "裝備者參與擊殺後會戴上1頂帽子。每頂帽子可讓裝備者獲得1%物攻和魔攻。死亡時失去20%的帽子。\n\n目前帽子數量：?",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/CappaJuice_1777375350-tft16_artifact_kappajuice_tft_set16_bordered.png",
-      "games": 10767,
+      "games": 11016,
       "avgPlace": 4.34,
       "winRate": 14.3,
       "top4Rate": 52.6,
@@ -2575,11 +2575,11 @@
       "name": "破曉之核",
       "desc": "裝備者施放技能所需魔力減少10。後續施放會使此技能的消耗降低5%，最低至15。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/PBEDawncore_1752038401-Dawncore.png",
-      "games": 39043,
+      "games": 39887,
       "avgPlace": 4.34,
       "winRate": 13.3,
-      "top4Rate": 52.8,
-      "pickRate": 0.76,
+      "top4Rate": 52.9,
+      "pickRate": 0.77,
       "tier": "C"
     },
     "DA_Artifact_DeathsDefiance": {
@@ -2587,11 +2587,11 @@
       "name": "死亡之蔑",
       "desc": "裝備者承受的50%傷害會改為在4秒內持續的非致命傷害。\n\n唯一：每一名英雄僅限1件",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/OrnnItemDeathsDance_1644815852.png",
-      "games": 22642,
+      "games": 23120,
       "avgPlace": 4.29,
-      "winRate": 12.6,
-      "top4Rate": 54.3,
-      "pickRate": 0.44,
+      "winRate": 12.5,
+      "top4Rate": 54.4,
+      "pickRate": 0.45,
       "tier": "C"
     },
     "DA_Artifact_EternalPact": {
@@ -2599,10 +2599,10 @@
       "name": "永恆契約",
       "desc": "每場戰鬥一次，與擁有最高最大生命的友方英雄連結。若該英雄陣亡，獲得10魔力回復和40%魔攻。\n\n該友軍施放技能時，獲得10魔力。每6秒賦予友軍護盾，護盾值等同於裝備者魔攻的200%。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/EternalPact_1777375398-tft16_artifact_eternalpact_tft_set16_bordered.png",
-      "games": 18993,
-      "avgPlace": 4.07,
+      "games": 19399,
+      "avgPlace": 4.08,
       "winRate": 15.4,
-      "top4Rate": 58.5,
+      "top4Rate": 58.4,
       "pickRate": 0.37,
       "tier": "B"
     },
@@ -2611,7 +2611,7 @@
       "name": "惡鯊火箭",
       "desc": "裝備者的普攻會瞄準隨機敵軍。增加2攻擊距離。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Fishbones_1714028339-tft_item_artifact_fishbones.png",
-      "games": 28047,
+      "games": 28666,
       "avgPlace": 4.19,
       "winRate": 14.0,
       "top4Rate": 55.9,
@@ -2623,11 +2623,11 @@
       "name": "禁忌之像",
       "desc": "護盾改為將40%護盾值轉換為最大生命。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/ForbiddenIdol_1714030179-tft_item_artifact_forbiddenidol.png",
-      "games": 14445,
+      "games": 14758,
       "avgPlace": 4.66,
-      "winRate": 9.8,
+      "winRate": 9.7,
       "top4Rate": 47.1,
-      "pickRate": 0.28,
+      "pickRate": 0.29,
       "tier": "D"
     },
     "DA_Artifact_GamblersBlade": {
@@ -2635,11 +2635,11 @@
       "name": "賭徒之刀",
       "desc": "每持有1金錢便增加1%額外攻速(最多30金錢)。\n\n每次普攻有6%機率掉落1金錢。\n\n本局產生的金錢量：?\n\n唯一：每一名英雄僅限1件",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/GamblersBlade_1699930369-tft10_gamblersblade.tft_set10%20(1).png",
-      "games": 72948,
+      "games": 74536,
       "avgPlace": 4.12,
       "winRate": 15.5,
       "top4Rate": 57.1,
-      "pickRate": 1.43,
+      "pickRate": 1.44,
       "tier": "B"
     },
     "DA_Artifact_GoldCollector": {
@@ -2647,11 +2647,11 @@
       "name": "金幣蒐集者",
       "desc": "普攻與技能會處決低於12%最大生命的敵軍，處決英雄有33%機率掉落1金錢。\n\n已收集金錢：?\n\n唯一：每一名英雄僅限1件",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/OrnnItemTheCollector_1644815905.png",
-      "games": 106152,
+      "games": 108350,
       "avgPlace": 3.97,
       "winRate": 18.4,
       "top4Rate": 59.5,
-      "pickRate": 2.08,
+      "pickRate": 2.09,
       "tier": "A"
     },
     "DA_Artifact_HellfireHatchet": {
@@ -2659,11 +2659,11 @@
       "name": "獄火手斧",
       "desc": "普攻造成裝備者最大生命3%的額外物理傷害。每有1%已損失生命，便會增加1.5%攻速。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/HellfireHatchet_1777375329-tft_item_artifact_hellfirehatchet_tft_set16_bordered.png",
-      "games": 18058,
+      "games": 18463,
       "avgPlace": 4.21,
-      "winRate": 13.0,
-      "top4Rate": 55.7,
-      "pickRate": 0.35,
+      "winRate": 13.1,
+      "top4Rate": 55.8,
+      "pickRate": 0.36,
       "tier": "B"
     },
     "DA_Artifact_HorizonFocus": {
@@ -2671,7 +2671,7 @@
       "name": "視界專注",
       "desc": "暈眩敵軍會引發閃電劈打目標，造成相當於30%最大生命的魔法傷害。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/HorizonFocus_1714029051-tft_item_artifact_horizonfocus.png",
-      "games": 9374,
+      "games": 9563,
       "avgPlace": 4.28,
       "winRate": 14.6,
       "top4Rate": 53.9,
@@ -2683,10 +2683,10 @@
       "name": "碎船戰斧",
       "desc": "戰鬥開始：若沒有鄰近友軍，則增加500生命、15%物攻和15%魔攻。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Hullcrusher_1710227062-tft9_ornnitem_hullbreaker.png",
-      "games": 20436,
+      "games": 20834,
       "avgPlace": 4.24,
       "winRate": 13.6,
-      "top4Rate": 54.7,
+      "top4Rate": 54.8,
       "pickRate": 0.4,
       "tier": "B"
     },
@@ -2695,11 +2695,11 @@
       "name": "無盡之力",
       "desc": "不管什麼都來很多！",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/OrnnItemTrinityForce_1644815912.png",
-      "games": 44971,
+      "games": 45964,
       "avgPlace": 4.16,
       "winRate": 14.0,
       "top4Rate": 56.8,
-      "pickRate": 0.88,
+      "pickRate": 0.89,
       "tier": "B"
     },
     "DA_Artifact_LichBane": {
@@ -2707,10 +2707,10 @@
       "name": "巫妖之禍",
       "desc": "每次施放技能後，裝備者的首次普攻會造成?額外魔法傷害。\n\n傷害量會根據階段增加。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/LichBane_1714030255-tft_item_artifact_lichbane.png",
-      "games": 22348,
+      "games": 22830,
       "avgPlace": 4.19,
       "winRate": 13.9,
-      "top4Rate": 56.1,
+      "top4Rate": 56.2,
       "pickRate": 0.44,
       "tier": "B"
     },
@@ -2719,11 +2719,11 @@
       "name": "光盾之紋",
       "desc": "每3秒，賦予生命比例最低的友軍護盾，護盾量相當於裝備者雙防總和的70%，持續5秒。\n\n陣亡時賦予所有友軍此護盾。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/LightshieldCrest_1714030338-tft_item_artifact_lightshieldcrest.png",
-      "games": 33241,
+      "games": 33908,
       "avgPlace": 4.09,
-      "winRate": 15.5,
+      "winRate": 15.4,
       "top4Rate": 57.7,
-      "pickRate": 0.65,
+      "pickRate": 0.66,
       "tier": "B"
     },
     "DA_Artifact_LudensTempest": {
@@ -2731,7 +2731,7 @@
       "name": "盧登驟雨",
       "desc": "對最靠近目標的兩名敵軍造成相當於100%超量傷害，外加130的魔法傷害。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/LudensTempest_1714029478-tft_item_artifact_ludenstempest.png",
-      "games": 25455,
+      "games": 26000,
       "avgPlace": 4.36,
       "winRate": 12.3,
       "top4Rate": 52.8,
@@ -2743,7 +2743,7 @@
       "name": "魔力之蘊",
       "desc": "首次在戰鬥中施放技能後，在5秒內獲得110魔力。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/OrnnItemMuramana_1644815872.png",
-      "games": 35242,
+      "games": 35939,
       "avgPlace": 4.31,
       "winRate": 14.0,
       "top4Rate": 53.1,
@@ -2755,8 +2755,8 @@
       "name": "小手套",
       "desc": "縮小裝備者，使其跑速增加，且對凍骨、燃燒及重創效果免疫。\n\n凍骨：降低攻速。\n燃燒：每秒對目標造成等同於其最大生命一定百分比的真實傷害。\n重創：降低獲得的治療效果。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Mittens_1714029155-tft_item_artifact_mittens.png",
-      "games": 20500,
-      "avgPlace": 4.27,
+      "games": 20940,
+      "avgPlace": 4.28,
       "winRate": 13.3,
       "top4Rate": 54.3,
       "pickRate": 0.4,
@@ -2767,11 +2767,11 @@
       "name": "權貴之甲",
       "desc": "受到傷害時，增加1物防、1魔防及3生命，最多累加35層。\n\n滿層時，獲得%i:goldCoins%金錢，且每隔11秒獲得%i:goldCoins%1金錢。\n\n本局產生的金錢量：?\n\n唯一：每一名英雄僅限1件",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/MogulsMail_1693364912-moguls_mail.png",
-      "games": 112742,
+      "games": 115013,
       "avgPlace": 4.24,
       "winRate": 14.9,
       "top4Rate": 54.8,
-      "pickRate": 2.21,
+      "pickRate": 2.22,
       "tier": "C"
     },
     "DA_Artifact_NavoriFlickerblade": {
@@ -2779,11 +2779,11 @@
       "name": "閃刃",
       "desc": "普攻賦予4%可累加的攻速。每3次普攻還會賦予2%物攻與2%魔攻。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Flickerblade_1748484851-명멸검.jpg",
-      "games": 44588,
+      "games": 45544,
       "avgPlace": 4.3,
       "winRate": 12.0,
       "top4Rate": 54.2,
-      "pickRate": 0.87,
+      "pickRate": 0.88,
       "tier": "C"
     },
     "DA_Artifact_RapidFireCannon": {
@@ -2791,11 +2791,11 @@
       "name": "衝擊火炮",
       "desc": "攻擊距離+1，且裝備者每擊殺一名敵軍再+1。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RapidFirecannon_1714029325-tft_item_artifact_rapidfirecannon.png",
-      "games": 23683,
+      "games": 24205,
       "avgPlace": 4.54,
       "winRate": 9.8,
       "top4Rate": 49.3,
-      "pickRate": 0.46,
+      "pickRate": 0.47,
       "tier": "D"
     },
     "DA_Artifact_SeekersArmguard": {
@@ -2803,7 +2803,7 @@
       "name": "探索者護腕",
       "desc": "裝備者參與擊殺後，增加20物防、魔防及魔攻。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/SeekersArmguard_1714030423-tft_item_artifact_seekersarmguard.png",
-      "games": 22464,
+      "games": 22922,
       "avgPlace": 4.39,
       "winRate": 12.7,
       "top4Rate": 51.9,
@@ -2815,10 +2815,10 @@
       "name": "銀織黎明",
       "desc": "裝備者免疫暈眩效果，且普攻會暈眩目標0.8秒。\n\n裝備者的攻速固定為0.5。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/SilvermereDawn_1714029565-tft_item_artifact_silvermeredawn.png",
-      "games": 11182,
+      "games": 11439,
       "avgPlace": 4.43,
       "winRate": 12.3,
-      "top4Rate": 51.2,
+      "top4Rate": 51.3,
       "pickRate": 0.22,
       "tier": "C"
     },
@@ -2827,10 +2827,10 @@
       "name": "史提克彈簧刀",
       "desc": "每3次普攻，對6名敵軍造成相當於15 + 35%裝備者魔攻的額外魔法傷害。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/StatikkShiv_1748484859-스태틱.jpg",
-      "games": 22319,
+      "games": 22746,
       "avgPlace": 4.25,
       "winRate": 13.6,
-      "top4Rate": 54.9,
+      "top4Rate": 55.0,
       "pickRate": 0.44,
       "tier": "C"
     },
@@ -2839,11 +2839,11 @@
       "name": "不屈鬥魂",
       "desc": "裝備者的跑速大幅降低。\n\n獲得15%最大生命、進入無人能擋狀態，並將當前目標拉入近戰範圍。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/IndomitableGauntlet_1748484841-불굴.jpg",
-      "games": 37510,
+      "games": 38280,
       "avgPlace": 4.13,
       "winRate": 15.1,
       "top4Rate": 56.9,
-      "pickRate": 0.73,
+      "pickRate": 0.74,
       "tier": "B"
     },
     "DA_Artifact_TitanicHydra": {
@@ -2851,11 +2851,11 @@
       "name": "泰坦九頭蛇",
       "desc": "普攻對目標及鄰近敵軍額外造成物理傷害(裝備者最大生命2%+物攻4%)。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/TitanicHydra_1748484828-거대한히드라.jpg",
-      "games": 16091,
+      "games": 16412,
       "avgPlace": 4.21,
       "winRate": 13.2,
       "top4Rate": 55.9,
-      "pickRate": 0.31,
+      "pickRate": 0.32,
       "tier": "B"
     },
     "DA_Artifact_VoidGauntlet": {
@@ -2863,7 +2863,7 @@
       "name": "虛空武鬥場",
       "desc": "儲存30%最大生命；每秒再儲存2.5%。死亡時，將儲存的生命轉為魔法傷害，平均分散攻擊4格內的敵軍。\n\n唯一：每一名英雄僅限1件",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/VoidGauntlet_1777375000-tft16_artifact_voidgauntlet_tft_set16_bordered.png",
-      "games": 19849,
+      "games": 20251,
       "avgPlace": 4.27,
       "winRate": 13.5,
       "top4Rate": 54.4,
@@ -2875,7 +2875,7 @@
       "name": "智慧末刃",
       "desc": "普攻造成?額外魔法傷害。\n為裝備者回復相當於所造成魔法傷害25%的生命。\n\n傷害加成隨階段增加。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/WitsEnd_1714029999-tft_item_artifact_witsend.png",
-      "games": 17726,
+      "games": 18080,
       "avgPlace": 4.17,
       "winRate": 13.4,
       "top4Rate": 56.4,
@@ -2887,10 +2887,10 @@
       "name": "中婭悖論之鐘",
       "desc": "每場戰鬥一次：在40%生命時，進入無敵且無人能擋狀態，而且無法被指定，持續3秒。\n\n唯一：每一名英雄僅限1件",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/OrnnItemZhonyasHourglass_1644815918.png",
-      "games": 16685,
+      "games": 17023,
       "avgPlace": 4.0,
       "winRate": 17.2,
-      "top4Rate": 59.5,
+      "top4Rate": 59.4,
       "pickRate": 0.33,
       "tier": "A"
     },
@@ -2899,11 +2899,11 @@
       "name": "巴德的漂泊旅人號角",
       "desc": "將巴德的技能改為可以召喚米普的技能，你可以出售米普換取經驗值。施放此技能會多消耗130點魔力。\n\n僅有巴德可裝備此道具。將巴德放到備戰區可移除此道具！在對抗野怪的回合，以及在超時階段施放技能後，會暫時損壞。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Bard19UniqueItem_1794995859-T_Bard19_UniqueItemIcon.jpg",
-      "games": 274988,
+      "games": 280274,
       "avgPlace": 5.28,
-      "winRate": 9.4,
-      "top4Rate": 35.3,
-      "pickRate": 5.38,
+      "winRate": 9.5,
+      "top4Rate": 35.4,
+      "pickRate": 5.41,
       "tier": "D"
     },
     "DA_Bloodthirster": {
@@ -2911,11 +2911,11 @@
       "name": "嗜血者",
       "desc": "每場戰鬥一次：生命掉到50%時，獲得25%最大生命的護盾。此效果觸發後，獲得15%全能吸血，持續到戰鬥結束。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Bloodthirster_1710231772-bloodthirster.png",
-      "games": 1273420,
+      "games": 1299408,
       "avgPlace": 3.96,
       "winRate": 15.4,
       "top4Rate": 60.5,
-      "pickRate": 24.93,
+      "pickRate": 25.1,
       "tier": "A"
     },
     "DA_BloodthirsterRadiant": {
@@ -2923,10 +2923,10 @@
       "name": "聖光嗜血者",
       "desc": "每場戰鬥一次：生命掉到50%時，獲得50%最大生命的護盾。此效果觸發後，獲得30%全能吸血，持續到戰鬥結束。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientBloodthirster_1651209965.png",
-      "games": 13782,
+      "games": 14080,
       "avgPlace": 4.19,
       "winRate": 13.5,
-      "top4Rate": 56.1,
+      "top4Rate": 56.2,
       "pickRate": 0.27,
       "tier": "B"
     },
@@ -2935,11 +2935,11 @@
       "name": "藍Buff",
       "desc": "戰鬥開始：獲得10魔力。",
       "imageUrl": "https://cdn.lolchess.gg/images/tft/item/BlueBuff.png",
-      "games": 1269184,
+      "games": 1295519,
       "avgPlace": 4.0,
-      "winRate": 16.4,
+      "winRate": 16.5,
       "top4Rate": 59.4,
-      "pickRate": 24.84,
+      "pickRate": 25.03,
       "tier": "A"
     },
     "DA_BlueBuffRadiant": {
@@ -2947,11 +2947,11 @@
       "name": "聖光藍Buff",
       "desc": "戰鬥開始：獲得20魔力。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientBlueBuff_1651209972.png",
-      "games": 24595,
+      "games": 25106,
       "avgPlace": 3.99,
       "winRate": 18.4,
       "top4Rate": 59.2,
-      "pickRate": 0.48,
+      "pickRate": 0.49,
       "tier": "A"
     },
     "DA_Bodyguard19_Emblem": {
@@ -2959,11 +2959,11 @@
       "name": "保鑣徽章",
       "desc": "裝備者獲得保鑣特性。\n\n獲得相當於總物防20%的物攻，以及相當於總魔防20%的魔攻。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/BodyguardEmblem_1794986794-T_Bodyguard_Emblem.jpg",
-      "games": 106697,
+      "games": 108863,
       "avgPlace": 3.76,
       "winRate": 19.6,
       "top4Rate": 63.7,
-      "pickRate": 2.09,
+      "pickRate": 2.1,
       "tier": "S"
     },
     "DA_BrambleVest": {
@@ -2971,11 +2971,11 @@
       "name": "刺藤胸甲",
       "desc": "增加6%最大生命。\n\n承受的普攻傷害降低5%。被普攻命中時，對所有鄰近敵軍造成100 魔法傷害。\n\n冷卻時間：2 秒",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/BrambleVest_1640058438.png",
-      "games": 614876,
+      "games": 627677,
       "avgPlace": 3.91,
       "winRate": 15.6,
       "top4Rate": 61.8,
-      "pickRate": 12.04,
+      "pickRate": 12.13,
       "tier": "A"
     },
     "DA_BrambleVestRadiant": {
@@ -2983,9 +2983,9 @@
       "name": "聖光刺藤胸甲",
       "desc": "增加12%最大生命。\n\n承受的普攻傷害降低10%。被普攻命中時，對所有相鄰敵軍造成200魔法傷害。\n\n冷卻時間：2 秒",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientBrambleVest_1651209978.png",
-      "games": 5217,
+      "games": 5333,
       "avgPlace": 4.05,
-      "winRate": 14.6,
+      "winRate": 14.8,
       "top4Rate": 59.0,
       "pickRate": 0.1,
       "tier": "B"
@@ -2995,11 +2995,11 @@
       "name": "力量聖杯",
       "desc": "裝備者與同一排2格內的友軍獲得25%魔攻和1魔力回復。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Chalice_1693365587-chalice_of_power.png",
-      "games": 59769,
+      "games": 60942,
       "avgPlace": 4.33,
       "winRate": 14.5,
       "top4Rate": 53.1,
-      "pickRate": 1.17,
+      "pickRate": 1.18,
       "tier": "C"
     },
     "DA_Choreographer19_Emblem": {
@@ -3007,11 +3007,11 @@
       "name": "編舞者徽章",
       "desc": "裝備者獲得編舞者特性，並根據其放置在前2排或後2排的位置，獲得額外加成。\n\n前排：提升25%治療與護盾效果。\n\n後排：提升20%攻速與額外跑速。\n\n難以捉摸：無法合成。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/ChoreographerEmblem_1794986798-T_Choreographer19_Emblem.jpg",
-      "games": 99183,
+      "games": 101158,
       "avgPlace": 3.39,
-      "winRate": 26.4,
+      "winRate": 26.3,
       "top4Rate": 69.8,
-      "pickRate": 1.94,
+      "pickRate": 1.95,
       "tier": "S"
     },
     "DA_Component_BFSword": {
@@ -3019,11 +3019,11 @@
       "name": "暴風之劍",
       "desc": "%i:scaleAD%+10%物攻",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/BFSword_1658364277-1038.png",
-      "games": 291683,
+      "games": 297654,
       "avgPlace": 4.85,
       "winRate": 9.5,
       "top4Rate": 44.1,
-      "pickRate": 5.71,
+      "pickRate": 5.75,
       "tier": "D"
     },
     "DA_Component_ChainVest": {
@@ -3031,11 +3031,11 @@
       "name": "鎖子甲",
       "desc": "%i:scaleArmor% +20物防",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/ChainVest_1640058945.png",
-      "games": 289612,
+      "games": 295500,
       "avgPlace": 4.76,
       "winRate": 10.1,
       "top4Rate": 45.9,
-      "pickRate": 5.67,
+      "pickRate": 5.71,
       "tier": "D"
     },
     "DA_Component_FryingPan": {
@@ -3043,7 +3043,7 @@
       "name": "平底鍋",
       "desc": "……不然它為什麼會在這裡？",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/FryingPan_1724990105-frying_pan.png",
-      "games": 13585,
+      "games": 13871,
       "avgPlace": 4.84,
       "winRate": 9.9,
       "top4Rate": 44.6,
@@ -3055,11 +3055,11 @@
       "name": "巨人腰帶",
       "desc": "%i:scaleHealth% +150生命",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/GiantsBelt_1658368751-1011.png",
-      "games": 398646,
+      "games": 406828,
       "avgPlace": 4.83,
       "winRate": 9.7,
       "top4Rate": 44.5,
-      "pickRate": 7.8,
+      "pickRate": 7.86,
       "tier": "D"
     },
     "DA_Component_NeedlesslyLargeRod": {
@@ -3067,11 +3067,11 @@
       "name": "巨型魔棒",
       "desc": "%i:scaleAP% +10%魔攻",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/NeedlesslyLargeRod_1640059008.png",
-      "games": 315352,
+      "games": 321887,
       "avgPlace": 4.77,
       "winRate": 10.0,
       "top4Rate": 45.6,
-      "pickRate": 6.17,
+      "pickRate": 6.22,
       "tier": "D"
     },
     "DA_Component_NegatronCloak": {
@@ -3079,11 +3079,11 @@
       "name": "負極斗篷",
       "desc": "%i:scaleMR% +20魔防",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/NegatronCloak_1640059073.png",
-      "games": 266669,
+      "games": 272103,
       "avgPlace": 4.77,
       "winRate": 10.0,
       "top4Rate": 45.6,
-      "pickRate": 5.22,
+      "pickRate": 5.26,
       "tier": "D"
     },
     "DA_Component_RecurveBow": {
@@ -3091,11 +3091,11 @@
       "name": "反曲弓",
       "desc": "%i:scaleAS% +10%攻速",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RecurveBow_1640058784.png",
-      "games": 309021,
+      "games": 315492,
       "avgPlace": 4.77,
       "winRate": 10.1,
       "top4Rate": 45.7,
-      "pickRate": 6.05,
+      "pickRate": 6.1,
       "tier": "D"
     },
     "DA_Component_SparringGloves": {
@@ -3103,11 +3103,11 @@
       "name": "格鬥手套",
       "desc": "%i:scaleCrit%+20%暴擊率",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/SparringGloves_1640059055.png",
-      "games": 234686,
+      "games": 239577,
       "avgPlace": 4.79,
       "winRate": 9.7,
       "top4Rate": 45.2,
-      "pickRate": 4.59,
+      "pickRate": 4.63,
       "tier": "D"
     },
     "DA_Component_Spatula": {
@@ -3115,10 +3115,10 @@
       "name": "鍋鏟",
       "desc": "這東西一定有什麼用處……",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Spatula_1658364227-4403.png",
-      "games": 20329,
+      "games": 20761,
       "avgPlace": 4.91,
       "winRate": 8.8,
-      "top4Rate": 42.9,
+      "top4Rate": 43.0,
       "pickRate": 0.4,
       "tier": "D"
     },
@@ -3127,11 +3127,11 @@
       "name": "女神之淚",
       "desc": "%i:TFTManaRegen% +1魔力回復",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Tearofthegoddess_1640059037.png",
-      "games": 286033,
+      "games": 291949,
       "avgPlace": 4.7,
       "winRate": 10.4,
       "top4Rate": 46.9,
-      "pickRate": 5.6,
+      "pickRate": 5.64,
       "tier": "D"
     },
     "DA_Crownguard": {
@@ -3139,11 +3139,11 @@
       "name": "皇冠守衛",
       "desc": "戰鬥開始：獲得一個相當於20%最大生命的護盾，持續8秒。\n\n裝備者受到的所有治療和護盾效果提升20%。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Crownguard_1710227947-crownguard.png",
-      "games": 1087193,
+      "games": 1109628,
       "avgPlace": 3.88,
       "winRate": 18.0,
       "top4Rate": 61.8,
-      "pickRate": 21.28,
+      "pickRate": 21.44,
       "tier": "A"
     },
     "DA_CrownguardRadiant": {
@@ -3151,10 +3151,10 @@
       "name": "稜鏡皇冠守衛",
       "desc": "戰鬥開始：獲得最大生命30%的護盾，持續8秒。\n\n裝備者獲得的所有治療和護盾效果提升50%。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/CrownguardRadiant_1693376378-crownguard_radiant.png",
-      "games": 6452,
+      "games": 6591,
       "avgPlace": 4.45,
-      "winRate": 13.2,
-      "top4Rate": 50.6,
+      "winRate": 13.3,
+      "top4Rate": 50.7,
       "pickRate": 0.13,
       "tier": "D"
     },
@@ -3163,11 +3163,11 @@
       "name": "死神之刃",
       "desc": "從所有來源額外獲得15%物攻。?",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/LordsEdge_1710227794-death_blade.png",
-      "games": 865181,
+      "games": 883475,
       "avgPlace": 3.93,
       "winRate": 16.6,
-      "top4Rate": 61.0,
-      "pickRate": 16.94,
+      "top4Rate": 60.9,
+      "pickRate": 17.07,
       "tier": "A"
     },
     "DA_DeathbladeRadiant": {
@@ -3175,11 +3175,11 @@
       "name": "聖光死神之刃",
       "desc": "從所有來源獲得30%額外物理傷害。?",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientDeathblade_1651209988.png",
-      "games": 23728,
+      "games": 24213,
       "avgPlace": 4.16,
-      "winRate": 15.1,
+      "winRate": 15.0,
       "top4Rate": 56.5,
-      "pickRate": 0.46,
+      "pickRate": 0.47,
       "tier": "B"
     },
     "DA_DemonVision19_Emblem": {
@@ -3187,11 +3187,11 @@
       "name": "搖滾徽章",
       "desc": "裝備者獲得搖滾樂特性。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RockEmblem_1794986876-T_DemonVision19_Emblem.jpg",
-      "games": 138374,
+      "games": 141128,
       "avgPlace": 3.8,
       "winRate": 16.7,
       "top4Rate": 64.0,
-      "pickRate": 2.71,
+      "pickRate": 2.73,
       "tier": "S"
     },
     "DA_DragonsClaw": {
@@ -3199,11 +3199,11 @@
       "name": "龍之爪",
       "desc": "增加6%最大生命。每2秒回復2.5%最大生命。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/DragonsClaw_1640058416.png",
-      "games": 857048,
+      "games": 874805,
       "avgPlace": 4.06,
       "winRate": 14.6,
       "top4Rate": 58.7,
-      "pickRate": 16.78,
+      "pickRate": 16.9,
       "tier": "B"
     },
     "DA_DragonsClawRadiant": {
@@ -3211,8 +3211,8 @@
       "name": "聖光龍之爪",
       "desc": "增加28% 最大生命\n\n每2秒回復5%最大生命。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientDragonsClaw_1651209994.png",
-      "games": 7931,
-      "avgPlace": 4.21,
+      "games": 8090,
+      "avgPlace": 4.22,
       "winRate": 14.4,
       "top4Rate": 55.8,
       "pickRate": 0.16,
@@ -3223,11 +3223,11 @@
       "name": "夜色緣界",
       "desc": "生命降至40%時，短暫進入無法被指定狀態，移除負面效果，並回復15%已損失生命。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/GuardianAngel_1643780049.png",
-      "games": 902948,
+      "games": 920516,
       "avgPlace": 3.87,
       "winRate": 16.2,
       "top4Rate": 62.3,
-      "pickRate": 17.67,
+      "pickRate": 17.78,
       "tier": "A"
     },
     "DA_EdgeOfNightRadiant": {
@@ -3235,7 +3235,7 @@
       "name": "聖光夜色緣界",
       "desc": "生命降至40%時，短暫進入無法被指定狀態，移除負面效果，並回復所有已損失生命。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientEdgeofNight_1651209999.png",
-      "games": 10769,
+      "games": 10965,
       "avgPlace": 4.09,
       "winRate": 15.9,
       "top4Rate": 57.6,
@@ -3247,11 +3247,11 @@
       "name": "均等法衣",
       "desc": "2格內的敵軍受到30%破甲。戰鬥開始後15秒內，增加15雙防。\n\n破甲：降低物防",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Evenshroud_1693041191-3001_support_lunari.png",
-      "games": 615658,
+      "games": 628436,
       "avgPlace": 3.85,
       "winRate": 16.7,
       "top4Rate": 62.7,
-      "pickRate": 12.05,
+      "pickRate": 12.14,
       "tier": "S"
     },
     "DA_EvenshroudRadiant": {
@@ -3259,11 +3259,11 @@
       "name": "聖光均等法衣",
       "desc": "3格內的敵軍受到30%破甲。戰鬥開始後20秒內，增加50雙防。\n\n破甲：降低物防",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/EvenshroudRadiant_1693376501-evenshroud_radiant.png",
-      "games": 2288,
+      "games": 2330,
       "avgPlace": 3.93,
       "winRate": 17.5,
-      "top4Rate": 60.8,
-      "pickRate": 0.04,
+      "top4Rate": 60.9,
+      "pickRate": 0.05,
       "tier": "A"
     },
     "DA_Frontman19_Emblem": {
@@ -3271,11 +3271,11 @@
       "name": "主唱徽章",
       "desc": "裝備者獲得主唱特性。\n\n每5秒，下一次普攻造成裝備者最大生命12%的魔法傷害。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/FrontmanEmblem_1794986813-T_Frontman19_Emblem.jpg",
-      "games": 110633,
+      "games": 112894,
       "avgPlace": 3.72,
       "winRate": 20.9,
       "top4Rate": 64.1,
-      "pickRate": 2.17,
+      "pickRate": 2.18,
       "tier": "S"
     },
     "DA_GargoyleStoneplate": {
@@ -3283,11 +3283,11 @@
       "name": "石像鬼磐核",
       "desc": "每有一位敵軍以裝備者為目標，便獲得10物理與10魔法防禦。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/IronWill_AnyIyxtEcc5fby5mgL1NNIwzm76wiG0yxwcPQ7nj.png",
-      "games": 4480709,
+      "games": 4572222,
       "avgPlace": 4.16,
       "winRate": 15.1,
       "top4Rate": 56.4,
-      "pickRate": 87.71,
+      "pickRate": 88.33,
       "tier": "B"
     },
     "DA_GargoyleStoneplate_Radiant": {
@@ -3295,7 +3295,7 @@
       "name": "聖光石像鬼磐核",
       "desc": "每有一位敵軍以裝備者為目標，便獲得20物防與20魔防。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientGargoyleStoneplate_1651210010.png",
-      "games": 34580,
+      "games": 35258,
       "avgPlace": 4.16,
       "winRate": 15.4,
       "top4Rate": 56.3,
@@ -3307,11 +3307,11 @@
       "name": "巨人殺手",
       "desc": "目標為坦克時，額外獲得15%傷害增幅。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/GiantSlayer_1670462997-giant_slayer.png",
-      "games": 1163337,
+      "games": 1187570,
       "avgPlace": 3.94,
       "winRate": 15.7,
       "top4Rate": 61.0,
-      "pickRate": 22.77,
+      "pickRate": 22.94,
       "tier": "A"
     },
     "DA_GiantSlayer_Radiant": {
@@ -3319,9 +3319,9 @@
       "name": "聖光巨人殺手",
       "desc": "目標為坦克時，額外獲得30%傷害增幅。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientGiantSlayer_1651210017.png",
-      "games": 20803,
+      "games": 21220,
       "avgPlace": 3.99,
-      "winRate": 15.5,
+      "winRate": 15.4,
       "top4Rate": 60.0,
       "pickRate": 0.41,
       "tier": "A"
@@ -3331,11 +3331,11 @@
       "name": "鬼索的狂暴之刃",
       "desc": "每秒增加7%可累加攻速。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/GuinsoosRageblade_1710231593-guinsoos_rageblade.png",
-      "games": 3029398,
+      "games": 3091967,
       "avgPlace": 4.23,
       "winRate": 13.0,
       "top4Rate": 55.3,
-      "pickRate": 59.3,
+      "pickRate": 59.74,
       "tier": "B"
     },
     "DA_GuinsoosRagebladeRadiant": {
@@ -3343,7 +3343,7 @@
       "name": "聖光鬼索的狂暴之刃",
       "desc": "每秒增加16%可累加攻速。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientGuinsoosRageblade_1651210023.png",
-      "games": 46290,
+      "games": 47227,
       "avgPlace": 4.03,
       "winRate": 15.2,
       "top4Rate": 59.2,
@@ -3355,11 +3355,11 @@
       "name": "正義手套",
       "desc": "獲得2項效果：\n• 18%物攻與18%魔攻。\n• 12%全能吸血。\n\n生命在50%以上時，雙攻加成翻倍。生命低於50%時，全能吸血的效果翻倍。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/HandofJustice_1710227464-hand_of_justice.png",
-      "games": 1305398,
+      "games": 1332242,
       "avgPlace": 3.94,
       "winRate": 15.1,
       "top4Rate": 61.2,
-      "pickRate": 25.55,
+      "pickRate": 25.74,
       "tier": "A"
     },
     "DA_HandOfJusticeRadiant": {
@@ -3367,9 +3367,9 @@
       "name": "聖光正義手套",
       "desc": "獲得2項效果：\n• 35%物攻與35%魔攻。\n• 25%全能吸血。\n\n生命在50%以上時，雙攻加成翻倍。生命低於50%時，全能吸血的效果翻倍。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientHandofJustice_1651210027.png",
-      "games": 22818,
+      "games": 23267,
       "avgPlace": 4.06,
-      "winRate": 16.0,
+      "winRate": 15.9,
       "top4Rate": 58.4,
       "pickRate": 0.45,
       "tier": "B"
@@ -3379,11 +3379,11 @@
       "name": "心鋼之聲徽章",
       "desc": "裝備者獲得心鋼之聲特性。\n\n偏好效果：獲得每個心鋼之聲加成的125%。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/HeartsteelEmblem_1794986820-T_Heartsteel19_Emblem.jpg",
-      "games": 127363,
+      "games": 130038,
       "avgPlace": 4.17,
       "winRate": 14.8,
-      "top4Rate": 56.2,
-      "pickRate": 2.49,
+      "top4Rate": 56.1,
+      "pickRate": 2.51,
       "tier": "B"
     },
     "DA_Heavenscale19_DangerousItem": {
@@ -3391,11 +3391,11 @@
       "name": "饕餮之卷",
       "desc": "立即獲得等同於你玩家生命20%的經驗值(?經驗值)。吞噬一切歌曲的饕餮在剩餘對戰中不斷威脅著你。如果連續輸掉2場玩家戰鬥，饕餮會吞噬你！\n\n贏得玩家戰鬥時，獲得4經驗值，等級10時提升為200。獲得999經驗值時升至等級11，即可感化饕餮並取得天祈之力。\n\n僅有古風英雄可裝備此道具。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Heavenscale19DangerousItem_1794996450-T_Guofeng19_BeastScroll_ItemIcon.jpg",
-      "games": 63598,
+      "games": 64959,
       "avgPlace": 3.67,
       "winRate": 25.7,
       "top4Rate": 63.5,
-      "pickRate": 1.24,
+      "pickRate": 1.25,
       "tier": "S"
     },
     "DA_Heavenscale19_HeavenlyPrayer": {
@@ -3403,7 +3403,7 @@
       "name": "天祈之卷",
       "desc": "每個回合：裝備1件隨機建議道具。\n\n只有古風英雄可裝備此道具。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Heavenscale19HeavenlyPrayer_1794996434-T_Guofeng19_HeavenlyScroll_ItemIcon.jpg",
-      "games": 28582,
+      "games": 29223,
       "avgPlace": 3.27,
       "winRate": 21.3,
       "top4Rate": 73.4,
@@ -3415,11 +3415,11 @@
       "name": "海克斯科技槍刃",
       "desc": "治療生命比例最低的友軍，治療量等同於20%傷害量。\n\n友軍治療量：?",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/HextechGunblade_1640058876.png",
-      "games": 874229,
+      "games": 892337,
       "avgPlace": 3.89,
       "winRate": 16.3,
       "top4Rate": 61.9,
-      "pickRate": 17.11,
+      "pickRate": 17.24,
       "tier": "A"
     },
     "DA_HextechGunbladeRadiant": {
@@ -3427,8 +3427,8 @@
       "name": "聖光海克斯科技槍刃",
       "desc": "治療生命比例最低的友軍，治療量等同於40%傷害量。\n\n友軍治療量：?",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientHextechGunblade_1651210032.png",
-      "games": 10825,
-      "avgPlace": 3.91,
+      "games": 11040,
+      "avgPlace": 3.92,
       "winRate": 17.3,
       "top4Rate": 61.5,
       "pickRate": 0.21,
@@ -3439,11 +3439,11 @@
       "name": "金曲製造機徽章",
       "desc": "裝備者獲得金曲製造機特性。\n\n成為額外的潮流射手。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/HitmakerEmblem_1794986827-T_Hitmaker19_Emblem.jpg",
-      "games": 140701,
+      "games": 143774,
       "avgPlace": 3.44,
       "winRate": 26.9,
       "top4Rate": 68.5,
-      "pickRate": 2.75,
+      "pickRate": 2.78,
       "tier": "S"
     },
     "DA_IllBeats19_Emblem": {
@@ -3451,11 +3451,11 @@
       "name": "ILLBEATS徽章",
       "desc": "裝備者獲得IllBeats特性。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/IllbeatsEmblem_1794986835-T_IllBeats19_Emblem.jpg",
-      "games": 97775,
-      "avgPlace": 3.88,
+      "games": 99777,
+      "avgPlace": 3.87,
       "winRate": 18.9,
       "top4Rate": 61.5,
-      "pickRate": 1.91,
+      "pickRate": 1.93,
       "tier": "A"
     },
     "DA_InfinityEdge": {
@@ -3463,11 +3463,11 @@
       "name": "無盡之刃",
       "desc": "獲得精準。\n\n精準：技能傷害可以暴擊。額外精準會賦予10%暴擊傷害。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/InfinityEdge_1710231787-infinity_edge.png",
-      "games": 2389300,
+      "games": 2438146,
       "avgPlace": 4.15,
       "winRate": 15.0,
       "top4Rate": 56.6,
-      "pickRate": 46.77,
+      "pickRate": 47.1,
       "tier": "B"
     },
     "DA_InfinityEdgeRadiant": {
@@ -3475,11 +3475,11 @@
       "name": "聖光無盡之刃",
       "desc": "獲得精準。\n\n精準：技能傷害可以暴擊。額外精準會賦予10%暴擊傷害。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientInfinityEdge_1651210037.png",
-      "games": 40576,
+      "games": 41391,
       "avgPlace": 4.02,
-      "winRate": 18.0,
+      "winRate": 17.9,
       "top4Rate": 58.7,
-      "pickRate": 0.79,
+      "pickRate": 0.8,
       "tier": "A"
     },
     "DA_IonicSpark": {
@@ -3487,11 +3487,11 @@
       "name": "Ionic Spark",
       "desc": "2格內的敵軍受到30%削抗。每當敵軍施放技能，造成等同於150%其消耗魔力的魔法傷害。\n\n削抗：減少魔法防禦",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/IonicSpark_1640059091.png",
-      "games": 531847,
+      "games": 543000,
       "avgPlace": 3.74,
       "winRate": 18.1,
       "top4Rate": 64.6,
-      "pickRate": 10.41,
+      "pickRate": 10.49,
       "tier": "S"
     },
     "DA_IonicSpark19_Emblem": {
@@ -3499,11 +3499,11 @@
       "name": "Ionic Spark徽章",
       "desc": "裝備者獲得Ionic Spark特性。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/IonicSparkEmblem_1794986840-T_IonicSpark19_Emblem.jpg",
-      "games": 112049,
+      "games": 114298,
       "avgPlace": 4.25,
       "winRate": 13.7,
       "top4Rate": 54.5,
-      "pickRate": 2.19,
+      "pickRate": 2.21,
       "tier": "C"
     },
     "DA_IonicSparkRadiant": {
@@ -3511,7 +3511,7 @@
       "name": "聖光Ionic Spark",
       "desc": "2格內的敵軍受到30%削抗。每當敵軍施放技能，造成等同於300%其消耗魔力的魔法傷害。\n\n削抗：減少魔防",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientIonicSpark_1651210041.png",
-      "games": 3594,
+      "games": 3661,
       "avgPlace": 3.89,
       "winRate": 19.0,
       "top4Rate": 61.7,
@@ -3523,7 +3523,7 @@
       "name": "昇華護符",
       "desc": "22秒後，獲得100%最大生命、12魔力回復和120%傷害增幅，持續到戰鬥結束。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/TalismanOfAscension_1714028034-tft_item_artifact_talismanofascension.png",
-      "games": 22396,
+      "games": 22841,
       "avgPlace": 4.3,
       "winRate": 11.3,
       "top4Rate": 54.0,
@@ -3535,11 +3535,11 @@
       "name": "爵士樂徽章",
       "desc": "裝備者獲得爵士樂特性。\n\n難以捉摸：無法合成。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/JazzEmblem_1794986844-T_Jazz19_Emblem.jpg",
-      "games": 79033,
+      "games": 80552,
       "avgPlace": 4.28,
       "winRate": 16.7,
-      "top4Rate": 53.6,
-      "pickRate": 1.55,
+      "top4Rate": 53.5,
+      "pickRate": 1.56,
       "tier": "C"
     },
     "DA_JeweledGauntlet": {
@@ -3547,11 +3547,11 @@
       "name": "寶石手套",
       "desc": "獲得精準。\n\n精準：技能傷害可以暴擊。額外精準會賦予10%暴擊傷害。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/ArcaneGauntlet_1710227032-jeweled_guantlet.png",
-      "games": 2602401,
+      "games": 2654940,
       "avgPlace": 4.08,
       "winRate": 15.6,
       "top4Rate": 57.9,
-      "pickRate": 50.94,
+      "pickRate": 51.29,
       "tier": "B"
     },
     "DA_JeweledGauntletRadiant": {
@@ -3559,11 +3559,11 @@
       "name": "聖光寶石手套",
       "desc": "獲得精準。\n\n精準：技能傷害可以暴擊。額外精準會賦予10%暴擊傷害。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientJeweledGauntlet_1651210047.png",
-      "games": 40459,
+      "games": 41263,
       "avgPlace": 4.03,
       "winRate": 16.7,
-      "top4Rate": 58.8,
-      "pickRate": 0.79,
+      "top4Rate": 58.9,
+      "pickRate": 0.8,
       "tier": "A"
     },
     "DA_Juggernaut19_Emblem": {
@@ -3571,11 +3571,11 @@
       "name": "重裝戰士徽章",
       "desc": "裝備者獲得重裝戰士特性，並變得無法阻擋。\n\n此外，裝備者每有1,000最大生命，便會獲得5%傷害增幅。\n\n難以捉摸：無法合成。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/JuggernautEmblem_1794986848-T_Juggernaut19_Emblem.jpg",
-      "games": 87050,
+      "games": 88810,
       "avgPlace": 3.63,
       "winRate": 23.0,
       "top4Rate": 65.8,
-      "pickRate": 1.7,
+      "pickRate": 1.72,
       "tier": "S"
     },
     "DA_KDA19_Emblem": {
@@ -3583,11 +3583,11 @@
       "name": "K/DA徽章",
       "desc": "裝備者獲得K/DA特性。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/KDAEmblem_1794986852-T_KDA19_Emblem.jpg",
-      "games": 186878,
+      "games": 190725,
       "avgPlace": 4.15,
       "winRate": 17.6,
       "top4Rate": 56.0,
-      "pickRate": 3.66,
+      "pickRate": 3.68,
       "tier": "B"
     },
     "DA_KrakensFury": {
@@ -3595,11 +3595,11 @@
       "name": "海妖之怒",
       "desc": "普攻可增加3.5%可累加的物攻，最多累加15層；15次普攻後，增加15%攻速。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RunaansHurricane_1748474476-54e36c2efc36a585799d963fccb76e10f8d51da6-512x512.png",
-      "games": 676081,
+      "games": 690084,
       "avgPlace": 4.04,
       "winRate": 13.1,
       "top4Rate": 59.5,
-      "pickRate": 13.23,
+      "pickRate": 13.33,
       "tier": "B"
     },
     "DA_KrakensFury_Radiant": {
@@ -3607,10 +3607,10 @@
       "name": "聖光海妖之怒",
       "desc": "普攻可增加7%可累加的物攻，最多累加15層；15次普攻後，增加30%攻速。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientRunaansHurricane_1748484792-크라켄.jpg",
-      "games": 11057,
+      "games": 11261,
       "avgPlace": 4.11,
       "winRate": 12.7,
-      "top4Rate": 58.4,
+      "top4Rate": 58.5,
       "pickRate": 0.22,
       "tier": "B"
     },
@@ -3619,11 +3619,11 @@
       "name": "最後耳語",
       "desc": "普攻和技能傷害會對目標造成30%破甲，持續3秒。此效果無法累加。\n\n破甲：降低物防",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/LastWhisper_1710227918-last_whisper.png",
-      "games": 1375413,
-      "avgPlace": 4.03,
-      "winRate": 16.5,
+      "games": 1403660,
+      "avgPlace": 4.02,
+      "winRate": 16.6,
       "top4Rate": 58.9,
-      "pickRate": 26.92,
+      "pickRate": 27.12,
       "tier": "A"
     },
     "DA_LastWhisperRadiant": {
@@ -3631,7 +3631,7 @@
       "name": "聖光最後耳語",
       "desc": "普攻和技能傷害會對目標造成30%破甲，持續到戰鬥結束。此效果無法累加。\n\n破甲：降低物防",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientLastWhisper_1651210053.png",
-      "games": 13304,
+      "games": 13581,
       "avgPlace": 4.06,
       "winRate": 15.4,
       "top4Rate": 58.6,
@@ -3643,11 +3643,11 @@
       "name": "經紀人徽章",
       "desc": "裝備者獲得經紀人特性。\n\n施放技能時，賦予聚光燈棋格上的友軍相當於所消耗魔力20%的魔力。\n\n難以捉摸：無法合成。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/ManagerEmblem_1794986856-T_Manager19_Emblem.jpg",
-      "games": 142451,
+      "games": 145319,
       "avgPlace": 3.93,
       "winRate": 21.6,
       "top4Rate": 59.6,
-      "pickRate": 2.79,
+      "pickRate": 2.81,
       "tier": "A"
     },
     "DA_Morellonomicon": {
@@ -3655,11 +3655,11 @@
       "name": "黑魔禁書",
       "desc": "普攻與技能會對敵軍造成1%燃燒與33%重創，持續10秒。\n\n燃燒：每秒造成目標一定比例最大生命的真實傷害。\n重創：降低獲得的治療效果。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Morellonomicon_1710231609-morellonomicon.png",
-      "games": 1100779,
-      "avgPlace": 3.75,
+      "games": 1122871,
+      "avgPlace": 3.74,
       "winRate": 20.3,
       "top4Rate": 64.0,
-      "pickRate": 21.55,
+      "pickRate": 21.69,
       "tier": "S"
     },
     "DA_MorellonomiconRadiant": {
@@ -3667,10 +3667,10 @@
       "name": "聖光黑魔禁書",
       "desc": "普攻與技能會對敵軍造成2%燃燒與33%重創，持續10秒。\n\n燃燒：每秒造成目標一定比例最大生命的真實傷害。\n重創：降低獲得的治療效果。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientMorellonomicon_1651210062.png",
-      "games": 7708,
+      "games": 7850,
       "avgPlace": 4.04,
       "winRate": 18.1,
-      "top4Rate": 58.0,
+      "top4Rate": 58.1,
       "pickRate": 0.15,
       "tier": "B"
     },
@@ -3679,11 +3679,11 @@
       "name": "殺戮者徽章",
       "desc": "裝備者獲得「殺戮者」特性。\n\n根據敵軍損失的生命，對他們造成最多40%額外傷害。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/SlayerEmblem_1794986880-T_Slayer19_Emblem.jpg",
-      "games": 193503,
+      "games": 197420,
       "avgPlace": 3.3,
       "winRate": 28.6,
       "top4Rate": 71.2,
-      "pickRate": 3.79,
+      "pickRate": 3.81,
       "tier": "S"
     },
     "DA_NashorsTooth": {
@@ -3691,11 +3691,11 @@
       "name": "納什之牙",
       "desc": "普攻賦予2額外魔力；暴擊則提升至?額外魔力。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/NashorsTooth_1693041452-3115_mage_t3_nashorstooth.png",
-      "games": 533159,
-      "avgPlace": 3.96,
+      "games": 543827,
+      "avgPlace": 3.95,
       "winRate": 15.7,
       "top4Rate": 60.8,
-      "pickRate": 10.44,
+      "pickRate": 10.51,
       "tier": "A"
     },
     "DA_NashorsToothRadiant": {
@@ -3703,7 +3703,7 @@
       "name": "聖光納什之牙",
       "desc": "普攻賦予4額外魔力；暴擊則提升至?額外魔力。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/NashorsToothRadiant_1693376535-nashors_tooth_radiant.png",
-      "games": 7593,
+      "games": 7734,
       "avgPlace": 4.27,
       "winRate": 13.9,
       "top4Rate": 54.2,
@@ -3715,11 +3715,11 @@
       "name": "海灘流行樂徽章",
       "desc": "裝備者獲得海灘流行樂特性。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/BeachPopEmblem_1794986789-T_Oceansong19_Emblem.jpg",
-      "games": 137463,
+      "games": 140372,
       "avgPlace": 3.86,
       "winRate": 16.6,
       "top4Rate": 62.6,
-      "pickRate": 2.69,
+      "pickRate": 2.71,
       "tier": "S"
     },
     "DA_Pentakill19_Emblem": {
@@ -3727,11 +3727,11 @@
       "name": "殺五社徽章",
       "desc": "裝備者獲得殺五社特性。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/PentakillEmblem_1794986860-T_Pentakill_Emblem.jpg",
-      "games": 148390,
+      "games": 151350,
       "avgPlace": 3.84,
       "winRate": 16.3,
       "top4Rate": 63.0,
-      "pickRate": 2.9,
+      "pickRate": 2.92,
       "tier": "S"
     },
     "DA_ProtectorsVow": {
@@ -3739,11 +3739,11 @@
       "name": "保衛者之誓",
       "desc": "戰鬥開始：獲得20魔力。\n\n生命降至40%時，獲得15魔力和20%最大生命的護盾。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Fimbulwinter_1660869394-3119_wintersapproach.png",
-      "games": 912992,
+      "games": 930992,
       "avgPlace": 3.92,
       "winRate": 16.3,
       "top4Rate": 61.5,
-      "pickRate": 17.87,
+      "pickRate": 17.99,
       "tier": "A"
     },
     "DA_ProtectorsVowRadiant": {
@@ -3751,10 +3751,10 @@
       "name": "聖光保衛者之誓",
       "desc": "戰鬥開始：獲得40魔力。\n\n生命降至40%時，獲得30魔力和50%最大生命的護盾。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/FimbulwinterRadiant_1662688928-fimbulwinter_radiant.png",
-      "games": 6840,
-      "avgPlace": 4.3,
+      "games": 6986,
+      "avgPlace": 4.29,
       "winRate": 14.0,
-      "top4Rate": 53.9,
+      "top4Rate": 54.1,
       "pickRate": 0.13,
       "tier": "C"
     },
@@ -3763,11 +3763,11 @@
       "name": "水銀兜帽",
       "desc": "戰鬥開始18秒內處於無人能擋狀態。\n\n每秒獲得3%可累加攻速。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Quicksilver_1710231779-quicksilver.png",
-      "games": 324229,
+      "games": 330850,
       "avgPlace": 3.77,
       "winRate": 16.8,
       "top4Rate": 64.6,
-      "pickRate": 6.35,
+      "pickRate": 6.39,
       "tier": "S"
     },
     "DA_QuicksilverRadiant": {
@@ -3775,7 +3775,7 @@
       "name": "聖光水銀兜帽",
       "desc": "戰鬥開始45秒內處於無人能擋狀態。\n\n每秒增加6%可累加攻速。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientQuicksilver_1651210070.png",
-      "games": 3136,
+      "games": 3201,
       "avgPlace": 4.24,
       "winRate": 14.1,
       "top4Rate": 54.9,
@@ -3787,11 +3787,11 @@
       "name": "死亡之帽",
       "desc": "所有來源的魔攻增加15%。?",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RabadonsDeathcap_1658368695-3089.png",
-      "games": 1043854,
+      "games": 1065086,
       "avgPlace": 3.92,
       "winRate": 16.6,
       "top4Rate": 61.4,
-      "pickRate": 20.43,
+      "pickRate": 20.58,
       "tier": "A"
     },
     "DA_RabadonsDeathcap_Radiant": {
@@ -3799,10 +3799,10 @@
       "name": "聖光死亡之帽",
       "desc": "所有來源的魔攻增加30%。?",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientRabadonsDeathcap_1651210075.png",
-      "games": 30558,
+      "games": 31149,
       "avgPlace": 4.06,
       "winRate": 15.9,
-      "top4Rate": 58.3,
+      "top4Rate": 58.4,
       "pickRate": 0.6,
       "tier": "B"
     },
@@ -3811,11 +3811,11 @@
       "name": "蘭頓之兆",
       "desc": "賦予裝備者以及1格內的友軍33雙防。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/OrnnItemRanduinsOmen_1693365512-randuins_sanctum_support.png",
-      "games": 68383,
+      "games": 69860,
       "avgPlace": 4.74,
       "winRate": 9.1,
       "top4Rate": 45.4,
-      "pickRate": 1.34,
+      "pickRate": 1.35,
       "tier": "D"
     },
     "DA_RedBuff": {
@@ -3823,11 +3823,11 @@
       "name": "紅Buff",
       "desc": "普攻與技能會對敵軍造成1%燃燒與33%重創，持續5秒。\n\n燃燒：每秒造成目標一定比例最大生命的真實傷害。\n重創：降低獲得的治療效果。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RedBuffItem_1700526699-redbuff.png",
-      "games": 876337,
+      "games": 894370,
       "avgPlace": 3.87,
       "winRate": 17.2,
       "top4Rate": 62.1,
-      "pickRate": 17.15,
+      "pickRate": 17.28,
       "tier": "A"
     },
     "DA_RedBuffRadiant": {
@@ -3835,9 +3835,9 @@
       "name": "聖光紅Buff",
       "desc": "普攻與技能對敵軍造成2%燃燒與33%重創，持續5秒。\n\n燃燒：每秒造成目標一定比例最大生命的真實傷害。\n重創：降低獲得的治療效果。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientRedBuff_1699258675-RadiantCrestofCinders.png",
-      "games": 8037,
+      "games": 8192,
       "avgPlace": 4.05,
-      "winRate": 15.5,
+      "winRate": 15.6,
       "top4Rate": 58.4,
       "pickRate": 0.16,
       "tier": "B"
@@ -3847,11 +3847,11 @@
       "name": "叛徒徽章",
       "desc": "裝備者獲得叛徒特性。\n\n暴擊有50%機率造成40%額外暴擊傷害。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RenegadeEmblem_1794986870-T_Renegade_Emblem.jpg",
-      "games": 111420,
+      "games": 113662,
       "avgPlace": 3.95,
       "winRate": 17.7,
       "top4Rate": 60.3,
-      "pickRate": 2.18,
+      "pickRate": 2.2,
       "tier": "A"
     },
     "DA_SpearOfShojin": {
@@ -3859,11 +3859,11 @@
       "name": "精進之矛",
       "desc": "物理攻擊賦予5額外魔力。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/SpearofShojin_1669258937-spear_of_shojin.png",
-      "games": 2449493,
+      "games": 2499410,
       "avgPlace": 4.14,
       "winRate": 16.6,
       "top4Rate": 56.6,
-      "pickRate": 47.95,
+      "pickRate": 48.29,
       "tier": "B"
     },
     "DA_SpearOfShojinRadiant": {
@@ -3871,7 +3871,7 @@
       "name": "聖光精進之矛",
       "desc": "物攻賦予10 額外魔力。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientSpearofShojin_1670373892-spear_of_shojin_radiant.png",
-      "games": 24127,
+      "games": 24540,
       "avgPlace": 4.19,
       "winRate": 18.2,
       "top4Rate": 55.0,
@@ -3883,11 +3883,11 @@
       "name": "振奮盔甲",
       "desc": "每秒回復2%已損失生命。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Redemption_1748475217-5e0668acd02f73dfc316d1e02d2286f37149da08-512x512.png",
-      "games": 2200239,
+      "games": 2245419,
       "avgPlace": 4.03,
       "winRate": 15.4,
       "top4Rate": 59.0,
-      "pickRate": 43.07,
+      "pickRate": 43.38,
       "tier": "B"
     },
     "DA_SpiritVisage_Radiant": {
@@ -3895,7 +3895,7 @@
       "name": "聖光振奮盔甲",
       "desc": "每秒回復4%已損失生命。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientRedemption_1748484766-정령의%20형상.jpg",
-      "games": 23948,
+      "games": 24409,
       "avgPlace": 4.06,
       "winRate": 15.7,
       "top4Rate": 58.1,
@@ -3907,11 +3907,11 @@
       "name": "堅定之心",
       "desc": "增加5%續戰力。生命高於50%時，改為增加15%續戰力。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/SteadfastHeart_1699383455-3084_tank_t4_heartsteel.png",
-      "games": 623672,
+      "games": 636728,
       "avgPlace": 3.89,
       "winRate": 16.0,
       "top4Rate": 62.2,
-      "pickRate": 12.21,
+      "pickRate": 12.3,
       "tier": "A"
     },
     "DA_SteadfastHeartRadiant": {
@@ -3919,10 +3919,10 @@
       "name": "聖光堅定之心",
       "desc": "增加10%續戰力。生命高於50%時，改為增加30%續戰力。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientSteadfastHeart_1699383911-legacy-of-the-colossus.png",
-      "games": 4592,
+      "games": 4698,
       "avgPlace": 4.32,
-      "winRate": 13.9,
-      "top4Rate": 53.2,
+      "winRate": 13.8,
+      "top4Rate": 53.3,
       "pickRate": 0.09,
       "tier": "C"
     },
@@ -3931,11 +3931,11 @@
       "name": "史特拉克手套",
       "desc": "生命降至60%時，獲得等同於裝備者40%最大生命的護盾。護盾會在4秒內快速衰減。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/SteraksGage_1693041113-3053_steraks_gage.png",
-      "games": 974444,
+      "games": 994803,
       "avgPlace": 3.77,
       "winRate": 18.3,
       "top4Rate": 64.1,
-      "pickRate": 19.07,
+      "pickRate": 19.22,
       "tier": "S"
     },
     "DA_SteraksGageRadiant": {
@@ -3943,10 +3943,10 @@
       "name": "聖光史特拉克手套",
       "desc": "生命降至60%時，獲得等同於裝備者80%最大生命的護盾。護盾會在6秒內快速衰減。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/SteraksMegashield_1693365188-steraks_gage_radiant.png",
-      "games": 11771,
+      "games": 12016,
       "avgPlace": 3.84,
       "winRate": 19.5,
-      "top4Rate": 62.4,
+      "top4Rate": 62.3,
       "pickRate": 0.23,
       "tier": "S"
     },
@@ -3955,11 +3955,11 @@
       "name": "打手連枷",
       "desc": "暴擊賦予5%傷害增幅，持續5秒，最多累加4層。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Guardbreaker_1710231640-stridebreaker.png",
-      "games": 1037123,
+      "games": 1058008,
       "avgPlace": 3.89,
       "winRate": 18.1,
       "top4Rate": 61.7,
-      "pickRate": 20.3,
+      "pickRate": 20.44,
       "tier": "A"
     },
     "DA_StrikersFlailRadiant": {
@@ -3967,11 +3967,11 @@
       "name": "聖光打手連枷",
       "desc": "暴擊賦予10%傷害增幅，持續5秒，最多累加4層。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/Stridebreaker_1670373984-stridebreaker-radiant.png",
-      "games": 20107,
-      "avgPlace": 3.9,
+      "games": 20517,
+      "avgPlace": 3.91,
       "winRate": 18.3,
       "top4Rate": 61.3,
-      "pickRate": 0.39,
+      "pickRate": 0.4,
       "tier": "A"
     },
     "DA_SunfireCape": {
@@ -3979,11 +3979,11 @@
       "name": "日炎斗篷",
       "desc": "增加8%最大生命。\n\n每2秒，對2格內的敵軍造成1%燃燒與33%重創效果，持續10秒。\n\n燃燒：每秒造成目標一定比例最大生命的真實傷害。\n重創：降低獲得的治療效果",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/SunfireCape_1640059158.png",
-      "games": 1278016,
+      "games": 1304870,
       "avgPlace": 4.0,
       "winRate": 14.8,
       "top4Rate": 60.0,
-      "pickRate": 25.02,
+      "pickRate": 25.21,
       "tier": "A"
     },
     "DA_SunfireCape_Radiant": {
@@ -3991,10 +3991,10 @@
       "name": "聖光日炎斗篷",
       "desc": "增加16%最大生命。\n\n每2秒，對2格內的敵軍造成2%燃燒與33%重創效果，持續10秒。\n\n燃燒：每秒造成目標一定比例最大生命的真實傷害。\n重創：降低獲得的治療效果",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientSunfireCape_1651210116.png",
-      "games": 6048,
+      "games": 6176,
       "avgPlace": 4.1,
       "winRate": 14.3,
-      "top4Rate": 57.4,
+      "top4Rate": 57.6,
       "pickRate": 0.12,
       "tier": "B"
     },
@@ -4003,11 +4003,11 @@
       "name": "迅捷先鋒徽章",
       "desc": "裝備者獲得迅捷先鋒特性。\n\n普攻會造成?額外真實傷害。\n\n傷害量隨階段提升。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/SwiftstrikerEmblem_1794986886-T_Swiftstriker19_Emblem.jpg",
-      "games": 144027,
+      "games": 146858,
       "avgPlace": 3.73,
       "winRate": 22.2,
-      "top4Rate": 63.7,
-      "pickRate": 2.82,
+      "top4Rate": 63.8,
+      "pickRate": 2.84,
       "tier": "S"
     },
     "DA_TacticiansCape": {
@@ -4015,11 +4015,11 @@
       "name": "聯盟棋手披風",
       "desc": "我方最大隊伍規模+1。\n\n戰鬥開始10秒後有10%機率掉落1金錢。\n\n……以及一點運氣。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/TacticiansCape_1724990309-tacticians_ring.png",
-      "games": 52844,
+      "games": 53934,
       "avgPlace": 4.05,
       "winRate": 16.1,
-      "top4Rate": 58.7,
-      "pickRate": 1.03,
+      "top4Rate": 58.8,
+      "pickRate": 1.04,
       "tier": "B"
     },
     "DA_TacticiansCrown": {
@@ -4027,11 +4027,11 @@
       "name": "棋手皇冠",
       "desc": "我方最大隊伍規模+1。\n\n贏得戰鬥時有10%機率掉落1金錢。\n\n……英雄之心……",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/ForceofNature_1726200222-tacticians_crown.png",
-      "games": 144024,
+      "games": 147055,
       "avgPlace": 3.7,
       "winRate": 22.1,
       "top4Rate": 64.4,
-      "pickRate": 2.82,
+      "pickRate": 2.84,
       "tier": "S"
     },
     "DA_TacticiansShield": {
@@ -4039,11 +4039,11 @@
       "name": "棋手之盾",
       "desc": "我方最大隊伍規模+1。\n\n裝備者死亡時，有10%機率掉落1金錢。\n\n充滿著賢者的智慧……",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/TacticiansShield_1724990428-tacticians_scepter.png",
-      "games": 15066,
+      "games": 15377,
       "avgPlace": 3.63,
       "winRate": 19.8,
-      "top4Rate": 66.7,
-      "pickRate": 0.29,
+      "top4Rate": 66.8,
+      "pickRate": 0.3,
       "tier": "S"
     },
     "DA_ThiefsGloves": {
@@ -4051,11 +4051,11 @@
       "name": "竊賊手套",
       "desc": "每個回合：裝備2件隨機道具。\n\n[需消耗3個裝備格]",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/ThiefsGloves_9PTkdu1Iyw6L1voQbNlsP5U74TzF7suIeq5RQjbh.png",
-      "games": 1484710,
-      "avgPlace": 3.7,
+      "games": 1515744,
+      "avgPlace": 3.69,
       "winRate": 19.4,
       "top4Rate": 65.2,
-      "pickRate": 29.06,
+      "pickRate": 29.28,
       "tier": "S"
     },
     "DA_ThiefsGlovesRadiant": {
@@ -4063,11 +4063,11 @@
       "name": "聖光竊賊手套",
       "desc": "每個回合：裝備2件隨機聖光道具。\n\n[需消耗3個裝備格]",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientThiefsGloves_1651210121.png",
-      "games": 57578,
+      "games": 58753,
       "avgPlace": 3.94,
       "winRate": 16.1,
       "top4Rate": 60.8,
-      "pickRate": 1.13,
+      "pickRate": 1.14,
       "tier": "A"
     },
     "DA_TitansResolve": {
@@ -4075,11 +4075,11 @@
       "name": "泰坦的決意",
       "desc": "普攻或受到傷害時，獲得2%物攻、魔攻，最多累加25層。\n\n滿層時，獲得15%最大生命並進入無人能擋狀態。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/TitansResolve_1640058512.png",
-      "games": 928889,
+      "games": 948385,
       "avgPlace": 3.89,
       "winRate": 16.2,
       "top4Rate": 61.8,
-      "pickRate": 18.18,
+      "pickRate": 18.32,
       "tier": "A"
     },
     "DA_TitansResolve_Radiant": {
@@ -4087,9 +4087,9 @@
       "name": "聖光泰坦的決意",
       "desc": "普攻或承受傷害時，獲得4%物攻、魔攻，最多累加25層。\n\n滿層時，獲得30%最大生命並進入無人能擋狀態。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientTitansResolve_1651210127.png",
-      "games": 9478,
+      "games": 9669,
       "avgPlace": 4.4,
-      "winRate": 11.3,
+      "winRate": 11.2,
       "top4Rate": 52.6,
       "pickRate": 0.19,
       "tier": "C"
@@ -4099,11 +4099,11 @@
       "name": "True Damage徽章",
       "desc": "裝備者獲得True Damage特性。\n\n難以捉摸：無法合成。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/TrueDamageEmblem_1794986892-T_TrueDamage19_Emblem.jpg",
-      "games": 72316,
+      "games": 73782,
       "avgPlace": 4.13,
       "winRate": 16.7,
-      "top4Rate": 57.0,
-      "pickRate": 1.42,
+      "top4Rate": 57.1,
+      "pickRate": 1.43,
       "tier": "B"
     },
     "DA_Virtuosos19_Emblem": {
@@ -4111,11 +4111,11 @@
       "name": "古典樂徽章",
       "desc": "裝備者獲得古典樂特性。被其技能命中的敵軍會被迷倒，持續3秒。\n\n被迷倒的敵軍會賦予古典樂英雄加成效果。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/ClassicalEmblem_1794986808-T_Virtuosos19_Emblem.jpg",
-      "games": 115343,
+      "games": 117788,
       "avgPlace": 4.01,
       "winRate": 18.6,
       "top4Rate": 58.7,
-      "pickRate": 2.26,
+      "pickRate": 2.28,
       "tier": "A"
     },
     "DA_VoidStaff": {
@@ -4123,11 +4123,11 @@
       "name": "虛空之杖",
       "desc": "普攻和技能傷害會對目標造成30%削抗，持續5秒。此效果無法累加。\n\n削抗：降低魔防",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/VoidStaff_1747207480-6f3e0c3861b876d768c4f9b501fbaabc585c3bc3-512x512.png",
-      "games": 1280642,
+      "games": 1305803,
       "avgPlace": 3.84,
-      "winRate": 18.6,
+      "winRate": 18.7,
       "top4Rate": 62.4,
-      "pickRate": 25.07,
+      "pickRate": 25.23,
       "tier": "S"
     },
     "DA_VoidStaffRadiant": {
@@ -4135,7 +4135,7 @@
       "name": "聖光虛空之杖",
       "desc": "普攻和技能傷害會對目標造成30%削抗，持續到戰鬥結束。此效果無法累加。\n\n削抗：降低魔防",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientStatikkShiv_1748484780-공허의지팡이.jpg",
-      "games": 10527,
+      "games": 10719,
       "avgPlace": 4.19,
       "winRate": 14.9,
       "top4Rate": 56.0,
@@ -4147,11 +4147,11 @@
       "name": "好戰者鎧甲",
       "desc": "增加18%最大生命。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/WarmogsArmor_1710228144-warmogs_armor.png",
-      "games": 2567095,
+      "games": 2619875,
       "avgPlace": 4.08,
       "winRate": 15.0,
       "top4Rate": 58.1,
-      "pickRate": 50.25,
+      "pickRate": 50.61,
       "tier": "B"
     },
     "DA_WarmogsArmorRadiant": {
@@ -4159,10 +4159,10 @@
       "name": "聖光好戰者鎧甲",
       "desc": "增加36%最大生命。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/RadientWarmogsArmor_1651210131.png",
-      "games": 31504,
+      "games": 32098,
       "avgPlace": 4.15,
-      "winRate": 14.6,
-      "top4Rate": 56.5,
+      "winRate": 14.5,
+      "top4Rate": 56.6,
       "pickRate": 0.62,
       "tier": "B"
     },
@@ -4171,11 +4171,11 @@
       "name": "虛空之門",
       "desc": "召喚1隻巨型虛空蟲，強度會隨階段提升。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/ZzRotPortal_1693365550-zzrot_portal.png",
-      "games": 75178,
-      "avgPlace": 4.37,
+      "games": 76760,
+      "avgPlace": 4.36,
       "winRate": 10.8,
       "top4Rate": 53.0,
-      "pickRate": 1.47,
+      "pickRate": 1.48,
       "tier": "C"
     },
     "DA_ZekesHerald": {
@@ -4183,11 +4183,11 @@
       "name": "錫柯的號角",
       "desc": "賦予裝備者和同一排2格內的友軍33%攻速。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/ZekesHerald_1693365559-zekes_herald.png",
-      "games": 57550,
+      "games": 58756,
       "avgPlace": 4.41,
       "winRate": 11.9,
-      "top4Rate": 51.6,
-      "pickRate": 1.13,
+      "top4Rate": 51.7,
+      "pickRate": 1.14,
       "tier": "C"
     },
     "TFT_Emblem_CHANGEME": {
@@ -4195,11 +4195,11 @@
       "name": "不世之才徽章",
       "desc": "裝備者獲得「不世之才」特性。\n\n施放時，每消耗10魔力，獲得1%最大生命。",
       "imageUrl": "https://cdn.lolchess.gg/upload/images/items/ProdigyEmblem_1794986865-T_Prodigy19_Emblem.jpg",
-      "games": 116631,
+      "games": 119056,
       "avgPlace": 3.81,
       "winRate": 19.6,
       "top4Rate": 62.6,
-      "pickRate": 2.28,
+      "pickRate": 2.3,
       "tier": "S"
     }
   },
@@ -4209,11 +4209,11 @@
       "traitId": "DA_Akali_TrueDamage19_UniqueTrait",
       "name": "自由發揮",
       "tierLevel": 1,
-      "games": 77120,
+      "games": 78738,
       "avgPlace": 3.89,
       "winRate": 16.4,
-      "top4Rate": 62.8,
-      "pickRate": 1.51,
+      "top4Rate": 62.9,
+      "pickRate": 1.52,
       "tier": "A"
     },
     "DA_Alistar19_UniqueTrait_1": {
@@ -4221,10 +4221,10 @@
       "traitId": "DA_Alistar19_UniqueTrait",
       "name": "鄉村音樂",
       "tierLevel": 1,
-      "games": 116823,
+      "games": 118659,
       "avgPlace": 4.71,
       "winRate": 10.3,
-      "top4Rate": 46.3,
+      "top4Rate": 46.4,
       "pickRate": 2.29,
       "tier": "C"
     },
@@ -4233,11 +4233,11 @@
       "traitId": "DA_Amumu19_UniqueTrait",
       "name": "情緒搖滾",
       "tierLevel": 1,
-      "games": 241944,
+      "games": 247170,
       "avgPlace": 4.32,
       "winRate": 13.1,
       "top4Rate": 53.8,
-      "pickRate": 4.74,
+      "pickRate": 4.78,
       "tier": "B"
     },
     "DA_Arcanist19_1": {
@@ -4245,11 +4245,11 @@
       "traitId": "DA_Arcanist19",
       "name": "奧術大師",
       "tierLevel": 1,
-      "games": 1532792,
+      "games": 1562819,
       "avgPlace": 4.1,
       "winRate": 16.4,
       "top4Rate": 57.5,
-      "pickRate": 30.0,
+      "pickRate": 30.19,
       "tier": "B"
     },
     "DA_Arcanist19_2": {
@@ -4257,11 +4257,11 @@
       "traitId": "DA_Arcanist19",
       "name": "奧術大師",
       "tierLevel": 2,
-      "games": 40899,
+      "games": 41813,
       "avgPlace": 4.45,
       "winRate": 11.2,
       "top4Rate": 50.5,
-      "pickRate": 0.8,
+      "pickRate": 0.81,
       "tier": "B"
     },
     "DA_Arcanist19_3": {
@@ -4269,10 +4269,10 @@
       "traitId": "DA_Arcanist19",
       "name": "奧術大師",
       "tierLevel": 3,
-      "games": 19285,
+      "games": 19690,
       "avgPlace": 4.81,
       "winRate": 4.8,
-      "top4Rate": 44.1,
+      "top4Rate": 44.2,
       "pickRate": 0.38,
       "tier": "C"
     },
@@ -4281,11 +4281,11 @@
       "traitId": "DA_BaronNashor19_UniqueTrait",
       "name": "一怪樂團",
       "tierLevel": 1,
-      "games": 53215,
+      "games": 54245,
       "avgPlace": 2.56,
-      "winRate": 31.3,
+      "winRate": 31.4,
       "top4Rate": 87.2,
-      "pickRate": 1.04,
+      "pickRate": 1.05,
       "tier": "S"
     },
     "DA_Bodyguard19_1": {
@@ -4293,11 +4293,11 @@
       "traitId": "DA_Bodyguard19",
       "name": "保鑣",
       "tierLevel": 1,
-      "games": 1691481,
+      "games": 1726767,
       "avgPlace": 4.23,
       "winRate": 16.4,
       "top4Rate": 54.8,
-      "pickRate": 33.11,
+      "pickRate": 33.36,
       "tier": "B"
     },
     "DA_Bodyguard19_2": {
@@ -4305,11 +4305,11 @@
       "traitId": "DA_Bodyguard19",
       "name": "保鑣",
       "tierLevel": 2,
-      "games": 62261,
+      "games": 63580,
       "avgPlace": 4.88,
       "winRate": 8.5,
-      "top4Rate": 42.8,
-      "pickRate": 1.22,
+      "top4Rate": 42.9,
+      "pickRate": 1.23,
       "tier": "C"
     },
     "DA_Bodyguard19_3": {
@@ -4317,7 +4317,7 @@
       "traitId": "DA_Bodyguard19",
       "name": "保鑣",
       "tierLevel": 3,
-      "games": 58548,
+      "games": 59764,
       "avgPlace": 3.51,
       "winRate": 18.0,
       "top4Rate": 69.9,
@@ -4329,11 +4329,11 @@
       "traitId": "DA_Choreographer19",
       "name": "編舞者",
       "tierLevel": 1,
-      "games": 539305,
+      "games": 549979,
       "avgPlace": 3.88,
       "winRate": 18.7,
       "top4Rate": 61.8,
-      "pickRate": 10.56,
+      "pickRate": 10.63,
       "tier": "A"
     },
     "DA_Choreographer19_2": {
@@ -4341,11 +4341,11 @@
       "traitId": "DA_Choreographer19",
       "name": "編舞者",
       "tierLevel": 2,
-      "games": 275519,
+      "games": 281112,
       "avgPlace": 3.72,
       "winRate": 20.9,
       "top4Rate": 64.5,
-      "pickRate": 5.39,
+      "pickRate": 5.43,
       "tier": "A"
     },
     "DA_Choreographer19_3": {
@@ -4353,11 +4353,11 @@
       "traitId": "DA_Choreographer19",
       "name": "編舞者",
       "tierLevel": 3,
-      "games": 62671,
+      "games": 64026,
       "avgPlace": 2.92,
       "winRate": 31.5,
       "top4Rate": 79.2,
-      "pickRate": 1.23,
+      "pickRate": 1.24,
       "tier": "S"
     },
     "DA_Choreographer19_4": {
@@ -4365,9 +4365,9 @@
       "traitId": "DA_Choreographer19",
       "name": "編舞者",
       "tierLevel": 4,
-      "games": 19388,
+      "games": 19759,
       "avgPlace": 3.13,
-      "winRate": 29.0,
+      "winRate": 29.1,
       "top4Rate": 74.5,
       "pickRate": 0.38,
       "tier": "S"
@@ -4377,11 +4377,11 @@
       "traitId": "DA_Collab19",
       "name": "合作",
       "tierLevel": 1,
-      "games": 111494,
+      "games": 114095,
       "avgPlace": 4.67,
       "winRate": 16.3,
       "top4Rate": 45.6,
-      "pickRate": 2.18,
+      "pickRate": 2.2,
       "tier": "C"
     },
     "DA_Collab19_2": {
@@ -4389,9 +4389,9 @@
       "traitId": "DA_Collab19",
       "name": "合作",
       "tierLevel": 2,
-      "games": 26437,
+      "games": 27023,
       "avgPlace": 4.66,
-      "winRate": 14.5,
+      "winRate": 14.6,
       "top4Rate": 45.1,
       "pickRate": 0.52,
       "tier": "C"
@@ -4401,11 +4401,11 @@
       "traitId": "DA_DemonVision19",
       "name": "搖滾樂",
       "tierLevel": 1,
-      "games": 373105,
+      "games": 380861,
       "avgPlace": 4.03,
       "winRate": 14.5,
       "top4Rate": 59.6,
-      "pickRate": 7.3,
+      "pickRate": 7.36,
       "tier": "A"
     },
     "DA_DemonVision19_2": {
@@ -4413,11 +4413,11 @@
       "traitId": "DA_DemonVision19",
       "name": "搖滾樂",
       "tierLevel": 2,
-      "games": 50421,
+      "games": 51505,
       "avgPlace": 4.42,
       "winRate": 11.2,
       "top4Rate": 52.4,
-      "pickRate": 0.99,
+      "pickRate": 1.0,
       "tier": "B"
     },
     "DA_DemonVision19_3": {
@@ -4425,11 +4425,11 @@
       "traitId": "DA_DemonVision19",
       "name": "搖滾樂",
       "tierLevel": 3,
-      "games": 64616,
+      "games": 65971,
       "avgPlace": 5.05,
       "winRate": 5.1,
       "top4Rate": 39.2,
-      "pickRate": 1.26,
+      "pickRate": 1.27,
       "tier": "C"
     },
     "DA_DemonVision19_4": {
@@ -4437,11 +4437,11 @@
       "traitId": "DA_DemonVision19",
       "name": "搖滾樂",
       "tierLevel": 4,
-      "games": 158263,
+      "games": 161225,
       "avgPlace": 3.89,
       "winRate": 10.8,
-      "top4Rate": 63.6,
-      "pickRate": 3.1,
+      "top4Rate": 63.7,
+      "pickRate": 3.11,
       "tier": "A"
     },
     "DA_DrMundo19_UniqueTrait_1": {
@@ -4449,11 +4449,11 @@
       "traitId": "DA_DrMundo19_UniqueTrait",
       "name": "音樂界巨頭",
       "tierLevel": 1,
-      "games": 788525,
+      "games": 805203,
       "avgPlace": 3.96,
       "winRate": 19.8,
       "top4Rate": 59.5,
-      "pickRate": 15.43,
+      "pickRate": 15.56,
       "tier": "A"
     },
     "DA_EDM19_1": {
@@ -4461,11 +4461,11 @@
       "traitId": "DA_EDM19",
       "name": "電子舞曲",
       "tierLevel": 1,
-      "games": 262915,
+      "games": 268314,
       "avgPlace": 3.98,
       "winRate": 21.1,
       "top4Rate": 58.2,
-      "pickRate": 5.15,
+      "pickRate": 5.18,
       "tier": "A"
     },
     "DA_Encore19_1": {
@@ -4473,11 +4473,11 @@
       "traitId": "DA_Encore19",
       "name": "要不要來首安可曲",
       "tierLevel": 1,
-      "games": 804736,
+      "games": 821146,
       "avgPlace": 4.07,
       "winRate": 16.6,
       "top4Rate": 58.0,
-      "pickRate": 15.75,
+      "pickRate": 15.86,
       "tier": "A"
     },
     "DA_Encore19_2": {
@@ -4485,10 +4485,10 @@
       "traitId": "DA_Encore19",
       "name": "要不要來首安可曲",
       "tierLevel": 2,
-      "games": 19752,
+      "games": 20135,
       "avgPlace": 3.98,
-      "winRate": 9.7,
-      "top4Rate": 62.6,
+      "winRate": 9.8,
+      "top4Rate": 62.5,
       "pickRate": 0.39,
       "tier": "A"
     },
@@ -4497,11 +4497,11 @@
       "traitId": "DA_Frontman19",
       "name": "主唱",
       "tierLevel": 1,
-      "games": 2200505,
+      "games": 2244309,
       "avgPlace": 4.24,
       "winRate": 15.6,
       "top4Rate": 54.7,
-      "pickRate": 43.07,
+      "pickRate": 43.36,
       "tier": "B"
     },
     "DA_Frontman19_2": {
@@ -4509,11 +4509,11 @@
       "traitId": "DA_Frontman19",
       "name": "主唱",
       "tierLevel": 2,
-      "games": 130442,
+      "games": 133191,
       "avgPlace": 4.14,
       "winRate": 15.1,
       "top4Rate": 56.7,
-      "pickRate": 2.55,
+      "pickRate": 2.57,
       "tier": "B"
     },
     "DA_Frontman19_3": {
@@ -4521,11 +4521,11 @@
       "traitId": "DA_Frontman19",
       "name": "主唱",
       "tierLevel": 3,
-      "games": 24162,
+      "games": 24704,
       "avgPlace": 4.24,
       "winRate": 11.6,
-      "top4Rate": 55.7,
-      "pickRate": 0.47,
+      "top4Rate": 55.8,
+      "pickRate": 0.48,
       "tier": "B"
     },
     "DA_Garen19_UniqueTrait_1": {
@@ -4533,11 +4533,11 @@
       "traitId": "DA_Garen19_UniqueTrait",
       "name": "合成波",
       "tierLevel": 1,
-      "games": 759694,
+      "games": 774868,
       "avgPlace": 3.86,
       "winRate": 19.6,
       "top4Rate": 61.9,
-      "pickRate": 14.87,
+      "pickRate": 14.97,
       "tier": "A"
     },
     "DA_GlitterBomb19_1": {
@@ -4545,11 +4545,11 @@
       "traitId": "DA_GlitterBomb19",
       "name": "超流行",
       "tierLevel": 1,
-      "games": 19578,
-      "avgPlace": 4.97,
-      "winRate": 6.8,
-      "top4Rate": 43.6,
-      "pickRate": 0.38,
+      "games": 20084,
+      "avgPlace": 4.96,
+      "winRate": 6.9,
+      "top4Rate": 43.7,
+      "pickRate": 0.39,
       "tier": "C"
     },
     "DA_GlitterBomb19_2": {
@@ -4557,10 +4557,10 @@
       "traitId": "DA_GlitterBomb19",
       "name": "超流行",
       "tierLevel": 2,
-      "games": 10334,
+      "games": 10538,
       "avgPlace": 5.9,
       "winRate": 3.0,
-      "top4Rate": 26.1,
+      "top4Rate": 26.0,
       "pickRate": 0.2,
       "tier": "D"
     },
@@ -4569,11 +4569,11 @@
       "traitId": "DA_GlitterBomb19",
       "name": "超流行",
       "tierLevel": 3,
-      "games": 95069,
+      "games": 96946,
       "avgPlace": 6.49,
       "winRate": 1.0,
       "top4Rate": 11.2,
-      "pickRate": 1.86,
+      "pickRate": 1.87,
       "tier": "D"
     },
     "DA_GlitterBomb19_4": {
@@ -4581,11 +4581,11 @@
       "traitId": "DA_GlitterBomb19",
       "name": "超流行",
       "tierLevel": 4,
-      "games": 240104,
+      "games": 244947,
       "avgPlace": 3.17,
       "winRate": 26.2,
       "top4Rate": 74.3,
-      "pickRate": 4.7,
+      "pickRate": 4.73,
       "tier": "S"
     },
     "DA_Gwen19_UniqueTrait_1": {
@@ -4593,11 +4593,11 @@
       "traitId": "DA_Gwen19_UniqueTrait",
       "name": "旋律之心",
       "tierLevel": 1,
-      "games": 295350,
+      "games": 301307,
       "avgPlace": 4.09,
       "winRate": 11.7,
       "top4Rate": 57.9,
-      "pickRate": 5.78,
+      "pickRate": 5.82,
       "tier": "A"
     },
     "DA_Heartsteel19_1": {
@@ -4605,11 +4605,11 @@
       "traitId": "DA_Heartsteel19",
       "name": "心鋼之聲",
       "tierLevel": 1,
-      "games": 1405556,
+      "games": 1434083,
       "avgPlace": 4.35,
       "winRate": 15.2,
       "top4Rate": 52.6,
-      "pickRate": 27.51,
+      "pickRate": 27.71,
       "tier": "B"
     },
     "DA_Heartsteel19_2": {
@@ -4617,11 +4617,11 @@
       "traitId": "DA_Heartsteel19",
       "name": "心鋼之聲",
       "tierLevel": 2,
-      "games": 250734,
+      "games": 256411,
       "avgPlace": 4.17,
       "winRate": 15.0,
       "top4Rate": 56.9,
-      "pickRate": 4.91,
+      "pickRate": 4.95,
       "tier": "B"
     },
     "DA_Heartsteel19_3": {
@@ -4629,11 +4629,11 @@
       "traitId": "DA_Heartsteel19",
       "name": "心鋼之聲",
       "tierLevel": 3,
-      "games": 80261,
+      "games": 81961,
       "avgPlace": 5.62,
       "winRate": 2.6,
       "top4Rate": 27.5,
-      "pickRate": 1.57,
+      "pickRate": 1.58,
       "tier": "D"
     },
     "DA_Heartsteel19_4": {
@@ -4641,11 +4641,11 @@
       "traitId": "DA_Heartsteel19",
       "name": "心鋼之聲",
       "tierLevel": 4,
-      "games": 123426,
+      "games": 125975,
       "avgPlace": 4.09,
       "winRate": 10.7,
       "top4Rate": 59.0,
-      "pickRate": 2.42,
+      "pickRate": 2.43,
       "tier": "B"
     },
     "DA_Heartsteel19_5": {
@@ -4653,9 +4653,9 @@
       "traitId": "DA_Heartsteel19",
       "name": "心鋼之聲",
       "tierLevel": 5,
-      "games": 52,
+      "games": 53,
       "avgPlace": 1.06,
-      "winRate": 94.2,
+      "winRate": 94.3,
       "top4Rate": 100.0,
       "pickRate": 0.0,
       "tier": "S"
@@ -4665,11 +4665,11 @@
       "traitId": "DA_Heavenscale19",
       "name": "古風",
       "tierLevel": 1,
-      "games": 41385,
+      "games": 42233,
       "avgPlace": 5.49,
       "winRate": 4.3,
-      "top4Rate": 29.0,
-      "pickRate": 0.81,
+      "top4Rate": 29.1,
+      "pickRate": 0.82,
       "tier": "D"
     },
     "DA_Heavenscale19_2": {
@@ -4677,11 +4677,11 @@
       "traitId": "DA_Heavenscale19",
       "name": "古風",
       "tierLevel": 2,
-      "games": 37832,
+      "games": 38645,
       "avgPlace": 5.55,
       "winRate": 3.8,
       "top4Rate": 27.6,
-      "pickRate": 0.74,
+      "pickRate": 0.75,
       "tier": "D"
     },
     "DA_Heavenscale19_3": {
@@ -4689,11 +4689,11 @@
       "traitId": "DA_Heavenscale19",
       "name": "古風",
       "tierLevel": 3,
-      "games": 98124,
+      "games": 100257,
       "avgPlace": 3.58,
-      "winRate": 23.5,
+      "winRate": 23.6,
       "top4Rate": 66.2,
-      "pickRate": 1.92,
+      "pickRate": 1.94,
       "tier": "S"
     },
     "DA_Hitmaker19_1": {
@@ -4701,11 +4701,11 @@
       "traitId": "DA_Hitmaker19",
       "name": "金曲製造機",
       "tierLevel": 1,
-      "games": 700086,
+      "games": 714180,
       "avgPlace": 4.0,
       "winRate": 18.1,
       "top4Rate": 58.8,
-      "pickRate": 13.7,
+      "pickRate": 13.8,
       "tier": "A"
     },
     "DA_Hitmaker19_2": {
@@ -4713,8 +4713,8 @@
       "traitId": "DA_Hitmaker19",
       "name": "金曲製造機",
       "tierLevel": 2,
-      "games": 30120,
-      "avgPlace": 4.44,
+      "games": 30781,
+      "avgPlace": 4.43,
       "winRate": 12.8,
       "top4Rate": 50.2,
       "pickRate": 0.59,
@@ -4725,11 +4725,11 @@
       "traitId": "DA_Illbeats19",
       "name": "IllBeats",
       "tierLevel": 1,
-      "games": 594194,
+      "games": 605093,
       "avgPlace": 4.08,
       "winRate": 14.9,
       "top4Rate": 58.2,
-      "pickRate": 11.63,
+      "pickRate": 11.69,
       "tier": "A"
     },
     "DA_Illbeats19_2": {
@@ -4737,11 +4737,11 @@
       "traitId": "DA_Illbeats19",
       "name": "IllBeats",
       "tierLevel": 2,
-      "games": 59316,
+      "games": 60533,
       "avgPlace": 4.46,
       "winRate": 12.3,
       "top4Rate": 50.7,
-      "pickRate": 1.16,
+      "pickRate": 1.17,
       "tier": "B"
     },
     "DA_Illbeats19_3": {
@@ -4749,11 +4749,11 @@
       "traitId": "DA_Illbeats19",
       "name": "IllBeats",
       "tierLevel": 3,
-      "games": 69210,
+      "games": 70741,
       "avgPlace": 3.81,
-      "winRate": 19.0,
-      "top4Rate": 62.7,
-      "pickRate": 1.35,
+      "winRate": 19.1,
+      "top4Rate": 62.6,
+      "pickRate": 1.37,
       "tier": "A"
     },
     "DA_IonicSpark19_1": {
@@ -4761,11 +4761,11 @@
       "traitId": "DA_IonicSpark19",
       "name": "Ionic Spark",
       "tierLevel": 1,
-      "games": 333444,
+      "games": 339642,
       "avgPlace": 4.19,
       "winRate": 13.7,
       "top4Rate": 56.2,
-      "pickRate": 6.53,
+      "pickRate": 6.56,
       "tier": "B"
     },
     "DA_IonicSpark19_2": {
@@ -4773,11 +4773,11 @@
       "traitId": "DA_IonicSpark19",
       "name": "Ionic Spark",
       "tierLevel": 2,
-      "games": 53047,
+      "games": 54134,
       "avgPlace": 4.98,
       "winRate": 6.2,
       "top4Rate": 41.0,
-      "pickRate": 1.04,
+      "pickRate": 1.05,
       "tier": "C"
     },
     "DA_IonicSpark19_3": {
@@ -4785,11 +4785,11 @@
       "traitId": "DA_IonicSpark19",
       "name": "Ionic Spark",
       "tierLevel": 3,
-      "games": 266730,
+      "games": 272122,
       "avgPlace": 4.26,
       "winRate": 10.0,
       "top4Rate": 55.0,
-      "pickRate": 5.22,
+      "pickRate": 5.26,
       "tier": "B"
     },
     "DA_IonicSpark19_4": {
@@ -4797,7 +4797,7 @@
       "traitId": "DA_IonicSpark19",
       "name": "Ionic Spark",
       "tierLevel": 4,
-      "games": 4650,
+      "games": 4746,
       "avgPlace": 1.09,
       "winRate": 93.0,
       "top4Rate": 100.0,
@@ -4809,11 +4809,11 @@
       "traitId": "DA_Janna19_UniqueTrait",
       "name": "風之女神",
       "tierLevel": 1,
-      "games": 137181,
+      "games": 140146,
       "avgPlace": 4.14,
-      "winRate": 18.1,
+      "winRate": 18.2,
       "top4Rate": 55.1,
-      "pickRate": 2.69,
+      "pickRate": 2.71,
       "tier": "B"
     },
     "DA_Jazz19_1": {
@@ -4821,11 +4821,11 @@
       "traitId": "DA_Jazz19",
       "name": "爵士樂",
       "tierLevel": 1,
-      "games": 737853,
+      "games": 752409,
       "avgPlace": 4.8,
       "winRate": 11.2,
       "top4Rate": 43.8,
-      "pickRate": 14.44,
+      "pickRate": 14.54,
       "tier": "C"
     },
     "DA_Jazz19_2": {
@@ -4833,11 +4833,11 @@
       "traitId": "DA_Jazz19",
       "name": "爵士樂",
       "tierLevel": 2,
-      "games": 407207,
+      "games": 415481,
       "avgPlace": 3.32,
       "winRate": 27.4,
       "top4Rate": 72.1,
-      "pickRate": 7.97,
+      "pickRate": 8.03,
       "tier": "S"
     },
     "DA_Jazz19_3": {
@@ -4845,11 +4845,11 @@
       "traitId": "DA_Jazz19",
       "name": "爵士樂",
       "tierLevel": 3,
-      "games": 41494,
-      "avgPlace": 3.46,
+      "games": 42322,
+      "avgPlace": 3.45,
       "winRate": 27.5,
       "top4Rate": 68.5,
-      "pickRate": 0.81,
+      "pickRate": 0.82,
       "tier": "S"
     },
     "DA_Juggernaut19_1": {
@@ -4857,11 +4857,11 @@
       "traitId": "DA_Juggernaut19",
       "name": "重裝戰士",
       "tierLevel": 1,
-      "games": 1694150,
+      "games": 1727473,
       "avgPlace": 4.24,
       "winRate": 13.5,
       "top4Rate": 55.3,
-      "pickRate": 33.16,
+      "pickRate": 33.37,
       "tier": "B"
     },
     "DA_Juggernaut19_2": {
@@ -4869,11 +4869,11 @@
       "traitId": "DA_Juggernaut19",
       "name": "重裝戰士",
       "tierLevel": 2,
-      "games": 290804,
+      "games": 297698,
       "avgPlace": 4.04,
       "winRate": 13.7,
-      "top4Rate": 59.5,
-      "pickRate": 5.69,
+      "top4Rate": 59.6,
+      "pickRate": 5.75,
       "tier": "A"
     },
     "DA_Juggernaut19_3": {
@@ -4881,11 +4881,11 @@
       "traitId": "DA_Juggernaut19",
       "name": "重裝戰士",
       "tierLevel": 3,
-      "games": 42023,
+      "games": 42933,
       "avgPlace": 3.77,
-      "winRate": 15.6,
+      "winRate": 15.7,
       "top4Rate": 64.9,
-      "pickRate": 0.82,
+      "pickRate": 0.83,
       "tier": "A"
     },
     "DA_KDA19_1": {
@@ -4893,11 +4893,11 @@
       "traitId": "DA_KDA19",
       "name": "K/DA",
       "tierLevel": 1,
-      "games": 539372,
+      "games": 550666,
       "avgPlace": 4.03,
       "winRate": 17.3,
       "top4Rate": 58.9,
-      "pickRate": 10.56,
+      "pickRate": 10.64,
       "tier": "A"
     },
     "DA_KDA19_2": {
@@ -4905,11 +4905,11 @@
       "traitId": "DA_KDA19",
       "name": "K/DA",
       "tierLevel": 2,
-      "games": 82105,
+      "games": 83862,
       "avgPlace": 3.96,
       "winRate": 24.3,
       "top4Rate": 59.3,
-      "pickRate": 1.61,
+      "pickRate": 1.62,
       "tier": "A"
     },
     "DA_KDA19_3": {
@@ -4917,11 +4917,11 @@
       "traitId": "DA_KDA19",
       "name": "K/DA",
       "tierLevel": 3,
-      "games": 53333,
+      "games": 54398,
       "avgPlace": 5.28,
       "winRate": 9.3,
       "top4Rate": 36.3,
-      "pickRate": 1.04,
+      "pickRate": 1.05,
       "tier": "D"
     },
     "DA_KDA19_4": {
@@ -4929,11 +4929,11 @@
       "traitId": "DA_KDA19",
       "name": "K/DA",
       "tierLevel": 4,
-      "games": 99192,
+      "games": 101301,
       "avgPlace": 5.95,
       "winRate": 2.4,
       "top4Rate": 21.3,
-      "pickRate": 1.94,
+      "pickRate": 1.96,
       "tier": "D"
     },
     "DA_KDA19_5": {
@@ -4941,11 +4941,11 @@
       "traitId": "DA_KDA19",
       "name": "K/DA",
       "tierLevel": 5,
-      "games": 105799,
+      "games": 107922,
       "avgPlace": 4.96,
-      "winRate": 6.9,
+      "winRate": 7.0,
       "top4Rate": 39.8,
-      "pickRate": 2.07,
+      "pickRate": 2.09,
       "tier": "C"
     },
     "DA_KDA19_6": {
@@ -4953,11 +4953,11 @@
       "traitId": "DA_KDA19",
       "name": "K/DA",
       "tierLevel": 6,
-      "games": 200132,
+      "games": 204206,
       "avgPlace": 3.24,
       "winRate": 22.9,
       "top4Rate": 74.3,
-      "pickRate": 3.92,
+      "pickRate": 3.95,
       "tier": "S"
     },
     "DA_KDA19_7": {
@@ -4965,9 +4965,9 @@
       "traitId": "DA_KDA19",
       "name": "K/DA",
       "tierLevel": 7,
-      "games": 769,
+      "games": 780,
       "avgPlace": 1.15,
-      "winRate": 88.9,
+      "winRate": 89.0,
       "top4Rate": 99.7,
       "pickRate": 0.02,
       "tier": "S"
@@ -4977,11 +4977,11 @@
       "traitId": "DA_Malzahar19_UniqueTrait",
       "name": "作曲",
       "tierLevel": 1,
-      "games": 370023,
+      "games": 378157,
       "avgPlace": 4.21,
       "winRate": 14.5,
       "top4Rate": 55.7,
-      "pickRate": 7.24,
+      "pickRate": 7.31,
       "tier": "B"
     },
     "DA_Manager19_1": {
@@ -4989,11 +4989,11 @@
       "traitId": "DA_Manager19",
       "name": "經紀人",
       "tierLevel": 1,
-      "games": 610749,
+      "games": 623679,
       "avgPlace": 4.11,
       "winRate": 18.3,
       "top4Rate": 56.4,
-      "pickRate": 11.95,
+      "pickRate": 12.05,
       "tier": "B"
     },
     "DA_Manager19_2": {
@@ -5001,11 +5001,11 @@
       "traitId": "DA_Manager19",
       "name": "經紀人",
       "tierLevel": 2,
-      "games": 172632,
+      "games": 176451,
       "avgPlace": 3.6,
       "winRate": 22.2,
       "top4Rate": 66.6,
-      "pickRate": 3.38,
+      "pickRate": 3.41,
       "tier": "S"
     },
     "DA_Manager19_3": {
@@ -5013,7 +5013,7 @@
       "traitId": "DA_Manager19",
       "name": "經紀人",
       "tierLevel": 3,
-      "games": 20227,
+      "games": 20644,
       "avgPlace": 3.49,
       "winRate": 26.6,
       "top4Rate": 67.5,
@@ -5025,11 +5025,11 @@
       "traitId": "DA_MissFortune19_UniqueTrait",
       "name": "8-Bit",
       "tierLevel": 1,
-      "games": 324827,
+      "games": 331779,
       "avgPlace": 3.96,
       "winRate": 19.5,
       "top4Rate": 59.3,
-      "pickRate": 6.36,
+      "pickRate": 6.41,
       "tier": "A"
     },
     "DA_Mosher19_1": {
@@ -5037,11 +5037,11 @@
       "traitId": "DA_Mosher19",
       "name": "殺戮者",
       "tierLevel": 1,
-      "games": 646180,
+      "games": 659398,
       "avgPlace": 3.94,
       "winRate": 19.1,
       "top4Rate": 60.2,
-      "pickRate": 12.65,
+      "pickRate": 12.74,
       "tier": "A"
     },
     "DA_Mosher19_2": {
@@ -5049,11 +5049,11 @@
       "traitId": "DA_Mosher19",
       "name": "殺戮者",
       "tierLevel": 2,
-      "games": 43454,
+      "games": 44421,
       "avgPlace": 4.68,
-      "winRate": 7.5,
+      "winRate": 7.4,
       "top4Rate": 47.1,
-      "pickRate": 0.85,
+      "pickRate": 0.86,
       "tier": "C"
     },
     "DA_Mosher19_3": {
@@ -5061,11 +5061,11 @@
       "traitId": "DA_Mosher19",
       "name": "殺戮者",
       "tierLevel": 3,
-      "games": 105903,
+      "games": 108347,
       "avgPlace": 3.87,
       "winRate": 14.4,
       "top4Rate": 62.6,
-      "pickRate": 2.07,
+      "pickRate": 2.09,
       "tier": "A"
     },
     "DA_Nidalee19_UniqueTrait_1": {
@@ -5073,11 +5073,11 @@
       "traitId": "DA_Nidalee19_UniqueTrait",
       "name": "流浪樂手",
       "tierLevel": 1,
-      "games": 257106,
+      "games": 262502,
       "avgPlace": 3.28,
-      "winRate": 27.0,
+      "winRate": 26.9,
       "top4Rate": 72.5,
-      "pickRate": 5.03,
+      "pickRate": 5.07,
       "tier": "S"
     },
     "DA_Nunu19_UniqueTrait_1": {
@@ -5085,11 +5085,11 @@
       "traitId": "DA_Nunu19_UniqueTrait",
       "name": "迪斯可",
       "tierLevel": 1,
-      "games": 478884,
+      "games": 488976,
       "avgPlace": 3.84,
       "winRate": 21.1,
       "top4Rate": 61.4,
-      "pickRate": 9.37,
+      "pickRate": 9.45,
       "tier": "A"
     },
     "DA_OceanSong19_1": {
@@ -5097,11 +5097,11 @@
       "traitId": "DA_OceanSong19",
       "name": "海灘流行樂",
       "tierLevel": 1,
-      "games": 181295,
+      "games": 185677,
       "avgPlace": 4.38,
       "winRate": 10.9,
       "top4Rate": 53.5,
-      "pickRate": 3.55,
+      "pickRate": 3.59,
       "tier": "B"
     },
     "DA_OceanSong19_2": {
@@ -5109,11 +5109,11 @@
       "traitId": "DA_OceanSong19",
       "name": "海灘流行樂",
       "tierLevel": 2,
-      "games": 78738,
+      "games": 80365,
       "avgPlace": 4.9,
       "winRate": 6.3,
       "top4Rate": 43.2,
-      "pickRate": 1.54,
+      "pickRate": 1.55,
       "tier": "C"
     },
     "DA_OceanSong19_3": {
@@ -5121,11 +5121,11 @@
       "traitId": "DA_OceanSong19",
       "name": "海灘流行樂",
       "tierLevel": 3,
-      "games": 183992,
+      "games": 187630,
       "avgPlace": 3.81,
-      "winRate": 13.3,
+      "winRate": 13.4,
       "top4Rate": 64.7,
-      "pickRate": 3.6,
+      "pickRate": 3.62,
       "tier": "A"
     },
     "DA_Pentakill19_1": {
@@ -5133,11 +5133,11 @@
       "traitId": "DA_Pentakill19",
       "name": "殺五社",
       "tierLevel": 1,
-      "games": 416260,
+      "games": 425195,
       "avgPlace": 4.12,
       "winRate": 13.0,
       "top4Rate": 58.0,
-      "pickRate": 8.15,
+      "pickRate": 8.21,
       "tier": "B"
     },
     "DA_Pentakill19_2": {
@@ -5145,11 +5145,11 @@
       "traitId": "DA_Pentakill19",
       "name": "殺五社",
       "tierLevel": 2,
-      "games": 64218,
+      "games": 65525,
       "avgPlace": 5.08,
       "winRate": 4.8,
       "top4Rate": 38.6,
-      "pickRate": 1.26,
+      "pickRate": 1.27,
       "tier": "C"
     },
     "DA_Pentakill19_3": {
@@ -5157,11 +5157,11 @@
       "traitId": "DA_Pentakill19",
       "name": "殺五社",
       "tierLevel": 3,
-      "games": 201379,
+      "games": 205379,
       "avgPlace": 3.86,
       "winRate": 12.4,
-      "top4Rate": 63.5,
-      "pickRate": 3.94,
+      "top4Rate": 63.6,
+      "pickRate": 3.97,
       "tier": "A"
     },
     "DA_Pentakill19_4": {
@@ -5169,7 +5169,7 @@
       "traitId": "DA_Pentakill19",
       "name": "殺五社",
       "tierLevel": 4,
-      "games": 704,
+      "games": 715,
       "avgPlace": 1.29,
       "winRate": 75.9,
       "top4Rate": 100.0,
@@ -5181,11 +5181,11 @@
       "traitId": "DA_Prodigy19",
       "name": "不世之才",
       "tierLevel": 1,
-      "games": 440321,
+      "games": 450036,
       "avgPlace": 4.12,
       "winRate": 17.5,
       "top4Rate": 56.9,
-      "pickRate": 8.62,
+      "pickRate": 8.69,
       "tier": "B"
     },
     "DA_Prodigy19_2": {
@@ -5193,11 +5193,11 @@
       "traitId": "DA_Prodigy19",
       "name": "不世之才",
       "tierLevel": 2,
-      "games": 59027,
+      "games": 60312,
       "avgPlace": 4.49,
       "winRate": 13.4,
       "top4Rate": 49.9,
-      "pickRate": 1.16,
+      "pickRate": 1.17,
       "tier": "B"
     },
     "DA_Prodigy19_3": {
@@ -5205,11 +5205,11 @@
       "traitId": "DA_Prodigy19",
       "name": "不世之才",
       "tierLevel": 3,
-      "games": 28827,
+      "games": 29418,
       "avgPlace": 4.52,
       "winRate": 11.0,
-      "top4Rate": 49.8,
-      "pickRate": 0.56,
+      "top4Rate": 49.9,
+      "pickRate": 0.57,
       "tier": "C"
     },
     "DA_Prodigy19_4": {
@@ -5217,11 +5217,11 @@
       "traitId": "DA_Prodigy19",
       "name": "不世之才",
       "tierLevel": 4,
-      "games": 113692,
+      "games": 115811,
       "avgPlace": 3.97,
       "winRate": 15.1,
       "top4Rate": 60.2,
-      "pickRate": 2.23,
+      "pickRate": 2.24,
       "tier": "A"
     },
     "DA_Rakan19_UniqueTrait_1": {
@@ -5229,11 +5229,11 @@
       "traitId": "DA_Rakan19_UniqueTrait",
       "name": "男團",
       "tierLevel": 1,
-      "games": 137429,
+      "games": 140285,
       "avgPlace": 2.04,
       "winRate": 39.2,
       "top4Rate": 96.0,
-      "pickRate": 2.69,
+      "pickRate": 2.71,
       "tier": "S"
     },
     "DA_Rell19_UniqueTrait_1": {
@@ -5241,11 +5241,11 @@
       "traitId": "DA_Rell19_UniqueTrait",
       "name": "節奏大師",
       "tierLevel": 1,
-      "games": 502489,
+      "games": 512626,
       "avgPlace": 3.92,
       "winRate": 19.3,
       "top4Rate": 60.5,
-      "pickRate": 9.84,
+      "pickRate": 9.9,
       "tier": "A"
     },
     "DA_Renegade19_1": {
@@ -5253,11 +5253,11 @@
       "traitId": "DA_Renegade19",
       "name": "叛徒",
       "tierLevel": 1,
-      "games": 349506,
+      "games": 356460,
       "avgPlace": 4.18,
       "winRate": 13.9,
       "top4Rate": 56.6,
-      "pickRate": 6.84,
+      "pickRate": 6.89,
       "tier": "B"
     },
     "DA_Renegade19_2": {
@@ -5265,10 +5265,10 @@
       "traitId": "DA_Renegade19",
       "name": "叛徒",
       "tierLevel": 2,
-      "games": 46851,
-      "avgPlace": 4.15,
+      "games": 47775,
+      "avgPlace": 4.14,
       "winRate": 14.1,
-      "top4Rate": 57.7,
+      "top4Rate": 57.8,
       "pickRate": 0.92,
       "tier": "B"
     },
@@ -5277,10 +5277,10 @@
       "traitId": "DA_Renegade19",
       "name": "叛徒",
       "tierLevel": 3,
-      "games": 14915,
+      "games": 15229,
       "avgPlace": 4.78,
       "winRate": 10.3,
-      "top4Rate": 45.7,
+      "top4Rate": 45.6,
       "pickRate": 0.29,
       "tier": "C"
     },
@@ -5289,10 +5289,10 @@
       "traitId": "DA_Renegade19",
       "name": "叛徒",
       "tierLevel": 4,
-      "games": 25896,
-      "avgPlace": 4.2,
+      "games": 26448,
+      "avgPlace": 4.19,
       "winRate": 17.1,
-      "top4Rate": 55.2,
+      "top4Rate": 55.3,
       "pickRate": 0.51,
       "tier": "B"
     },
@@ -5301,11 +5301,11 @@
       "traitId": "DA_RnB19",
       "name": "R&B",
       "tierLevel": 1,
-      "games": 1066830,
+      "games": 1088290,
       "avgPlace": 4.11,
       "winRate": 17.3,
       "top4Rate": 56.9,
-      "pickRate": 20.88,
+      "pickRate": 21.03,
       "tier": "B"
     },
     "DA_RnB19_2": {
@@ -5313,11 +5313,11 @@
       "traitId": "DA_RnB19",
       "name": "R&B",
       "tierLevel": 2,
-      "games": 218894,
+      "games": 223200,
       "avgPlace": 3.86,
       "winRate": 17.9,
-      "top4Rate": 62.0,
-      "pickRate": 4.28,
+      "top4Rate": 62.1,
+      "pickRate": 4.31,
       "tier": "A"
     },
     "DA_Seraphine19_IndieTrait_1": {
@@ -5325,10 +5325,10 @@
       "traitId": "DA_Seraphine19_IndieTrait",
       "name": "硬地音樂",
       "tierLevel": 1,
-      "games": 19249,
+      "games": 19690,
       "avgPlace": 6.86,
       "winRate": 0.4,
-      "top4Rate": 10.3,
+      "top4Rate": 10.4,
       "pickRate": 0.38,
       "tier": "D"
     },
@@ -5337,11 +5337,11 @@
       "traitId": "DA_Seraphine19_RisingStarTrait",
       "name": "閃耀新星",
       "tierLevel": 1,
-      "games": 104658,
+      "games": 106778,
       "avgPlace": 6.01,
       "winRate": 1.8,
       "top4Rate": 21.4,
-      "pickRate": 2.05,
+      "pickRate": 2.06,
       "tier": "D"
     },
     "DA_Seraphine19_SuperstarTrait_1": {
@@ -5349,11 +5349,11 @@
       "traitId": "DA_Seraphine19_SuperstarTrait",
       "name": "超級巨星",
       "tierLevel": 1,
-      "games": 301002,
+      "games": 307111,
       "avgPlace": 3.28,
       "winRate": 28.0,
       "top4Rate": 71.6,
-      "pickRate": 5.89,
+      "pickRate": 5.93,
       "tier": "S"
     },
     "DA_Sona19_UniqueTrait_1": {
@@ -5361,11 +5361,11 @@
       "traitId": "DA_Sona19_UniqueTrait",
       "name": "製作人",
       "tierLevel": 1,
-      "games": 72292,
+      "games": 74003,
       "avgPlace": 2.65,
       "winRate": 43.2,
       "top4Rate": 80.8,
-      "pickRate": 1.42,
+      "pickRate": 1.43,
       "tier": "S"
     },
     "DA_Swiftstriker19_1": {
@@ -5373,11 +5373,11 @@
       "traitId": "DA_Swiftstriker19",
       "name": "迅捷先鋒",
       "tierLevel": 1,
-      "games": 524899,
+      "games": 535160,
       "avgPlace": 4.42,
       "winRate": 13.7,
       "top4Rate": 51.6,
-      "pickRate": 10.27,
+      "pickRate": 10.34,
       "tier": "B"
     },
     "DA_Swiftstriker19_2": {
@@ -5385,11 +5385,11 @@
       "traitId": "DA_Swiftstriker19",
       "name": "迅捷先鋒",
       "tierLevel": 2,
-      "games": 249344,
+      "games": 254439,
       "avgPlace": 4.24,
       "winRate": 17.4,
       "top4Rate": 54.1,
-      "pickRate": 4.88,
+      "pickRate": 4.92,
       "tier": "B"
     },
     "DA_Swiftstriker19_3": {
@@ -5397,11 +5397,11 @@
       "traitId": "DA_Swiftstriker19",
       "name": "迅捷先鋒",
       "tierLevel": 3,
-      "games": 41596,
+      "games": 42401,
       "avgPlace": 4.2,
       "winRate": 16.8,
       "top4Rate": 55.3,
-      "pickRate": 0.81,
+      "pickRate": 0.82,
       "tier": "B"
     },
     "DA_Swiftstriker19_4": {
@@ -5409,11 +5409,11 @@
       "traitId": "DA_Swiftstriker19",
       "name": "迅捷先鋒",
       "tierLevel": 4,
-      "games": 26259,
-      "avgPlace": 4.57,
+      "games": 26837,
+      "avgPlace": 4.56,
       "winRate": 10.1,
-      "top4Rate": 48.8,
-      "pickRate": 0.51,
+      "top4Rate": 48.9,
+      "pickRate": 0.52,
       "tier": "C"
     },
     "DA_Teemo19_UniqueTrait_1": {
@@ -5421,11 +5421,11 @@
       "traitId": "DA_Teemo19_UniqueTrait",
       "name": "熱潮製造者",
       "tierLevel": 1,
-      "games": 246966,
+      "games": 251942,
       "avgPlace": 3.18,
       "winRate": 25.9,
       "top4Rate": 74.1,
-      "pickRate": 4.83,
+      "pickRate": 4.87,
       "tier": "S"
     },
     "DA_Trickshot19_1": {
@@ -5433,11 +5433,11 @@
       "traitId": "DA_Trickshot19",
       "name": "炫技射手",
       "tierLevel": 1,
-      "games": 312441,
+      "games": 318691,
       "avgPlace": 4.49,
       "winRate": 10.5,
       "top4Rate": 50.8,
-      "pickRate": 6.12,
+      "pickRate": 6.16,
       "tier": "C"
     },
     "DA_Trickshot19_2": {
@@ -5445,11 +5445,11 @@
       "traitId": "DA_Trickshot19",
       "name": "炫技射手",
       "tierLevel": 2,
-      "games": 177203,
+      "games": 180848,
       "avgPlace": 4.24,
       "winRate": 13.6,
       "top4Rate": 55.2,
-      "pickRate": 3.47,
+      "pickRate": 3.49,
       "tier": "B"
     },
     "DA_Trickshot19_3": {
@@ -5457,11 +5457,11 @@
       "traitId": "DA_Trickshot19",
       "name": "炫技射手",
       "tierLevel": 3,
-      "games": 164366,
+      "games": 167772,
       "avgPlace": 3.41,
       "winRate": 20.1,
       "top4Rate": 71.6,
-      "pickRate": 3.22,
+      "pickRate": 3.24,
       "tier": "S"
     },
     "DA_TrueDamage19_1": {
@@ -5469,10 +5469,10 @@
       "traitId": "DA_TrueDamage19",
       "name": "True Damage",
       "tierLevel": 1,
-      "games": 41310,
+      "games": 42173,
       "avgPlace": 4.9,
       "winRate": 8.8,
-      "top4Rate": 43.1,
+      "top4Rate": 43.0,
       "pickRate": 0.81,
       "tier": "C"
     },
@@ -5481,11 +5481,11 @@
       "traitId": "DA_TrueDamage19",
       "name": "True Damage",
       "tierLevel": 2,
-      "games": 80468,
+      "games": 82182,
       "avgPlace": 4.5,
       "winRate": 12.1,
-      "top4Rate": 49.1,
-      "pickRate": 1.58,
+      "top4Rate": 49.2,
+      "pickRate": 1.59,
       "tier": "C"
     },
     "DA_TrueDamage19_3": {
@@ -5505,10 +5505,10 @@
       "traitId": "DA_TrueDamage19",
       "name": "True Damage",
       "tierLevel": 4,
-      "games": 9248,
+      "games": 9448,
       "avgPlace": 6.24,
-      "winRate": 1.8,
-      "top4Rate": 20.7,
+      "winRate": 1.7,
+      "top4Rate": 20.6,
       "pickRate": 0.18,
       "tier": "D"
     },
@@ -5517,7 +5517,7 @@
       "traitId": "DA_TrueDamage19",
       "name": "True Damage",
       "tierLevel": 5,
-      "games": 16166,
+      "games": 16493,
       "avgPlace": 5.62,
       "winRate": 2.0,
       "top4Rate": 29.7,
@@ -5541,11 +5541,11 @@
       "traitId": "DA_TwistedFate19_UniqueTrait",
       "name": "探戈",
       "tierLevel": 1,
-      "games": 468972,
+      "games": 478890,
       "avgPlace": 3.6,
       "winRate": 20.3,
       "top4Rate": 67.4,
-      "pickRate": 9.18,
+      "pickRate": 9.25,
       "tier": "A"
     },
     "DA_Virtuosos19_1": {
@@ -5553,11 +5553,11 @@
       "traitId": "DA_Virtuosos19",
       "name": "古典樂",
       "tierLevel": 1,
-      "games": 247755,
+      "games": 252815,
       "avgPlace": 4.64,
       "winRate": 11.7,
       "top4Rate": 47.7,
-      "pickRate": 4.85,
+      "pickRate": 4.88,
       "tier": "C"
     },
     "DA_Virtuosos19_2": {
@@ -5565,11 +5565,11 @@
       "traitId": "DA_Virtuosos19",
       "name": "古典樂",
       "tierLevel": 2,
-      "games": 277342,
+      "games": 283710,
       "avgPlace": 3.81,
       "winRate": 21.0,
-      "top4Rate": 62.4,
-      "pickRate": 5.43,
+      "top4Rate": 62.3,
+      "pickRate": 5.48,
       "tier": "A"
     },
     "DA_Virtuosos19_3": {
@@ -5577,11 +5577,11 @@
       "traitId": "DA_Virtuosos19",
       "name": "古典樂",
       "tierLevel": 3,
-      "games": 77071,
+      "games": 78731,
       "avgPlace": 4.39,
       "winRate": 14.1,
       "top4Rate": 51.2,
-      "pickRate": 1.51,
+      "pickRate": 1.52,
       "tier": "B"
     },
     "DA_Zeri19_UniqueTrait_1": {
@@ -5589,11 +5589,11 @@
       "traitId": "DA_Zeri19_UniqueTrait",
       "name": "哥特",
       "tierLevel": 1,
-      "games": 445179,
+      "games": 454323,
       "avgPlace": 4.09,
       "winRate": 18.6,
       "top4Rate": 56.8,
-      "pickRate": 8.71,
+      "pickRate": 8.78,
       "tier": "B"
     }
   },
@@ -9215,7 +9215,7 @@
             "史特拉克手套",
             "史特拉克手套"
           ],
-          "avgPlace": 3.2
+          "avgPlace": 3.21
         },
         {
           "championId": "DA_Alune19",
@@ -9232,7 +9232,7 @@
             "黑魔禁書",
             "精進之矛"
           ],
-          "avgPlace": 3.3
+          "avgPlace": 3.31
         }
       ],
       "supportUnits": [
@@ -9277,11 +9277,11 @@
         "late": "8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。",
         "missed": "若血量已低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。"
       },
-      "games": 122017,
+      "games": 124786,
       "avgPlace": 3.9,
       "winRate": 17.5,
       "top4Rate": 62.0,
-      "pickRate": 2.39,
+      "pickRate": 2.41,
       "tier": "S"
     },
     {
@@ -9334,7 +9334,7 @@
             "無盡之刃",
             "最後耳語"
           ],
-          "avgPlace": 2.95
+          "avgPlace": 2.94
         },
         {
           "championId": "DA_Thresh19",
@@ -9419,11 +9419,11 @@
         "late": "8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。",
         "missed": "若血量已低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。"
       },
-      "games": 330616,
+      "games": 335597,
       "avgPlace": 3.96,
       "winRate": 19.2,
       "top4Rate": 59.5,
-      "pickRate": 6.47,
+      "pickRate": 6.48,
       "tier": "S"
     },
     {
@@ -9476,7 +9476,7 @@
             "無盡之刃",
             "海妖之怒"
           ],
-          "avgPlace": 3.74
+          "avgPlace": 3.75
         },
         {
           "championId": "DA_Zac19",
@@ -9493,7 +9493,7 @@
             "石像鬼磐核",
             "保衛者之誓"
           ],
-          "avgPlace": 3.34
+          "avgPlace": 3.33
         },
         {
           "championId": "DA_Yorick19",
@@ -9561,7 +9561,7 @@
         "late": "8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。",
         "missed": "若血量已低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。"
       },
-      "games": 131973,
+      "games": 133691,
       "avgPlace": 3.98,
       "winRate": 14.2,
       "top4Rate": 61.0,
@@ -9594,10 +9594,10 @@
         "札克"
       ],
       "keyComponents": [
-        "DA_Component_RecurveBow",
+        "DA_Component_GiantsBelt",
         "DA_Component_SparringGloves",
         "DA_Component_BFSword",
-        "DA_Component_GiantsBelt",
+        "DA_Component_RecurveBow",
         "DA_Component_NeedlesslyLargeRod"
       ],
       "builds": [
@@ -9633,7 +9633,7 @@
             "無盡之刃",
             "紅Buff"
           ],
-          "avgPlace": 2.78
+          "avgPlace": 2.82
         },
         {
           "championId": "DA_Bard19",
@@ -9641,12 +9641,14 @@
           "cost": 3,
           "roleLabel": "副C／核心",
           "itemIds": [
-            "DA_RedBuff"
+            "DA_Bard19_UniqueItem",
+            "DA_Morellonomicon"
           ],
           "items": [
-            "紅Buff"
+            "巴德的漂泊旅人號角",
+            "黑魔禁書"
           ],
-          "avgPlace": 2.94
+          "avgPlace": 3.07
         }
       ],
       "supportUnits": [
@@ -9691,11 +9693,11 @@
         "late": "核心 2 費三星後立刻存錢拉 7～8 等補齊大羈絆與高費解鎖上限。",
         "missed": "你已超過 6 等（2 費機率下滑且容易被高費盤面打穿），若尚未持有 6 張以上主C，建議直接轉 8 等營運陣！"
       },
-      "games": 31468,
+      "games": 31821,
       "avgPlace": 4.01,
       "winRate": 10.0,
       "top4Rate": 60.9,
-      "pickRate": 0.62,
+      "pickRate": 0.61,
       "tier": "S"
     },
     {
@@ -9782,7 +9784,7 @@
             "死亡之帽",
             "精進之矛"
           ],
-          "avgPlace": 3.36
+          "avgPlace": 3.35
         }
       ],
       "supportUnits": [
@@ -9833,12 +9835,154 @@
         "late": "維持雙核二星、補齊對位與功能裝（減療／破甲／魔穿）衝吃雞。",
         "missed": "血量不足或經濟不夠時切勿硬衝 9 等，先在 8 等轉 4 費營運鎖血保前四！"
       },
-      "games": 158330,
+      "games": 160190,
       "avgPlace": 4.02,
       "winRate": 13.6,
       "top4Rate": 60.0,
-      "pickRate": 3.1,
+      "pickRate": 3.09,
       "tier": "S"
+    },
+    {
+      "id": "cluster_430002",
+      "name": "重裝戰士 汎",
+      "levelling": "Standard",
+      "teamCode": "0240244944742043043543743f442000TFTSet19",
+      "units": [
+        "DA_Gnar19",
+        "DA_Graves19",
+        "DA_Olaf19",
+        "DA_Pyke19",
+        "DA_Taric19",
+        "DA_TwistedFate19",
+        "DA_Vayne19",
+        "DA_Yorick19",
+        "DA_Zac19"
+      ],
+      "unitNames": [
+        "吶兒",
+        "葛雷夫",
+        "歐拉夫",
+        "派克",
+        "塔里克",
+        "逆命",
+        "汎",
+        "約瑞科",
+        "札克"
+      ],
+      "keyComponents": [
+        "DA_Component_NegatronCloak",
+        "DA_Component_SparringGloves",
+        "DA_Component_GiantsBelt",
+        "DA_Component_BFSword",
+        "DA_Component_RecurveBow"
+      ],
+      "builds": [
+        {
+          "championId": "DA_Vayne19",
+          "championName": "汎",
+          "cost": 4,
+          "roleLabel": "核心主C",
+          "itemIds": [
+            "DA_GuinsoosRageblade",
+            "DA_KrakensFury",
+            "DA_LastWhisper"
+          ],
+          "items": [
+            "鬼索的狂暴之刃",
+            "海妖之怒",
+            "最後耳語"
+          ],
+          "avgPlace": 3.86
+        },
+        {
+          "championId": "DA_Zac19",
+          "championName": "札克",
+          "cost": 4,
+          "roleLabel": "核心主坦",
+          "itemIds": [
+            "DA_DragonsClaw",
+            "DA_GargoyleStoneplate",
+            "DA_WarmogsArmor"
+          ],
+          "items": [
+            "龍之爪",
+            "石像鬼磐核",
+            "好戰者鎧甲"
+          ],
+          "avgPlace": 2.96
+        },
+        {
+          "championId": "DA_Graves19",
+          "championName": "葛雷夫",
+          "cost": 4,
+          "roleLabel": "副C／核心",
+          "itemIds": [
+            "DA_HandOfJustice",
+            "DA_SteraksGage",
+            "DA_StrikersFlail"
+          ],
+          "items": [
+            "正義手套",
+            "史特拉克手套",
+            "打手連枷"
+          ],
+          "avgPlace": 3.61
+        }
+      ],
+      "supportUnits": [
+        {
+          "championId": "DA_Gnar19",
+          "name": "吶兒",
+          "cost": 1,
+          "unlockable": false
+        },
+        {
+          "championId": "DA_Olaf19",
+          "name": "歐拉夫",
+          "cost": 1,
+          "unlockable": false
+        },
+        {
+          "championId": "DA_Pyke19",
+          "name": "派克",
+          "cost": 5,
+          "unlockable": true
+        },
+        {
+          "championId": "DA_Taric19",
+          "name": "塔里克",
+          "cost": 1,
+          "unlockable": false
+        },
+        {
+          "championId": "DA_TwistedFate19",
+          "name": "逆命",
+          "cost": 5,
+          "unlockable": false
+        },
+        {
+          "championId": "DA_Yorick19",
+          "name": "約瑞科",
+          "cost": 4,
+          "unlockable": false
+        }
+      ],
+      "activationLevel": 8,
+      "maxViableLevel": 8,
+      "activationLabel": "8等啟動（4費營運）",
+      "activationStage": "階段 4-1～4-2",
+      "howToPlay": {
+        "early": "2～3 階段用低費二星打工帶主C裝保血存錢；記得 19.1 升 8 需要 60 XP，4-2 至少預留 30+ 金刷牌。",
+        "spike": "現在正是 8 等啟動期！4-1／4-2 拉 8 大抽找到核心 4 費主C＋主坦二星即停手回存經濟。",
+        "late": "8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。",
+        "missed": "若血量已低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。"
+      },
+      "games": 45686,
+      "avgPlace": 4.08,
+      "winRate": 13.1,
+      "top4Rate": 59.2,
+      "pickRate": 0.88,
+      "tier": "A"
     },
     {
       "id": "cluster_430007",
@@ -9975,153 +10119,11 @@
         "late": "8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。",
         "missed": "若血量已低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。"
       },
-      "games": 330622,
+      "games": 334107,
       "avgPlace": 4.08,
       "winRate": 14.3,
       "top4Rate": 58.2,
-      "pickRate": 6.47,
-      "tier": "A"
-    },
-    {
-      "id": "cluster_430002",
-      "name": "重裝戰士 汎",
-      "levelling": "Standard",
-      "teamCode": "0240244944742043043543743f442000TFTSet19",
-      "units": [
-        "DA_Gnar19",
-        "DA_Graves19",
-        "DA_Olaf19",
-        "DA_Pyke19",
-        "DA_Taric19",
-        "DA_TwistedFate19",
-        "DA_Vayne19",
-        "DA_Yorick19",
-        "DA_Zac19"
-      ],
-      "unitNames": [
-        "吶兒",
-        "葛雷夫",
-        "歐拉夫",
-        "派克",
-        "塔里克",
-        "逆命",
-        "汎",
-        "約瑞科",
-        "札克"
-      ],
-      "keyComponents": [
-        "DA_Component_GiantsBelt",
-        "DA_Component_NegatronCloak",
-        "DA_Component_SparringGloves",
-        "DA_Component_RecurveBow",
-        "DA_Component_BFSword"
-      ],
-      "builds": [
-        {
-          "championId": "DA_Vayne19",
-          "championName": "汎",
-          "cost": 4,
-          "roleLabel": "核心主C",
-          "itemIds": [
-            "DA_GuinsoosRageblade",
-            "DA_KrakensFury",
-            "DA_LastWhisper"
-          ],
-          "items": [
-            "鬼索的狂暴之刃",
-            "海妖之怒",
-            "最後耳語"
-          ],
-          "avgPlace": 3.85
-        },
-        {
-          "championId": "DA_Zac19",
-          "championName": "札克",
-          "cost": 4,
-          "roleLabel": "核心主坦",
-          "itemIds": [
-            "DA_DragonsClaw",
-            "DA_GargoyleStoneplate",
-            "DA_WarmogsArmor"
-          ],
-          "items": [
-            "龍之爪",
-            "石像鬼磐核",
-            "好戰者鎧甲"
-          ],
-          "avgPlace": 3.06
-        },
-        {
-          "championId": "DA_Graves19",
-          "championName": "葛雷夫",
-          "cost": 4,
-          "roleLabel": "副C／核心",
-          "itemIds": [
-            "DA_HandOfJustice",
-            "DA_SteraksGage",
-            "DA_StrikersFlail"
-          ],
-          "items": [
-            "正義手套",
-            "史特拉克手套",
-            "打手連枷"
-          ],
-          "avgPlace": 3.59
-        }
-      ],
-      "supportUnits": [
-        {
-          "championId": "DA_Gnar19",
-          "name": "吶兒",
-          "cost": 1,
-          "unlockable": false
-        },
-        {
-          "championId": "DA_Olaf19",
-          "name": "歐拉夫",
-          "cost": 1,
-          "unlockable": false
-        },
-        {
-          "championId": "DA_Pyke19",
-          "name": "派克",
-          "cost": 5,
-          "unlockable": true
-        },
-        {
-          "championId": "DA_Taric19",
-          "name": "塔里克",
-          "cost": 1,
-          "unlockable": false
-        },
-        {
-          "championId": "DA_TwistedFate19",
-          "name": "逆命",
-          "cost": 5,
-          "unlockable": false
-        },
-        {
-          "championId": "DA_Yorick19",
-          "name": "約瑞科",
-          "cost": 4,
-          "unlockable": false
-        }
-      ],
-      "activationLevel": 8,
-      "maxViableLevel": 8,
-      "activationLabel": "8等啟動（4費營運）",
-      "activationStage": "階段 4-1～4-2",
-      "howToPlay": {
-        "early": "2～3 階段用低費二星打工帶主C裝保血存錢；記得 19.1 升 8 需要 60 XP，4-2 至少預留 30+ 金刷牌。",
-        "spike": "現在正是 8 等啟動期！4-1／4-2 拉 8 大抽找到核心 4 費主C＋主坦二星即停手回存經濟。",
-        "late": "8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。",
-        "missed": "若血量已低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。"
-      },
-      "games": 44050,
-      "avgPlace": 4.09,
-      "winRate": 13.1,
-      "top4Rate": 59.1,
-      "pickRate": 0.86,
+      "pickRate": 6.45,
       "tier": "A"
     },
     {
@@ -10172,7 +10174,7 @@
             "無盡之刃",
             "打手連枷"
           ],
-          "avgPlace": 3.31
+          "avgPlace": 3.3
         },
         {
           "championId": "DA_Amumu19",
@@ -10189,7 +10191,7 @@
             "石像鬼磐核",
             "日炎斗篷"
           ],
-          "avgPlace": 3.15
+          "avgPlace": 3.16
         },
         {
           "championId": "DA_Briar19",
@@ -10251,11 +10253,11 @@
         "late": "核心 3 費三星後再補 60 XP 拉 8 等補齊完整羈絆與高費副角。",
         "missed": "你已上 8 等以上，除非手上已有 6+ 張核心 3 費，否則直接轉 4 費 84 營運收益更高。"
       },
-      "games": 105264,
+      "games": 106899,
       "avgPlace": 4.09,
       "winRate": 13.3,
       "top4Rate": 58.2,
-      "pickRate": 2.06,
+      "pickRate": 2.07,
       "tier": "A"
     },
     {
@@ -10306,7 +10308,7 @@
             "藍Buff",
             "海克斯科技槍刃"
           ],
-          "avgPlace": 3.36
+          "avgPlace": 3.35
         },
         {
           "championId": "DA_Jax19",
@@ -10323,7 +10325,7 @@
             "精進之矛",
             "泰坦的決意"
           ],
-          "avgPlace": 3.24
+          "avgPlace": 3.25
         },
         {
           "championId": "DA_Nasus19",
@@ -10385,7 +10387,7 @@
         "late": "核心 2 費三星後立刻存錢拉 7～8 等補齊大羈絆與高費解鎖上限。",
         "missed": "你已超過 6 等（2 費機率下滑且容易被高費盤面打穿），若尚未持有 6 張以上主C，建議直接轉 8 等營運陣！"
       },
-      "games": 73967,
+      "games": 74974,
       "avgPlace": 4.15,
       "winRate": 13.6,
       "top4Rate": 57.8,
@@ -10440,7 +10442,7 @@
             "鬼索的狂暴之刃",
             "海妖之怒"
           ],
-          "avgPlace": 3.32
+          "avgPlace": 3.36
         },
         {
           "championId": "DA_Taric19",
@@ -10519,10 +10521,10 @@
         "late": "核心三星已成型，優先拉 7～8 等補齊高費輔助與功能減抗／減療裝。",
         "missed": "你已超過 5 等（1 費機率大幅下降），強追 1 費三星極容易卡死經濟，建議立即轉 7/8 等高費營運陣！"
       },
-      "games": 18478,
+      "games": 18696,
       "avgPlace": 4.18,
-      "winRate": 8.7,
-      "top4Rate": 58.0,
+      "winRate": 8.8,
+      "top4Rate": 58.1,
       "pickRate": 0.36,
       "tier": "A"
     },
@@ -10555,10 +10557,10 @@
       ],
       "keyComponents": [
         "DA_Component_SparringGloves",
-        "DA_Component_NegatronCloak",
         "DA_Component_RecurveBow",
         "DA_Component_NeedlesslyLargeRod",
-        "DA_Component_ChainVest"
+        "DA_Component_NegatronCloak",
+        "DA_Component_TearOfTheGoddess"
       ],
       "builds": [
         {
@@ -10584,16 +10586,16 @@
           "cost": 4,
           "roleLabel": "核心主坦",
           "itemIds": [
-            "DA_Evenshroud",
             "DA_GargoyleStoneplate",
-            "DA_SunfireCape"
+            "DA_SpiritVisage",
+            "DA_WarmogsArmor"
           ],
           "items": [
-            "均等法衣",
             "石像鬼磐核",
-            "日炎斗篷"
+            "振奮盔甲",
+            "好戰者鎧甲"
           ],
-          "avgPlace": 3.22
+          "avgPlace": 3.82
         },
         {
           "championId": "DA_Pyke19",
@@ -10661,11 +10663,11 @@
         "late": "維持雙核二星、補齊對位與功能裝（減療／破甲／魔穿）衝吃雞。",
         "missed": "血量不足或經濟不夠時切勿硬衝 9 等，先在 8 等轉 4 費營運鎖血保前四！"
       },
-      "games": 123430,
+      "games": 124589,
       "avgPlace": 4.18,
       "winRate": 8.9,
       "top4Rate": 57.7,
-      "pickRate": 2.42,
+      "pickRate": 2.41,
       "tier": "A"
     },
     {
@@ -10696,9 +10698,9 @@
       "keyComponents": [
         "DA_Component_NeedlesslyLargeRod",
         "DA_Component_TearOfTheGoddess",
-        "DA_Component_GiantsBelt",
         "DA_Component_ChainVest",
-        "DA_Component_SparringGloves"
+        "DA_Component_NegatronCloak",
+        "DA_Component_GiantsBelt"
       ],
       "builds": [
         {
@@ -10707,16 +10709,16 @@
           "cost": 2,
           "roleLabel": "核心主坦",
           "itemIds": [
+            "DA_HextechGunblade",
             "DA_JeweledGauntlet",
-            "DA_SpearOfShojin",
-            "DA_StrikersFlail"
+            "DA_SpearOfShojin"
           ],
           "items": [
+            "海克斯科技槍刃",
             "寶石手套",
-            "精進之矛",
-            "打手連枷"
+            "精進之矛"
           ],
-          "avgPlace": 3.78
+          "avgPlace": 3.57
         },
         {
           "championId": "DA_Tibbers19",
@@ -10733,7 +10735,7 @@
             "Ionic Spark",
             "日炎斗篷"
           ],
-          "avgPlace": 3.2
+          "avgPlace": 3.25
         },
         {
           "championId": "DA_Gwen19",
@@ -10795,7 +10797,7 @@
         "late": "核心 2 費三星後立刻存錢拉 7～8 等補齊大羈絆與高費解鎖上限。",
         "missed": "你已超過 6 等（2 費機率下滑且容易被高費盤面打穿），若尚未持有 6 張以上主C，建議直接轉 8 等營運陣！"
       },
-      "games": 43314,
+      "games": 43853,
       "avgPlace": 4.18,
       "winRate": 7.7,
       "top4Rate": 58.1,
@@ -10884,7 +10886,7 @@
             "精進之矛",
             "虛空之杖"
           ],
-          "avgPlace": 2.88
+          "avgPlace": 2.89
         }
       ],
       "supportUnits": [
@@ -10929,7 +10931,7 @@
         "late": "核心三星已成型，優先拉 7～8 等補齊高費輔助與功能減抗／減療裝。",
         "missed": "你已超過 5 等（1 費機率大幅下降），強追 1 費三星極容易卡死經濟，建議立即轉 7/8 等高費營運陣！"
       },
-      "games": 342207,
+      "games": 346651,
       "avgPlace": 4.19,
       "winRate": 18.7,
       "top4Rate": 55.2,
@@ -10999,7 +11001,7 @@
             "石像鬼磐核",
             "振奮盔甲"
           ],
-          "avgPlace": 3.52
+          "avgPlace": 3.51
         },
         {
           "championId": "DA_Alune19",
@@ -11055,11 +11057,11 @@
         "late": "核心 3 費三星後再補 60 XP 拉 8 等補齊完整羈絆與高費副角。",
         "missed": "你已上 8 等以上，除非手上已有 6+ 張核心 3 費，否則直接轉 4 費 84 營運收益更高。"
       },
-      "games": 157652,
+      "games": 159441,
       "avgPlace": 4.2,
       "winRate": 13.0,
       "top4Rate": 55.8,
-      "pickRate": 3.09,
+      "pickRate": 3.08,
       "tier": "A"
     },
     {
@@ -11189,7 +11191,7 @@
         "late": "核心 2 費三星後立刻存錢拉 7～8 等補齊大羈絆與高費解鎖上限。",
         "missed": "你已超過 6 等（2 費機率下滑且容易被高費盤面打穿），若尚未持有 6 張以上主C，建議直接轉 8 等營運陣！"
       },
-      "games": 41851,
+      "games": 42402,
       "avgPlace": 4.2,
       "winRate": 7.6,
       "top4Rate": 57.9,
@@ -11263,7 +11265,7 @@
             "夜色緣界",
             "鬼索的狂暴之刃"
           ],
-          "avgPlace": 3.22
+          "avgPlace": 3.23
         },
         {
           "championId": "DA_Yorick19",
@@ -11331,7 +11333,7 @@
         "late": "8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。",
         "missed": "若血量已低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。"
       },
-      "games": 231386,
+      "games": 234441,
       "avgPlace": 4.26,
       "winRate": 10.2,
       "top4Rate": 55.4,
@@ -11405,7 +11407,7 @@
             "黑魔禁書",
             "虛空之杖"
           ],
-          "avgPlace": 2.2
+          "avgPlace": 2.24
         },
         {
           "championId": "DA_Leona19",
@@ -11473,11 +11475,11 @@
         "late": "8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。",
         "missed": "若血量已低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。"
       },
-      "games": 280123,
+      "games": 282541,
       "avgPlace": 4.27,
       "winRate": 16.5,
-      "top4Rate": 53.7,
-      "pickRate": 5.48,
+      "top4Rate": 53.6,
+      "pickRate": 5.46,
       "tier": "B"
     },
     {
@@ -11528,7 +11530,7 @@
             "嗜血者",
             "泰坦的決意"
           ],
-          "avgPlace": 4.04
+          "avgPlace": 4.03
         },
         {
           "championId": "DA_Gragas19",
@@ -11545,7 +11547,7 @@
             "Ionic Spark",
             "好戰者鎧甲"
           ],
-          "avgPlace": 2.91
+          "avgPlace": 2.89
         },
         {
           "championId": "DA_Neeko19",
@@ -11607,7 +11609,7 @@
         "late": "核心三星已成型，優先拉 7～8 等補齊高費輔助與功能減抗／減療裝。",
         "missed": "你已超過 5 等（1 費機率大幅下降），強追 1 費三星極容易卡死經濟，建議立即轉 7/8 等高費營運陣！"
       },
-      "games": 15923,
+      "games": 16123,
       "avgPlace": 4.3,
       "winRate": 11.4,
       "top4Rate": 54.8,
@@ -11662,7 +11664,7 @@
             "無盡之刃",
             "打手連枷"
           ],
-          "avgPlace": 3.1
+          "avgPlace": 3.11
         },
         {
           "championId": "DA_Braum19",
@@ -11679,7 +11681,7 @@
             "堅定之心",
             "好戰者鎧甲"
           ],
-          "avgPlace": 3.01
+          "avgPlace": 3.02
         },
         {
           "championId": "DA_Kaisa19",
@@ -11741,11 +11743,11 @@
         "late": "核心 3 費三星後再補 60 XP 拉 8 等補齊完整羈絆與高費副角。",
         "missed": "你已上 8 等以上，除非手上已有 6+ 張核心 3 費，否則直接轉 4 費 84 營運收益更高。"
       },
-      "games": 48775,
+      "games": 49560,
       "avgPlace": 4.31,
       "winRate": 14.7,
       "top4Rate": 53.5,
-      "pickRate": 0.95,
+      "pickRate": 0.96,
       "tier": "B"
     },
     {
@@ -11776,9 +11778,9 @@
       "keyComponents": [
         "DA_Component_SparringGloves",
         "DA_Component_ChainVest",
-        "DA_Component_BFSword",
         "DA_Component_NeedlesslyLargeRod",
-        "DA_Component_GiantsBelt"
+        "DA_Component_GiantsBelt",
+        "DA_Component_TearOfTheGoddess"
       ],
       "builds": [
         {
@@ -11875,7 +11877,7 @@
         "late": "核心三星已成型，優先拉 7～8 等補齊高費輔助與功能減抗／減療裝。",
         "missed": "你已超過 5 等（1 費機率大幅下降），強追 1 費三星極容易卡死經濟，建議立即轉 7/8 等高費營運陣！"
       },
-      "games": 13815,
+      "games": 13985,
       "avgPlace": 4.32,
       "winRate": 6.3,
       "top4Rate": 55.6,
@@ -11908,10 +11910,10 @@
         "約瑞科"
       ],
       "keyComponents": [
-        "DA_Component_RecurveBow",
-        "DA_Component_NeedlesslyLargeRod",
-        "DA_Component_TearOfTheGoddess",
         "DA_Component_BFSword",
+        "DA_Component_RecurveBow",
+        "DA_Component_TearOfTheGoddess",
+        "DA_Component_NeedlesslyLargeRod",
         "DA_Component_GiantsBelt"
       ],
       "builds": [
@@ -11964,7 +11966,7 @@
             "振奮盔甲",
             "好戰者鎧甲"
           ],
-          "avgPlace": 3.48
+          "avgPlace": 3.49
         }
       ],
       "supportUnits": [
@@ -12009,11 +12011,11 @@
         "late": "核心 3 費三星後再補 60 XP 拉 8 等補齊完整羈絆與高費副角。",
         "missed": "你已上 8 等以上，除非手上已有 6+ 張核心 3 費，否則直接轉 4 費 84 營運收益更高。"
       },
-      "games": 25728,
-      "avgPlace": 4.33,
-      "winRate": 13.9,
-      "top4Rate": 53.0,
-      "pickRate": 0.5,
+      "games": 26165,
+      "avgPlace": 4.32,
+      "winRate": 14.0,
+      "top4Rate": 53.1,
+      "pickRate": 0.51,
       "tier": "B"
     },
     {
@@ -12143,11 +12145,11 @@
         "late": "核心 3 費三星後再補 60 XP 拉 8 等補齊完整羈絆與高費副角。",
         "missed": "你已上 8 等以上，除非手上已有 6+ 張核心 3 費，否則直接轉 4 費 84 營運收益更高。"
       },
-      "games": 82669,
+      "games": 83371,
       "avgPlace": 4.34,
       "winRate": 14.9,
       "top4Rate": 52.2,
-      "pickRate": 1.62,
+      "pickRate": 1.61,
       "tier": "C"
     },
     {
@@ -12217,7 +12219,7 @@
             "振奮盔甲",
             "好戰者鎧甲"
           ],
-          "avgPlace": 3.62
+          "avgPlace": 3.61
         },
         {
           "championId": "DA_Gwen19",
@@ -12285,7 +12287,7 @@
         "late": "8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。",
         "missed": "若血量已低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。"
       },
-      "games": 241242,
+      "games": 244324,
       "avgPlace": 4.35,
       "winRate": 11.8,
       "top4Rate": 52.5,
@@ -12319,10 +12321,10 @@
       ],
       "keyComponents": [
         "DA_Component_TearOfTheGoddess",
-        "DA_Component_ChainVest",
         "DA_Component_BFSword",
-        "DA_Component_NeedlesslyLargeRod",
-        "DA_Component_NegatronCloak"
+        "DA_Component_ChainVest",
+        "DA_Component_NegatronCloak",
+        "DA_Component_GiantsBelt"
       ],
       "builds": [
         {
@@ -12331,16 +12333,16 @@
           "cost": 2,
           "roleLabel": "核心主C",
           "itemIds": [
-            "DA_GiantSlayer",
-            "DA_GuinsoosRageblade",
-            "DA_InfinityEdge"
+            "DA_Deathblade",
+            "DA_InfinityEdge",
+            "DA_LastWhisper"
           ],
           "items": [
-            "巨人殺手",
-            "鬼索的狂暴之刃",
-            "無盡之刃"
+            "死神之刃",
+            "無盡之刃",
+            "最後耳語"
           ],
-          "avgPlace": 3.86
+          "avgPlace": 3.55
         },
         {
           "championId": "DA_Annie19",
@@ -12357,7 +12359,7 @@
             "石像鬼磐核",
             "石像鬼磐核"
           ],
-          "avgPlace": 2.66
+          "avgPlace": 2.76
         },
         {
           "championId": "DA_Lulu19",
@@ -12374,7 +12376,7 @@
             "藍Buff",
             "精進之矛"
           ],
-          "avgPlace": 3.62
+          "avgPlace": 3.54
         }
       ],
       "supportUnits": [
@@ -12419,11 +12421,11 @@
         "late": "核心 2 費三星後立刻存錢拉 7～8 等補齊大羈絆與高費解鎖上限。",
         "missed": "你已超過 6 等（2 費機率下滑且容易被高費盤面打穿），若尚未持有 6 張以上主C，建議直接轉 8 等營運陣！"
       },
-      "games": 6858,
+      "games": 7064,
       "avgPlace": 4.39,
-      "winRate": 8.5,
+      "winRate": 8.6,
       "top4Rate": 54.3,
-      "pickRate": 0.13,
+      "pickRate": 0.14,
       "tier": "C"
     },
     {
@@ -12454,9 +12456,9 @@
       "keyComponents": [
         "DA_Component_SparringGloves",
         "DA_Component_GiantsBelt",
-        "DA_Component_NegatronCloak",
+        "DA_Component_RecurveBow",
         "DA_Component_ChainVest",
-        "DA_Component_TearOfTheGoddess"
+        "DA_Component_NegatronCloak"
       ],
       "builds": [
         {
@@ -12483,15 +12485,15 @@
           "roleLabel": "核心主C",
           "itemIds": [
             "DA_GuinsoosRageblade",
-            "DA_InfinityEdge",
-            "DA_KrakensFury"
+            "DA_LastWhisper",
+            "DA_RedBuff"
           ],
           "items": [
             "鬼索的狂暴之刃",
-            "無盡之刃",
-            "海妖之怒"
+            "最後耳語",
+            "紅Buff"
           ],
-          "avgPlace": 2.7
+          "avgPlace": 2.87
         },
         {
           "championId": "DA_KSante19",
@@ -12508,7 +12510,7 @@
             "均等法衣",
             "石像鬼磐核"
           ],
-          "avgPlace": 3.6
+          "avgPlace": 3.58
         }
       ],
       "supportUnits": [
@@ -12553,10 +12555,10 @@
         "late": "核心三星已成型，優先拉 7～8 等補齊高費輔助與功能減抗／減療裝。",
         "missed": "你已超過 5 等（1 費機率大幅下降），強追 1 費三星極容易卡死經濟，建議立即轉 7/8 等高費營運陣！"
       },
-      "games": 22421,
+      "games": 22728,
       "avgPlace": 4.4,
       "winRate": 8.5,
-      "top4Rate": 53.0,
+      "top4Rate": 53.1,
       "pickRate": 0.44,
       "tier": "C"
     }

@@ -2,12 +2,48 @@ import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 
+export interface DataPackManifest {
+  set: number;
+  set_code?: string;
+  lolchess_season?: string;
+  metatft_lookup?: string;
+  title_zh_tw: string;
+  title_en?: string;
+  patch: string;
+  live_patch?: string;
+  data_dragon_build?: string;
+  pack_version?: string;
+  checked_on: string;
+  updated_at?: string;
+  rules: string;
+  catalog: string;
+  comps: string;
+  live_stats?: string;
+  fingerprints?: string;
+  source_manifest?: string;
+  sha256?: Record<string, string>;
+}
+
+export interface DataPackStatus {
+  source: 'hot_update' | 'bundled';
+  set: number;
+  setCode: string;
+  titleZhTw: string;
+  patch: string;
+  livePatch: string;
+  dataDragonBuild: string;
+  packVersion: string;
+  updatedAt: string;
+  activeDir: string;
+}
+
 export interface S19Bundle {
-  current: Record<string, unknown>;
+  current: DataPackManifest;
   catalog: {
     set: number;
     patch: string;
     title_zh_tw: string;
+    data_dragon_build: string;
     counts: Record<string, unknown>;
     champions: Array<{
       id: string;
@@ -49,6 +85,7 @@ export interface S19Bundle {
 export interface VisualFingerprints {
   set: number;
   patch: string;
+  data_dragon_build?: string;
   dims: {
     champions: [number, number];
     augments: [number, number];
@@ -59,7 +96,11 @@ export interface VisualFingerprints {
   items: Record<string, number[]>;
 }
 
-export function resolveS19Dir(): string {
+export function getHotDataPackDir(): string {
+  return path.join(app.getPath('userData'), 'data-pack');
+}
+
+export function resolveBundledS19Dir(): string {
   const candidates = [
     path.join(process.resourcesPath || '', 'S19'),
     path.resolve(app.getAppPath(), '..', 'S19'),
@@ -75,29 +116,81 @@ export function resolveS19Dir(): string {
   throw new Error(`Unable to locate S19/current.json. Checked: ${candidates.join(', ')}`);
 }
 
+function isValidDataPackDir(dir: string): boolean {
+  try {
+    const manifestPath = path.join(dir, 'current.json');
+    if (!fs.existsSync(manifestPath)) return false;
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as Partial<DataPackManifest>;
+    if (!manifest.rules || !manifest.catalog || !manifest.comps) return false;
+    return (
+      fs.existsSync(path.join(dir, manifest.rules)) &&
+      fs.existsSync(path.join(dir, manifest.catalog)) &&
+      fs.existsSync(path.join(dir, manifest.comps))
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function resolveS19Dir(): string {
+  const hotDir = getHotDataPackDir();
+  if (isValidDataPackDir(hotDir)) {
+    return hotDir;
+  }
+  return resolveBundledS19Dir();
+}
+
 let cachedBundle: S19Bundle | null = null;
 let cachedFingerprints: VisualFingerprints | null = null;
+let cachedDir: string | null = null;
+
+export function clearS19Cache(): void {
+  cachedBundle = null;
+  cachedFingerprints = null;
+  cachedDir = null;
+}
 
 export function loadS19Bundle(): S19Bundle {
   if (cachedBundle) return cachedBundle;
   const s19Dir = resolveS19Dir();
-  const current = JSON.parse(fs.readFileSync(path.join(s19Dir, 'current.json'), 'utf-8')) as {
-    rules: string;
-    catalog: string;
-    comps: string;
-  };
+  const current = JSON.parse(fs.readFileSync(path.join(s19Dir, 'current.json'), 'utf-8')) as DataPackManifest;
   const catalog = JSON.parse(fs.readFileSync(path.join(s19Dir, current.catalog), 'utf-8'));
   const rules = JSON.parse(fs.readFileSync(path.join(s19Dir, current.rules), 'utf-8'));
   const comps = JSON.parse(fs.readFileSync(path.join(s19Dir, current.comps), 'utf-8'));
   cachedBundle = { current, catalog, rules, comps };
+  cachedDir = s19Dir;
   return cachedBundle;
+}
+
+export function getActiveDataPackStatus(): DataPackStatus {
+  const bundle = loadS19Bundle();
+  const activeDir = cachedDir || resolveS19Dir();
+  const hotDir = getHotDataPackDir();
+  const c = bundle.current;
+  const setNum = Number(c.set) || 19;
+  return {
+    source: path.resolve(activeDir) === path.resolve(hotDir) ? 'hot_update' : 'bundled',
+    set: setNum,
+    setCode: c.set_code || `TFTSet${setNum}`,
+    titleZhTw: c.title_zh_tw || `Set ${setNum}`,
+    patch: c.patch || '19.1',
+    livePatch: c.live_patch || c.patch || '19.1',
+    dataDragonBuild: c.data_dragon_build || bundle.catalog.data_dragon_build || 'unknown',
+    packVersion: c.pack_version || `${c.patch}-${c.checked_on}`,
+    updatedAt: c.updated_at || c.checked_on || '',
+    activeDir,
+  };
 }
 
 export function loadFingerprints(): VisualFingerprints | null {
   if (cachedFingerprints) return cachedFingerprints;
-  const s19Dir = resolveS19Dir();
-  const fpPath = path.join(s19Dir, '19.1-fingerprints.json');
-  if (!fs.existsSync(fpPath)) return null;
-  cachedFingerprints = JSON.parse(fs.readFileSync(fpPath, 'utf-8')) as VisualFingerprints;
+  const bundle = loadS19Bundle();
+  const s19Dir = cachedDir || resolveS19Dir();
+  const fpFile = bundle.current.fingerprints || `${bundle.current.patch}-fingerprints.json`;
+  const primaryPath = path.join(s19Dir, fpFile);
+  const fallbackPath = path.join(resolveBundledS19Dir(), fpFile);
+  const targetPath = fs.existsSync(primaryPath) ? primaryPath : fs.existsSync(fallbackPath) ? fallbackPath : null;
+  if (!targetPath) return null;
+  cachedFingerprints = JSON.parse(fs.readFileSync(targetPath, 'utf-8')) as VisualFingerprints;
   return cachedFingerprints;
 }

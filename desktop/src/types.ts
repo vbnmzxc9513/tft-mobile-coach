@@ -22,6 +22,8 @@ export interface OverlayConfig {
   showOnScreenHud: boolean;
   pinnedCompId: string | null;
   calibration: HudCalibration;
+  autoUpdateDataPack: boolean;
+  dataPackBaseUrl: string;
 }
 
 export interface UnlockCondition {
@@ -112,6 +114,45 @@ export interface StageGuideItem {
   action: string;
 }
 
+export interface EconomyBenchmarkRound {
+  round: string;
+  stage: number;
+  expectedLevel: number;
+  p25: number;
+  p50: number;
+  p75: number;
+  p90: number;
+  note: string;
+}
+
+export interface EconomyBenchmarksConfig {
+  note?: string;
+  level_ahead_gold_bonus?: number;
+  level_behind_gold_penalty?: number;
+  default_round_by_stage?: Record<string, string>;
+  rounds: EconomyBenchmarkRound[];
+}
+
+export interface DataPackStatus {
+  source: 'hot_update' | 'bundled';
+  set: number;
+  setCode: string;
+  titleZhTw: string;
+  patch: string;
+  livePatch: string;
+  dataDragonBuild: string;
+  packVersion: string;
+  updatedAt: string;
+  activeDir: string;
+}
+
+export interface DataPackUpdateResult {
+  status: 'updated' | 'up_to_date' | 'error';
+  message: string;
+  pack: DataPackStatus;
+  remotePackVersion?: string;
+}
+
 export interface S19Rules {
   set: number;
   title_zh_tw: string;
@@ -139,15 +180,21 @@ export interface S19Rules {
   };
   item_reworks_19_1: Record<string, string>;
   stage_decision_guide: StageGuideItem[];
+  economy_benchmarks?: EconomyBenchmarksConfig;
   riot_policy_note: string;
 }
 
 export interface S19DataBundle {
   current: {
     set: number;
+    set_code?: string;
     title_zh_tw: string;
     patch: string;
+    live_patch?: string;
+    data_dragon_build?: string;
+    pack_version?: string;
     checked_on: string;
+    updated_at?: string;
   };
   catalog: {
     set: number;
@@ -360,10 +407,18 @@ export interface AskCoachPayload {
   mode?: 'chat' | 'comp_direction';
 }
 
+export interface DataPackUpdatedEvent {
+  s19: S19DataBundle;
+  liveStats: LiveStatsBundle;
+  packStatus: DataPackStatus;
+}
+
 export interface TftOverlayApi {
   getS19Data: () => Promise<S19DataBundle>;
   getLiveStats: () => Promise<LiveStatsBundle>;
   refreshLiveStats: () => Promise<LiveStatsBundle>;
+  getDataPackStatus: () => Promise<DataPackStatus>;
+  checkDataPackUpdate: (force?: boolean) => Promise<DataPackUpdateResult>;
   getConfig: () => Promise<OverlayConfig>;
   saveConfig: (partial: Partial<OverlayConfig>) => Promise<OverlayConfig>;
   getLastDetection: () => Promise<LiveDetectionFrame | null>;
@@ -387,6 +442,7 @@ export interface TftOverlayApi {
   onLiveDetection: (cb: (frame: LiveDetectionFrame) => void) => () => void;
   onLiveStatsUpdated: (cb: (stats: LiveStatsBundle) => void) => () => void;
   onConfigChanged: (cb: (cfg: OverlayConfig) => void) => () => void;
+  onDataPackUpdated: (cb: (payload: DataPackUpdatedEvent) => void) => () => void;
 }
 
 declare global {

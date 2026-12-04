@@ -400,6 +400,7 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
         <GoldPrCard
           evaluation={goldEvaluation}
           stageNum={stageNum}
+          economyConfig={s19.rules.economy_benchmarks}
           onChangeRound={onChangeRound}
           onChangeGold={onChangeGold}
         />

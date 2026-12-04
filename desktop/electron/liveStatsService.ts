@@ -117,7 +117,21 @@ const HEADERS = {
 let cachedStats: LiveStatsBundle | null = null;
 
 function getCachePath(): string {
-  return path.join(app.getPath('userData'), 's19-live-stats-cache-v2.json');
+  const s19 = loadS19Bundle();
+  return path.join(app.getPath('userData'), `tft-set${s19.current.set}-live-stats-cache-v3.json`);
+}
+
+export function clearLiveStatsCache(): void {
+  cachedStats = null;
+}
+
+function cleanHtml(text: string): string {
+  if (!text) return '';
+  return text
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 function computePlaceMetrics(places: number[], totalBoards: number): Omit<RankedMetrics, 'tier'> {
@@ -234,28 +248,40 @@ function inferActivationProfile(levelling: string): {
   };
 }
 
-function generateTeamCode(unitIds: string[], codeMap: Record<string, string>): string {
+function generateTeamCode(unitIds: string[], codeMap: Record<string, string>, setCode: string): string {
   const codes = unitIds.map((u) => codeMap[u]).filter(Boolean).slice(0, 10);
   while (codes.length < 10) codes.push('000');
-  return `02${codes.join('')}TFTSet19`;
+  return `02${codes.join('')}${setCode}`;
 }
 
 export function loadLiveStats(): LiveStatsBundle {
   if (cachedStats) return cachedStats;
+  const s19 = loadS19Bundle();
+  const liveFile = s19.current.live_stats || `${s19.current.patch}-live-stats.json`;
+  const activeStatsPath = path.join(resolveS19Dir(), liveFile);
+  const activePackStats = JSON.parse(fs.readFileSync(activeStatsPath, 'utf-8')) as LiveStatsBundle;
+
   const cachePath = getCachePath();
   if (fs.existsSync(cachePath)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(cachePath, 'utf-8')) as LiveStatsBundle;
-      if (parsed.liveComps?.[0]?.teamCode && parsed.liveComps?.[0]?.activationLevel) {
+      const cacheTime = Date.parse(parsed.updatedAt || '');
+      const packTime = Date.parse(activePackStats.updatedAt || '');
+      // Prefer cache only if it belongs to same set, has full schema, and is not older than the active hot-updated data pack
+      if (
+        parsed.set === s19.current.set &&
+        parsed.liveComps?.[0]?.teamCode &&
+        parsed.liveComps?.[0]?.activationLevel &&
+        (!Number.isFinite(packTime) || (Number.isFinite(cacheTime) && cacheTime >= packTime))
+      ) {
         cachedStats = parsed;
         return cachedStats;
       }
     } catch {
-      // Fall through to bundled snapshot
+      // Fall through to active data pack snapshot
     }
   }
-  const bundledPath = path.join(resolveS19Dir(), '19.1-live-stats.json');
-  cachedStats = JSON.parse(fs.readFileSync(bundledPath, 'utf-8')) as LiveStatsBundle;
+  cachedStats = activePackStats;
   return cachedStats;
 }
 
@@ -268,14 +294,19 @@ async function fetchJson<T>(url: string): Promise<T> {
 export async function refreshLiveStats(): Promise<LiveStatsBundle> {
   const s19 = loadS19Bundle();
   const base = loadLiveStats();
+  const setNum = Number(s19.current.set) || 19;
+  const setCode = s19.current.set_code || `TFTSet${setNum}`;
+  const lolchessSeason = s19.current.lolchess_season || `set${setNum}`;
+  const metatftLookup = s19.current.metatft_lookup || `${setCode}_latest_zh_tw.json`;
+
   const champById = new Map(s19.catalog.champions.map((c) => [c.id, c]));
   const itemById = new Map(s19.catalog.items.map((i) => [i.id, i]));
   const traitById = new Map(s19.catalog.traits.map((t) => [t.id, t]));
   const craftableComponentsByItem = new Map(
     s19.catalog.craftable_items.map((i) => [i.id, i.components])
   );
-  const codeMap = base.teamPlannerCodes || {};
 
+  // Core MetaTFT ranked stats (required)
   const [mtUnitsRes, mtItemsRes, mtTraitsRes, mtCompsDataRes, mtCompsStatsRes] = await Promise.all([
     fetchJson<{ results: Array<{ unit: string; places: number[] }> }>(
       'https://api-hc.metatft.com/tft-stat-api/units?queue=1100&patch=current'
@@ -294,6 +325,52 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
     ),
   ]);
 
+  // Supplementary live metadata (MetaTFT Team Planner hex codes + LoLCHESS zh-TW augments; graceful fallback)
+  const [lookupResult, lcAugsResult] = await Promise.allSettled([
+    fetchJson<{ units?: Array<{ apiName?: string; code?: string; role?: string }> }>(
+      `https://data.metatft.com/lookups/${metatftLookup}`
+    ),
+    fetchJson<{
+      augments?: Array<{
+        ingameKey?: string;
+        name?: string;
+        desc?: string;
+        tier?: number;
+        isRound21?: boolean;
+        imageUrl?: string;
+      }>;
+    }>(`https://tft.dakgg.io/api/v1/data/augments?hl=zh_TW&season=${lolchessSeason}`),
+  ]);
+
+  const codeMap: Record<string, string> = { ...(base.teamPlannerCodes || {}) };
+  const roleMap: Record<string, string> = {};
+  if (lookupResult.status === 'fulfilled' && Array.isArray(lookupResult.value.units)) {
+    for (const u of lookupResult.value.units) {
+      if (u.apiName && u.code) codeMap[u.apiName] = u.code;
+      if (u.apiName && u.role) roleMap[u.apiName] = u.role;
+    }
+  }
+
+  const augments: Record<string, LiveAugmentStat> = { ...base.augments };
+  if (lcAugsResult.status === 'fulfilled' && Array.isArray(lcAugsResult.value.augments)) {
+    const rarityLabelMap: Record<number, string> = { 1: '銀色', 2: '金色', 3: '稜鏡' };
+    for (const aug of lcAugsResult.value.augments) {
+      if (!aug.ingameKey) continue;
+      const prev = augments[aug.ingameKey];
+      const rarity = Number(aug.tier || prev?.rarity || 1);
+      augments[aug.ingameKey] = {
+        id: aug.ingameKey,
+        name: aug.name || prev?.name || aug.ingameKey,
+        desc: cleanHtml(aug.desc || '') || prev?.desc || '',
+        rarity,
+        rarityLabel: rarityLabelMap[rarity] || prev?.rarityLabel || '增幅',
+        isRound21: typeof aug.isRound21 === 'boolean' ? aug.isRound21 : Boolean(prev?.isRound21),
+        imageUrl: aug.imageUrl || prev?.imageUrl || '',
+        editorialTier: prev?.editorialTier ?? null,
+      };
+    }
+  }
+
   const totalRow = mtCompsStatsRes.results.find((r) => r.cluster === '');
   const totalBoards = totalRow?.places?.[0] || 1;
 
@@ -308,8 +385,8 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
       name: meta.name,
       cost: meta.cost,
       unlockable: meta.unlockable,
-      plannerCode: prev?.plannerCode || codeMap[row.unit] || '',
-      role: prev?.role || '',
+      plannerCode: codeMap[row.unit] || prev?.plannerCode || '',
+      role: roleMap[row.unit] || prev?.role || '',
       traits: prev?.traits || [],
       recommendItems: prev?.recommendItems || [],
       imageUrl: prev?.imageUrl || '',
@@ -432,7 +509,7 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
       id: `cluster_${cid}`,
       name: nameParts.join(' ') || unitNames.slice(0, 2).join(' / '),
       levelling,
-      teamCode: generateTeamCode(unitIds, codeMap),
+      teamCode: generateTeamCode(unitIds, codeMap, setCode),
       keyComponents,
       units: unitIds,
       unitNames,
@@ -453,11 +530,15 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
 
   const nextBundle: LiveStatsBundle = {
     ...base,
+    set: setNum,
+    patch: s19.current.live_patch || s19.current.patch || base.patch,
     updatedAt: new Date().toISOString(),
     totalBoardsAnalyzed: totalBoards,
+    teamPlannerCodes: codeMap,
     champions,
     items,
     traits,
+    augments,
     liveComps: topComps,
   };
 

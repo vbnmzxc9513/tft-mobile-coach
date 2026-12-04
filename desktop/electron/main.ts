@@ -14,8 +14,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { askCoach, AskCoachPayload, testAiConnection, transcribeAudioWithGemini, TranscribeAudioPayload } from './aiClient';
 import { HudCalibration, loadConfig, OverlayConfig, saveConfig } from './configStore';
+import { checkAndUpdateDataPack } from './dataPackService';
 import { loadLiveStats, refreshLiveStats } from './liveStatsService';
-import { loadS19Bundle } from './s19Data';
+import { getActiveDataPackStatus, loadS19Bundle } from './s19Data';
 import { LiveDetectionFrame, runLiveScreenDetection } from './visionEngine';
 
 let mainWindow: BrowserWindow | null = null;
@@ -258,7 +259,8 @@ function rebuildTrayMenu(): void {
     },
     { type: 'separator' },
     { label: '按需截圖問 AI (Alt+S)', click: () => void triggerHotkeyCapture('chat') },
-    { label: '立即同步最新 S19 排位數據', click: () => void syncLiveStatsInBackground() },
+    { label: '立即同步最新排位數據', click: () => void syncLiveStatsInBackground() },
+    { label: '檢查資料包版本熱更新', click: () => void syncDataPackInBackground(true) },
     { type: 'separator' },
     { label: '結束掛件', click: () => app.quit() },
   ]);
@@ -363,6 +365,24 @@ async function syncLiveStatsInBackground(): Promise<void> {
   }
 }
 
+async function syncDataPackInBackground(force = false): Promise<void> {
+  try {
+    const cfg = loadConfig();
+    if (!force && !cfg.autoUpdateDataPack) return;
+    const result = await checkAndUpdateDataPack({ force });
+    if (result.status === 'updated') {
+      broadcast('datapack:updated', {
+        s19: loadS19Bundle(),
+        liveStats: loadLiveStats(),
+        packStatus: result.pack,
+      });
+      void performAutoScan();
+    }
+  } catch (err) {
+    console.warn('Background data pack check skipped:', err);
+  }
+}
+
 function registerShortcuts(): void {
   globalShortcut.register('Alt+A', () => {
     const cfg = loadConfig();
@@ -384,6 +404,19 @@ function registerIpc(): void {
     const fresh = await refreshLiveStats();
     broadcast('stats:updated', fresh);
     return fresh;
+  });
+  ipcMain.handle('datapack:getStatus', () => getActiveDataPackStatus());
+  ipcMain.handle('datapack:checkUpdate', async (_event, force = false) => {
+    const result = await checkAndUpdateDataPack({ force: Boolean(force) });
+    if (result.status === 'updated') {
+      broadcast('datapack:updated', {
+        s19: loadS19Bundle(),
+        liveStats: loadLiveStats(),
+        packStatus: result.pack,
+      });
+      void performAutoScan();
+    }
+    return result;
   });
   ipcMain.handle('config:get', () => loadConfig());
   ipcMain.handle('config:save', (_event, partial: Partial<OverlayConfig>) => {
@@ -478,8 +511,10 @@ app.whenReady().then(() => {
   registerShortcuts();
 
   restartAutoScanLoop();
-  // Silently refresh live ranked stats in background on startup
-  void syncLiveStatsInBackground();
+  // Silently check hot-update data pack first, then refresh live ranked stats
+  void syncDataPackInBackground(false).finally(() => {
+    void syncLiveStatsInBackground();
+  });
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

@@ -45,8 +45,10 @@ def fetch_image_vector(urls: list[str], width: int, height: int, crop_box=None) 
 
 
 def main():
-    catalog = json.loads((ROOT / "19.1-catalog.json").read_bytes())
-    live_stats = json.loads((ROOT / "19.1-live-stats.json").read_bytes())
+    current = json.loads((ROOT / "current.json").read_bytes())
+    catalog = json.loads((ROOT / current["catalog"]).read_bytes())
+    live_stats_path = ROOT / current.get("live_stats", f"{current['patch']}-live-stats.json")
+    live_stats = json.loads(live_stats_path.read_bytes()) if live_stats_path.exists() else {"champions": {}, "augments": {}, "items": {}}
     build = catalog["data_dragon_build"]
     img_base = f"https://ddragon.leagueoflegends.com/cdn/{build}/img"
 
@@ -110,7 +112,7 @@ def main():
     item_vecs = run_batch(item_tasks, "items")
 
     payload = {
-        "set": 19,
+        "set": current["set"],
         "patch": catalog["patch"],
         "data_dragon_build": build,
         "dims": {
@@ -123,7 +125,7 @@ def main():
         "items": item_vecs,
     }
 
-    out_path = ROOT / "19.1-fingerprints.json"
+    out_path = ROOT / current.get("fingerprints", f"{catalog['patch']}-fingerprints.json")
     content = json.dumps(payload, separators=(",", ":"))
     with tempfile.NamedTemporaryFile(dir=out_path.parent, delete=False) as tmp:
         tmp_path = Path(tmp.name)

@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { HudCalibration, OverlayConfig } from './configStore';
 import type { AskCoachPayload, TranscribeAudioPayload } from './aiClient';
 import type { LiveStatsBundle } from './liveStatsService';
+import type { DataPackStatus, S19Bundle } from './s19Data';
 import type { LiveDetectionFrame } from './visionEngine';
 
 export interface OverlayHotkeyCaptureEvent {
@@ -11,10 +12,18 @@ export interface OverlayHotkeyCaptureEvent {
   autoSend: boolean;
 }
 
+export interface DataPackUpdatedEvent {
+  s19: S19Bundle;
+  liveStats: LiveStatsBundle;
+  packStatus: DataPackStatus;
+}
+
 const api = {
   getS19Data: () => ipcRenderer.invoke('s19:getData'),
   getLiveStats: () => ipcRenderer.invoke('stats:get'),
   refreshLiveStats: () => ipcRenderer.invoke('stats:refresh'),
+  getDataPackStatus: () => ipcRenderer.invoke('datapack:getStatus'),
+  checkDataPackUpdate: (force = false) => ipcRenderer.invoke('datapack:checkUpdate', force),
   getConfig: () => ipcRenderer.invoke('config:get'),
   saveConfig: (partial: Partial<OverlayConfig>) => ipcRenderer.invoke('config:save', partial),
   // Non-LLM automated detection & HUD controls
@@ -61,6 +70,11 @@ const api = {
     const listener = (_event: Electron.IpcRendererEvent, cfg: OverlayConfig) => cb(cfg);
     ipcRenderer.on('config:changed', listener);
     return () => ipcRenderer.removeListener('config:changed', listener);
+  },
+  onDataPackUpdated: (cb: (payload: DataPackUpdatedEvent) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: DataPackUpdatedEvent) => cb(payload);
+    ipcRenderer.on('datapack:updated', listener);
+    return () => ipcRenderer.removeListener('datapack:updated', listener);
   },
 };
 

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type {
   ChatMessage,
+  DataPackStatus,
   HudCalibration,
   LiveCompStat,
   LiveDetectionFrame,
@@ -23,7 +24,7 @@ import type {
 } from './types';
 import { getOverlayApi, isElectronRuntime } from './lib/bridge';
 import { computeStageCompRecommendations } from './lib/compEngine';
-import { DEFAULT_ROUND_BY_STAGE, evaluateGoldPr } from './lib/economyEngine';
+import { DEFAULT_ROUND_BY_STAGE, evaluateGoldPr, getDefaultRoundForStage } from './lib/economyEngine';
 import { LiveHudTab } from './components/LiveHudTab';
 import { StatsTab } from './components/StatsTab';
 import { CompAdvisorTab } from './components/CompAdvisorTab';
@@ -50,6 +51,7 @@ export const App: React.FC = () => {
 
   const [s19, setS19] = useState<S19DataBundle | null>(null);
   const [liveStats, setLiveStats] = useState<LiveStatsBundle | null>(null);
+  const [dataPackStatus, setDataPackStatus] = useState<DataPackStatus | null>(null);
   const [config, setConfig] = useState<OverlayConfig | null>(null);
   const [detection, setDetection] = useState<LiveDetectionFrame | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>('live');
@@ -73,8 +75,9 @@ export const App: React.FC = () => {
         stageNum,
         currentLevel,
         gold: currentGold,
+        config: s19?.rules.economy_benchmarks,
       }),
-    [currentRound, stageNum, currentLevel, currentGold]
+    [currentRound, stageNum, currentLevel, currentGold, s19?.rules.economy_benchmarks]
   );
 
   const messagesRef = useRef<ChatMessage[]>(messages);
@@ -112,23 +115,30 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    Promise.all([api.getS19Data(), api.getLiveStats(), api.getConfig(), api.getLastDetection()])
-      .then(([bundle, stats, cfg, lastDet]) => {
+    Promise.all([
+      api.getS19Data(),
+      api.getLiveStats(),
+      api.getConfig(),
+      api.getLastDetection(),
+      api.getDataPackStatus(),
+    ])
+      .then(([bundle, stats, cfg, lastDet, packStatus]) => {
         setS19(bundle);
         setLiveStats(stats);
         setConfig(cfg);
         setDetection(lastDet);
+        setDataPackStatus(packStatus);
         accumulatePoolFromFrame(lastDet);
       })
       .catch((err) => {
-        setLoadError(err instanceof Error ? err.message : '無法載入 S19 資料');
+        setLoadError(err instanceof Error ? err.message : '無法載入資料包');
       });
   }, [api, accumulatePoolFromFrame]);
 
   const handleStageChange = useCallback((nextStage: number) => {
     setStageNum(nextStage);
     setCurrentLevel(DEFAULT_LEVEL_BY_STAGE[nextStage] ?? 6);
-    setCurrentRound(DEFAULT_ROUND_BY_STAGE[nextStage] ?? '3-2');
+    setCurrentRound(getDefaultRoundForStage(nextStage, s19Ref.current?.rules.economy_benchmarks));
   }, []);
 
   const selectedComponentNames = useMemo(() => {
@@ -268,6 +278,11 @@ export const App: React.FC = () => {
     });
     const unsubStats = api.onLiveStatsUpdated((stats) => setLiveStats(stats));
     const unsubCfg = api.onConfigChanged((cfg) => setConfig(cfg));
+    const unsubPack = api.onDataPackUpdated((ev) => {
+      setS19(ev.s19);
+      setLiveStats(ev.liveStats);
+      setDataPackStatus(ev.packStatus);
+    });
     const unsubShot = api.onHotkeyCapture((ev) => {
       setCompact(false);
       setActiveTab('chat');
@@ -287,6 +302,7 @@ export const App: React.FC = () => {
       unsubDet();
       unsubStats();
       unsubCfg();
+      unsubPack();
       unsubShot();
     };
   }, [api, sendToCoach, accumulatePoolFromFrame]);
@@ -376,7 +392,7 @@ export const App: React.FC = () => {
       <div className="hud-pill">
         <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
           <span className="brand-dot" />
-          <span style={{ fontWeight: 700, fontSize: 12 }}>TFT S19</span>
+          <span style={{ fontWeight: 700, fontSize: 12 }}>TFT S{s19.current.set}</span>
           <span className="patch-badge">{config.autoScanEnabled ? '自動中' : '待機'}</span>
         </div>
         <button
@@ -398,7 +414,7 @@ export const App: React.FC = () => {
       <header className="titlebar">
         <div className="titlebar-left">
           <span className="brand-dot" />
-          <span className="brand-title">TFT S19 掛件</span>
+          <span className="brand-title">TFT S{s19.current.set} 掛件</span>
           <span className="patch-badge">{liveStats.patch}</span>
         </div>
 
@@ -568,10 +584,21 @@ export const App: React.FC = () => {
       {activeTab === 'settings' && (
         <SettingsTab
           config={config}
+          dataPackStatus={dataPackStatus}
           riotPolicyNote={s19.rules.riot_policy_note}
           onSaveConfig={async (partial) => {
             const updated = await api.saveConfig(partial);
             setConfig(updated);
+          }}
+          onCheckDataPackUpdate={async (force = false) => {
+            const res = await api.checkDataPackUpdate(force);
+            setDataPackStatus(res.pack);
+            if (res.status === 'updated') {
+              const [freshS19, freshStats] = await Promise.all([api.getS19Data(), api.getLiveStats()]);
+              setS19(freshS19);
+              setLiveStats(freshStats);
+            }
+            return res;
           }}
         />
       )}
