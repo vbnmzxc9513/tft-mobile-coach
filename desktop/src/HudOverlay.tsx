@@ -124,8 +124,8 @@ export const HudOverlay: React.FC = () => {
           );
         })}
 
-      {/* Detected Item Bench Floating Strip (Top-Left) */}
-      {frame && frame.items.length > 0 && (
+      {/* Detected Item Bench Floating Strip (hidden while Augment modal is open to avoid overlap) */}
+      {frame && !frame.augmentModalActive && frame.items.length > 0 && (
         <div className="hud-items-strip">
           <div className="hud-items-title">自動偵測裝備</div>
           {frame.items.slice(0, 6).map((item) => (

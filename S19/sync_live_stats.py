@@ -2,10 +2,20 @@
 
 import json
 import math
+import re
 import tempfile
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+
+
+def clean_html(text: str) -> str:
+    if not text:
+        return ""
+    cleaned = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
+    cleaned = re.sub(r"<[^>]+>", "", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
 
 
 ROOT = Path(__file__).resolve().parent
@@ -144,7 +154,7 @@ def main():
         items[iid] = {
             "id": iid,
             "name": item_by_id[iid]["name"],
-            "desc": lc.get("desc", ""),
+            "desc": clean_html(lc.get("desc", "")),
             "imageUrl": lc.get("imageUrl", ""),
             **metrics,
         }
@@ -189,7 +199,7 @@ def main():
         augments[aid] = {
             "id": aid,
             "name": name,
-            "desc": aug.get("desc", ""),
+            "desc": clean_html(aug.get("desc", "")),
             "rarity": rarity_num,
             "rarityLabel": rarity_label,
             "isRound21": bool(aug.get("isRound21", False)),

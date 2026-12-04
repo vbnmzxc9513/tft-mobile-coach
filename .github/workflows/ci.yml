@@ -1,0 +1,35 @@
+name: CI - Snapshots & Desktop Overlay Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate-snapshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate S18 historical snapshot
+        run: python3 S18/validate_snapshot.py
+      - name: Validate S19 Prismatic Tour snapshot
+        run: python3 S19/validate_snapshot.py
+
+  build-desktop-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: desktop/package-lock.json
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+      - name: Typecheck and build Electron + React HUD
+        working-directory: desktop
+        run: npm run build

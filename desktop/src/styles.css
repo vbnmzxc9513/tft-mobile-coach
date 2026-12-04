@@ -694,9 +694,9 @@ body,
 
 .hud-items-strip {
   position: absolute;
-  top: 12%;
-  left: 4.2%;
-  width: 205px;
+  top: 28%;
+  left: 3.6%;
+  width: 184px;
   background: rgba(9, 13, 24, 0.86);
   border: 1px solid rgba(148, 163, 184, 0.32);
   border-radius: 9px;
