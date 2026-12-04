@@ -70,18 +70,18 @@ body,
   -webkit-backdrop-filter: none !important;
   box-shadow: none !important;
   transition: none !important;
-  background: rgba(11, 15, 27, 0.56);
-  --bg-card: rgba(18, 25, 42, 0.58);
-  --bg-card-hover: rgba(28, 39, 64, 0.74);
-  --bg-input: rgba(9, 13, 24, 0.72);
+  background: rgba(11, 15, 27, 0.96);
+  --bg-card: rgba(20, 28, 46, 0.94);
+  --bg-card-hover: rgba(30, 41, 66, 0.98);
+  --bg-input: rgba(9, 13, 24, 0.96);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
 }
 
 .hud-shell.android-mode.click-through {
-  background: rgba(11, 15, 27, 0.34);
-  --bg-card: rgba(15, 23, 42, 0.42);
-  border-color: rgba(34, 211, 238, 0.75);
-  opacity: 0.88;
+  background: rgba(11, 15, 27, 0.76);
+  --bg-card: rgba(16, 24, 42, 0.78);
+  border-color: rgba(34, 211, 238, 0.85);
+  opacity: 1;
 }
 
 .hud-shell.android-mode .scroll-pane {

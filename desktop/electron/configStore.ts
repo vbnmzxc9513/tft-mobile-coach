@@ -122,7 +122,7 @@ export function loadConfig(): OverlayConfig {
       openaiApiKey: decryptSecret(raw.openaiApiKeyEnc, raw.openaiApiKeyPlain),
       openaiBaseUrl: raw.openaiBaseUrl || DEFAULT_CONFIG.openaiBaseUrl,
       openaiModel: raw.openaiModel || DEFAULT_CONFIG.openaiModel,
-      opacity: typeof raw.opacity === 'number' ? Math.min(0.98, Math.max(0.35, raw.opacity)) : DEFAULT_CONFIG.opacity,
+      opacity: typeof raw.opacity === 'number' ? Math.min(1.0, Math.max(0.25, raw.opacity)) : DEFAULT_CONFIG.opacity,
       autoSendOnHotkey: typeof raw.autoSendOnHotkey === 'boolean' ? raw.autoSendOnHotkey : DEFAULT_CONFIG.autoSendOnHotkey,
       alwaysOnTop: typeof raw.alwaysOnTop === 'boolean' ? raw.alwaysOnTop : DEFAULT_CONFIG.alwaysOnTop,
       autoScanEnabled: typeof raw.autoScanEnabled === 'boolean' ? raw.autoScanEnabled : DEFAULT_CONFIG.autoScanEnabled,
@@ -168,7 +168,7 @@ export function saveConfig(next: Partial<OverlayConfig>): OverlayConfig {
       ...(next.calibration || {}),
     },
   };
-  merged.opacity = Math.min(0.98, Math.max(0.35, merged.opacity));
+  merged.opacity = Math.min(1.0, Math.max(0.25, merged.opacity));
   merged.scanIntervalMs = Math.min(5000, Math.max(600, merged.scanIntervalMs));
   merged.dataPackBaseUrl = (merged.dataPackBaseUrl || DEFAULT_DATA_PACK_BASE_URL).trim().replace(/\/+$/, '');
 

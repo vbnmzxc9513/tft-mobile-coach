@@ -545,7 +545,7 @@ class CoachOverlayService : Service() {
             panelParams?.let { p ->
                 p.flags = computePanelFlags()
                 val baseAlpha = cfg.optDouble("opacity", 0.68).toFloat().coerceIn(0.25f, 1.0f)
-                p.alpha = if (isClickThrough) (baseAlpha * 0.80f).coerceIn(0.25f, 0.62f) else baseAlpha
+                p.alpha = if (isClickThrough) (baseAlpha * 0.80f).coerceIn(0.25f, 0.85f) else baseAlpha
                 p.width = if (isLandscape) {
                     minOf((390 * d).toInt(), (dm.widthPixels * 0.46f).toInt())
                 } else {
@@ -585,7 +585,7 @@ class CoachOverlayService : Service() {
         val baseAlpha = cfg.optDouble("opacity", 0.68).toFloat().coerceIn(0.25f, 1.0f)
         panelParams?.let { p ->
             p.flags = computePanelFlags()
-            p.alpha = if (enabled) (baseAlpha * 0.80f).coerceIn(0.25f, 0.62f) else baseAlpha
+            p.alpha = if (enabled) (baseAlpha * 0.80f).coerceIn(0.25f, 0.85f) else baseAlpha
             panelContainer?.let { v -> runCatching { windowManager.updateViewLayout(v, p) } }
         }
         pushEventToWeb("overlay:clickThroughChanged", enabled.toString())
@@ -1036,7 +1036,7 @@ class CoachOverlayService : Service() {
                 configStore.savePartial(JSONObject().put("opacity", op))
                 withContext(Dispatchers.Main) {
                     panelParams?.let { p ->
-                        p.alpha = if (isClickThrough) (op.toFloat() * 0.80f).coerceIn(0.25f, 0.62f) else op.toFloat()
+                        p.alpha = if (isClickThrough) (op.toFloat() * 0.80f).coerceIn(0.25f, 0.85f) else op.toFloat()
                         panelContainer?.let { v -> runCatching { windowManager.updateViewLayout(v, p) } }
                     }
                 }
@@ -1073,7 +1073,7 @@ class CoachOverlayService : Service() {
             }
             panelParams?.let { p ->
                 val baseAlpha = cfg.optDouble("opacity", 0.68).toFloat().coerceIn(0.25f, 1.0f)
-                p.alpha = if (isClickThrough) (baseAlpha * 0.80f).coerceIn(0.25f, 0.62f) else baseAlpha
+                p.alpha = if (isClickThrough) (baseAlpha * 0.80f).coerceIn(0.25f, 0.85f) else baseAlpha
                 panelContainer?.let { v -> runCatching { windowManager.updateViewLayout(v, p) } }
             }
         }
