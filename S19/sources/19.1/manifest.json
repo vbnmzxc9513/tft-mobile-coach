@@ -1,0 +1,42 @@
+{
+  "set": 19,
+  "patch": "19.1",
+  "checked_on": "2026-12-03",
+  "sources": {
+    "tft-champion.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-champion.json",
+      "sha256": "14d70979c149730f67bb04498228297cf0f3bbeb70ee8b5c94aef91585e81714",
+      "bytes": 15170
+    },
+    "tft-trait.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-trait.json",
+      "sha256": "03b9772cc5c5e42e618030cb1e192cfcfd5b86c1af4d377dac69d4f9d4b5d2d6",
+      "bytes": 6612
+    },
+    "tft-item.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-item.json",
+      "sha256": "bf83024845415b5df0f378f796c97b2eec19bf88483415933379c32f90ce3b76",
+      "bytes": 25199
+    },
+    "tft-augments.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-augments.json",
+      "sha256": "3633663d4206e268d7e5d128734b2bc87a6ab89e97c5646b905f8fc7c44e7716",
+      "bytes": 86156
+    },
+    "tft-unlockable.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-unlockable.json",
+      "sha256": "8382dc04ccd8090b319da78454bbb79ab9dbcb0ef846b2a892fe17551fa8dfbd",
+      "bytes": 8272
+    },
+    "tft-encounters.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-encounters.json",
+      "sha256": "969d9dd45d43cba30d037cd09c03c8fa7e30c87ff6452798cf20413543e63a88",
+      "bytes": 1285
+    },
+    "tft-stage-round-data.json": {
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-stage-round-data.json",
+      "sha256": "3f29d61e9bf75fa65c3bb518fce9f58f2c0c24afa38831dc6061b998e10eb948",
+      "bytes": 8637
+    }
+  }
+}

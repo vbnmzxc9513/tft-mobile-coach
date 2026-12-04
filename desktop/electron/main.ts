@@ -1,0 +1,499 @@
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  desktopCapturer,
+  globalShortcut,
+  ipcMain,
+  Menu,
+  nativeImage,
+  screen,
+  Tray,
+} from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+import { askCoach, AskCoachPayload, testAiConnection, transcribeAudioWithGemini, TranscribeAudioPayload } from './aiClient';
+import { HudCalibration, loadConfig, OverlayConfig, saveConfig } from './configStore';
+import { loadLiveStats, refreshLiveStats } from './liveStatsService';
+import { loadS19Bundle } from './s19Data';
+import { LiveDetectionFrame, runLiveScreenDetection } from './visionEngine';
+
+let mainWindow: BrowserWindow | null = null;
+let hudWindow: BrowserWindow | null = null;
+let tray: Tray | null = null;
+let isClickThrough = false;
+let isCompact = false;
+let expandedBounds: { width: number; height: number } = { width: 420, height: 700 };
+let scanTimer: NodeJS.Timeout | null = null;
+let isScanning = false;
+let lastDetection: LiveDetectionFrame | null = null;
+
+const IS_DEV =
+  !app.isPackaged &&
+  Boolean(
+    process.env.VITE_DEV_SERVER_URL ||
+      process.argv.includes('--dev') ||
+      !fs.existsSync(path.join(__dirname, '..', 'dist', 'index.html'))
+  );
+
+function getRendererUrl(hash = ''): string {
+  const base = process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173';
+  return hash ? `${base}#${hash}` : base;
+}
+
+function createTrayIcon(): Electron.NativeImage {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+    <rect width="32" height="32" rx="8" fill="#0f172a"/>
+    <polygon points="16,4 28,16 16,28 4,16" fill="#f59e0b"/>
+    <polygon points="16,9 23,16 16,23 9,16" fill="#fde68a"/>
+  </svg>`;
+  return nativeImage.createFromDataURL(`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`);
+}
+
+function broadcast(channel: string, payload: unknown): void {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(channel, payload);
+  }
+  if (hudWindow && !hudWindow.isDestroyed()) {
+    hudWindow.webContents.send(channel, payload);
+  }
+}
+
+function getPinnedUnitIds(cfg: OverlayConfig): Set<string> {
+  if (!cfg.pinnedCompId) return new Set();
+  const stats = loadLiveStats();
+  const liveMatch = stats.liveComps.find((c) => c.id === cfg.pinnedCompId);
+  if (liveMatch) return new Set(liveMatch.units);
+  const s19 = loadS19Bundle();
+  const curated = s19.comps.comps.find((c) => c.id === cfg.pinnedCompId) as { core_units?: string[] } | undefined;
+  return new Set(curated?.core_units || []);
+}
+
+async function performAutoScan(): Promise<LiveDetectionFrame | null> {
+  if (isScanning) return lastDetection;
+  isScanning = true;
+  try {
+    const cfg = loadConfig();
+    const stats = loadLiveStats();
+    const pinned = getPinnedUnitIds(cfg);
+    const frame = await runLiveScreenDetection(stats, pinned, cfg.calibration);
+    lastDetection = frame;
+    broadcast('vision:detection', frame);
+    return frame;
+  } catch (err) {
+    console.error('Auto-scan error:', err);
+    return null;
+  } finally {
+    isScanning = false;
+  }
+}
+
+function restartAutoScanLoop(): void {
+  if (scanTimer) {
+    clearInterval(scanTimer);
+    scanTimer = null;
+  }
+  const cfg = loadConfig();
+  if (!cfg.autoScanEnabled) return;
+  void performAutoScan();
+  scanTimer = setInterval(() => {
+    void performAutoScan();
+  }, cfg.scanIntervalMs);
+}
+
+function setClickThroughState(enabled: boolean): void {
+  isClickThrough = enabled;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (enabled) {
+    mainWindow.setIgnoreMouseEvents(true, { forward: true });
+    mainWindow.setFocusable(false);
+  } else {
+    mainWindow.setIgnoreMouseEvents(false);
+    mainWindow.setFocusable(true);
+    mainWindow.show();
+    mainWindow.focus();
+  }
+  mainWindow.webContents.send('overlay:clickThroughChanged', enabled);
+  rebuildTrayMenu();
+}
+
+function toggleVisibility(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isVisible()) {
+    mainWindow.hide();
+  } else {
+    mainWindow.show();
+    if (!isClickThrough) mainWindow.focus();
+  }
+}
+
+function updateHudVisibility(visible: boolean): void {
+  if (!hudWindow || hudWindow.isDestroyed()) return;
+  if (visible) {
+    hudWindow.showInactive();
+  } else {
+    hudWindow.hide();
+  }
+}
+
+async function captureTftScreen(): Promise<{ imageDataUrl: string; sourceName: string }> {
+  const display = screen.getPrimaryDisplay();
+  const targetWidth = Math.min(1600, display.size.width);
+  const targetHeight = Math.min(900, display.size.height);
+
+  const wasVisible = Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible());
+  if (wasVisible && mainWindow) {
+    mainWindow.setOpacity(0);
+    await new Promise((r) => setTimeout(r, 80));
+  }
+
+  try {
+    const sources = await desktopCapturer.getSources({
+      types: ['window', 'screen'],
+      thumbnailSize: { width: targetWidth, height: targetHeight },
+      fetchWindowIcons: false,
+    });
+
+    const tftWindow = sources.find(
+      (s) =>
+        /league of legends|teamfight tactics|聯盟戰棋/i.test(s.name) &&
+        !s.name.includes('透明教練掛件')
+    );
+    const chosen = tftWindow || sources.find((s) => s.id.startsWith('screen:')) || sources[0];
+    if (!chosen) throw new Error('找不到可擷取的螢幕或遊戲視窗。');
+
+    const jpegBuffer = chosen.thumbnail.toJPEG(82);
+    return {
+      imageDataUrl: `data:image/jpeg;base64,${jpegBuffer.toString('base64')}`,
+      sourceName: chosen.name,
+    };
+  } finally {
+    if (wasVisible && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setOpacity(loadConfig().opacity);
+    }
+  }
+}
+
+async function triggerHotkeyCapture(mode: 'chat' | 'comp_direction'): Promise<void> {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  try {
+    const shot = await captureTftScreen();
+    const cfg = loadConfig();
+    if (isCompact) setCompactModeState(false);
+    if (isClickThrough) setClickThroughState(false);
+    if (!mainWindow.isVisible()) mainWindow.show();
+    mainWindow.focus();
+    mainWindow.webContents.send('overlay:hotkeyCapture', {
+      imageDataUrl: shot.imageDataUrl,
+      sourceName: shot.sourceName,
+      mode,
+      autoSend: cfg.autoSendOnHotkey,
+    });
+  } catch (err) {
+    console.error('Hotkey capture failed:', err);
+  }
+}
+
+function setCompactModeState(compact: boolean): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (compact === isCompact) return;
+  const bounds = mainWindow.getBounds();
+  if (compact) {
+    expandedBounds = { width: bounds.width, height: bounds.height };
+    isCompact = true;
+    mainWindow.setResizable(false);
+    mainWindow.setBounds({
+      x: bounds.x + Math.max(0, bounds.width - 190),
+      y: bounds.y,
+      width: 190,
+      height: 44,
+    });
+  } else {
+    isCompact = false;
+    mainWindow.setResizable(true);
+    const displayArea = screen.getPrimaryDisplay().workArea;
+    const nextX = Math.max(
+      displayArea.x + 8,
+      Math.min(
+        bounds.x - Math.max(0, expandedBounds.width - 190),
+        displayArea.x + displayArea.width - expandedBounds.width - 8
+      )
+    );
+    mainWindow.setBounds({
+      x: nextX,
+      y: bounds.y,
+      width: expandedBounds.width,
+      height: expandedBounds.height,
+    });
+  }
+}
+
+function rebuildTrayMenu(): void {
+  if (!tray) return;
+  const cfg = loadConfig();
+  const menu = Menu.buildFromTemplate([
+    {
+      label: cfg.autoScanEnabled ? '暫停自動螢幕偵測 (Alt+A)' : '開啟自動螢幕偵測 (Alt+A)',
+      click: () => {
+        const updated = saveConfig({ autoScanEnabled: !cfg.autoScanEnabled });
+        restartAutoScanLoop();
+        broadcast('config:changed', updated);
+        rebuildTrayMenu();
+      },
+    },
+    {
+      label: cfg.showOnScreenHud ? '隱藏螢幕浮動 Tier 標籤' : '顯示螢幕浮動 Tier 標籤',
+      click: () => {
+        const updated = saveConfig({ showOnScreenHud: !cfg.showOnScreenHud });
+        updateHudVisibility(updated.showOnScreenHud);
+        broadcast('config:changed', updated);
+        rebuildTrayMenu();
+      },
+    },
+    { type: 'separator' },
+    { label: '顯示 / 隱藏控制面板 (Alt+H)', click: () => toggleVisibility() },
+    {
+      label: isClickThrough ? '關閉面板穿透（恢復互動）(Alt+T)' : '開啟面板穿透（不擋遊戲）(Alt+T)',
+      click: () => setClickThroughState(!isClickThrough),
+    },
+    { type: 'separator' },
+    { label: '按需截圖問 AI (Alt+S)', click: () => void triggerHotkeyCapture('chat') },
+    { label: '立即同步最新 S19 排位數據', click: () => void syncLiveStatsInBackground() },
+    { type: 'separator' },
+    { label: '結束掛件', click: () => app.quit() },
+  ]);
+  tray.setContextMenu(menu);
+}
+
+function createHudWindow(): void {
+  const cfg = loadConfig();
+  const display = screen.getPrimaryDisplay();
+
+  hudWindow = new BrowserWindow({
+    x: display.bounds.x,
+    y: display.bounds.y,
+    width: display.bounds.width,
+    height: display.bounds.height,
+    transparent: true,
+    frame: false,
+    hasShadow: false,
+    resizable: false,
+    movable: false,
+    focusable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    show: cfg.showOnScreenHud,
+    backgroundColor: '#00000000',
+    title: 'TFT S19 螢幕浮動數據層',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  // Permanently click-through so mouse clicks always pass straight to TFT.
+  hudWindow.setIgnoreMouseEvents(true, { forward: true });
+  hudWindow.setAlwaysOnTop(true, 'screen-saver');
+  hudWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+
+  if (IS_DEV) {
+    void hudWindow.loadURL(getRendererUrl('hud'));
+  } else {
+    void hudWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), { hash: 'hud' });
+  }
+
+  hudWindow.on('closed', () => {
+    hudWindow = null;
+  });
+}
+
+function createControlPanelWindow(): void {
+  const cfg = loadConfig();
+  const workArea = screen.getPrimaryDisplay().workArea;
+  const width = 420;
+  const height = Math.min(740, Math.max(600, workArea.height - 72));
+
+  mainWindow = new BrowserWindow({
+    width,
+    height,
+    minWidth: 350,
+    minHeight: 480,
+    x: workArea.x + workArea.width - width - 16,
+    y: workArea.y + 32,
+    transparent: true,
+    frame: false,
+    hasShadow: false,
+    resizable: true,
+    alwaysOnTop: cfg.alwaysOnTop,
+    skipTaskbar: false,
+    backgroundColor: '#00000000',
+    title: 'TFT S19 透明教練掛件',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  if (cfg.alwaysOnTop) {
+    mainWindow.setAlwaysOnTop(true, 'screen-saver');
+  }
+  mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  mainWindow.setOpacity(cfg.opacity);
+
+  if (IS_DEV) {
+    void mainWindow.loadURL(getRendererUrl());
+  } else {
+    void mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  }
+
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+    if (hudWindow && !hudWindow.isDestroyed()) hudWindow.close();
+  });
+}
+
+async function syncLiveStatsInBackground(): Promise<void> {
+  try {
+    const fresh = await refreshLiveStats();
+    broadcast('stats:updated', fresh);
+  } catch (err) {
+    console.warn('Background live stats refresh skipped:', err);
+  }
+}
+
+function registerShortcuts(): void {
+  globalShortcut.register('Alt+A', () => {
+    const cfg = loadConfig();
+    const updated = saveConfig({ autoScanEnabled: !cfg.autoScanEnabled });
+    restartAutoScanLoop();
+    broadcast('config:changed', updated);
+    rebuildTrayMenu();
+  });
+  globalShortcut.register('Alt+T', () => setClickThroughState(!isClickThrough));
+  globalShortcut.register('Alt+H', () => toggleVisibility());
+  globalShortcut.register('Alt+S', () => void triggerHotkeyCapture('chat'));
+  globalShortcut.register('Alt+D', () => void triggerHotkeyCapture('comp_direction'));
+}
+
+function registerIpc(): void {
+  ipcMain.handle('s19:getData', () => loadS19Bundle());
+  ipcMain.handle('stats:get', () => loadLiveStats());
+  ipcMain.handle('stats:refresh', async () => {
+    const fresh = await refreshLiveStats();
+    broadcast('stats:updated', fresh);
+    return fresh;
+  });
+  ipcMain.handle('config:get', () => loadConfig());
+  ipcMain.handle('config:save', (_event, partial: Partial<OverlayConfig>) => {
+    const updated = saveConfig(partial);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setOpacity(updated.opacity);
+      mainWindow.setAlwaysOnTop(updated.alwaysOnTop, updated.alwaysOnTop ? 'screen-saver' : 'normal');
+    }
+    updateHudVisibility(updated.showOnScreenHud);
+    restartAutoScanLoop();
+    broadcast('config:changed', updated);
+    rebuildTrayMenu();
+    return updated;
+  });
+
+  // Zero-LLM auto-vision & HUD controls
+  ipcMain.handle('vision:getLast', () => lastDetection);
+  ipcMain.handle('vision:scanOnce', () => performAutoScan());
+  ipcMain.handle('vision:setAutoScan', (_event, enabled: boolean) => {
+    const updated = saveConfig({ autoScanEnabled: enabled });
+    restartAutoScanLoop();
+    broadcast('config:changed', updated);
+    rebuildTrayMenu();
+    return updated;
+  });
+  ipcMain.handle('hud:setVisible', (_event, visible: boolean) => {
+    const updated = saveConfig({ showOnScreenHud: visible });
+    updateHudVisibility(visible);
+    broadcast('config:changed', updated);
+    rebuildTrayMenu();
+    return updated;
+  });
+  ipcMain.handle('hud:setPinnedComp', (_event, compId: string | null) => {
+    const updated = saveConfig({ pinnedCompId: compId });
+    broadcast('config:changed', updated);
+    void performAutoScan();
+    return updated;
+  });
+  ipcMain.handle('hud:updateCalibration', (_event, cal: Partial<HudCalibration>) => {
+    const prev = loadConfig();
+    const updated = saveConfig({ calibration: { ...prev.calibration, ...cal } });
+    broadcast('config:changed', updated);
+    void performAutoScan();
+    return updated;
+  });
+
+  // Optional on-demand LLM handlers
+  ipcMain.handle('ai:ask', async (_event, payload: AskCoachPayload) => {
+    return askCoach(loadConfig(), loadS19Bundle(), loadLiveStats(), payload);
+  });
+  ipcMain.handle('ai:transcribe', async (_event, payload: TranscribeAudioPayload) => {
+    return transcribeAudioWithGemini(loadConfig(), payload);
+  });
+  ipcMain.handle('ai:test', async () => {
+    return testAiConnection(loadConfig(), loadS19Bundle(), loadLiveStats());
+  });
+  ipcMain.handle('screen:capture', async () => captureTftScreen());
+
+  // Window controls
+  ipcMain.handle('window:setClickThrough', (_event, enabled: boolean) => {
+    setClickThroughState(enabled);
+    return isClickThrough;
+  });
+  ipcMain.handle('window:setOpacity', (_event, opacity: number) => {
+    const updated = saveConfig({ opacity });
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setOpacity(updated.opacity);
+    }
+    return updated.opacity;
+  });
+  ipcMain.handle('window:setCompactMode', (_event, compact: boolean) => {
+    setCompactModeState(compact);
+    return isCompact;
+  });
+  ipcMain.handle('window:hide', () => mainWindow?.hide());
+  ipcMain.handle('app:quit', () => app.quit());
+  ipcMain.handle('clipboard:writeText', (_event, text: string) => {
+    clipboard.writeText(text);
+    return true;
+  });
+}
+
+app.whenReady().then(() => {
+  registerIpc();
+  createHudWindow();
+  createControlPanelWindow();
+
+  tray = new Tray(createTrayIcon());
+  tray.setToolTip('TFT S19 透明掛件 (Alt+A 自動偵測 / Alt+T 穿透 / Alt+S 問 AI)');
+  tray.on('click', () => toggleVisibility());
+  rebuildTrayMenu();
+  registerShortcuts();
+
+  restartAutoScanLoop();
+  // Silently refresh live ranked stats in background on startup
+  void syncLiveStatsInBackground();
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createHudWindow();
+      createControlPanelWindow();
+    }
+  });
+});
+
+app.on('will-quit', () => {
+  if (scanTimer) clearInterval(scanTimer);
+  globalShortcut.unregisterAll();
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});

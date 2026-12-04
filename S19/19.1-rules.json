@@ -1,0 +1,119 @@
+{
+  "set": 19,
+  "title_zh_tw": "稜鏡巡演",
+  "title_en": "Prismatic Tour",
+  "patch": "19.1",
+  "checked_on": "2026-12-03",
+  "timezone": "Asia/Taipei",
+  "target_server": "TW2",
+  "mode": "standard",
+  "sources": {
+    "19.1_zh": "https://teamfighttactics.leagueoflegends.com/zh-tw/news/game-updates/teamfight-tactics-patch-19-1/",
+    "19.1_en": "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/",
+    "s19_overview_zh": "https://teamfighttactics.leagueoflegends.com/zh-tw/news/media/tft-set-19-prismatic-tour-overview/",
+    "ddragon_tft_docs": "https://developer.riotgames.com/docs/tft"
+  },
+  "shop": {
+    "odds_scope": "Standard TFT level odds reference; confirm against visible in-game shop percentages if a mid-patch hotfix changes odds.",
+    "cost_order": [1, 2, 3, 4, 5],
+    "slot_odds_percent_by_level": {
+      "1": [100, 0, 0, 0, 0],
+      "2": [100, 0, 0, 0, 0],
+      "3": [75, 25, 0, 0, 0],
+      "4": [55, 30, 15, 0, 0],
+      "5": [45, 33, 20, 2, 0],
+      "6": [30, 40, 25, 5, 0],
+      "7": [19, 30, 40, 10, 1],
+      "8": [15, 20, 32, 30, 3],
+      "9": [10, 17, 25, 33, 15],
+      "10": [5, 10, 20, 40, 25]
+    },
+    "pool_copies_per_champion": {
+      "1": 30,
+      "2": 25,
+      "3": 18,
+      "4": 10,
+      "5": 9,
+      "7": 9
+    },
+    "legendary_pool_note": "5 費以上（含 7 費）皆視為傳說單位，共享池張數同樣為 9 張。"
+  },
+  "experience": {
+    "xp_to_next_level": {
+      "1": 2,
+      "2": 2,
+      "3": 6,
+      "4": 10,
+      "5": 20,
+      "6": 36,
+      "7": 60,
+      "8": 68,
+      "9": 68
+    },
+    "patch_19_1_change": "因神火機制退場，7 升 8 所需經驗值由 56 調回 60 XP。"
+  },
+  "augments": {
+    "selection_rounds": ["2-1", "3-2", "4-2"],
+    "armory_rule": "增幅裝置軍火庫選擇時間延長至整個回合結束，避免誤觸。"
+  },
+  "set_mechanics": {
+    "unlockables": {
+      "total_champions": 94,
+      "unlockable_count": 32,
+      "rules_zh_tw": [
+        "32 位特定英雄需先完成局內解鎖任務，才會加入你的商店池。",
+        "解鎖成功後，該英雄必定於下一次商店刷新出現在最右邊欄位。",
+        "解鎖單位與同費英雄共用張數上限（5 費／7 費傳說單位皆為 9 張）；多名玩家解鎖時共用同一牌庫。",
+        "解鎖後若盤面與備戰區皆未持有且持續不買，出現率會逐步降至平時的 20%；後續購買即恢復正常。",
+        "4／5 費可解鎖單位在少數玩家解鎖時，持有 3 張後出現率會降低；待 4 位玩家解鎖後恢復正常。"
+      ]
+    },
+    "prismatic_quests": {
+      "traits": ["心鋼之聲", "K/DA", "殺五社", "True Damage", "Ionic Spark"],
+      "rule_zh_tw": "五大主要樂團血統的稜鏡階級皆須透過專屬稜鏡增幅任務達成。"
+    },
+    "pve_and_carousel": [
+      "移除階段 1 士兵只掉落 1 件基礎組件的極端開局。",
+      "階段 2 移除全 2 費選秀；階段 3 移除全 3 費選秀；階段 4 以上降低「更多 5 費」選秀機率。"
+    ]
+  },
+  "item_reworks_19_1": {
+    "DA_Bloodthirster": "護盾觸發後額外 +15% 全能吸血；物攻/魔攻 18%→15%、護盾 30%→25%。",
+    "DA_BlueBuff": "不再提供全來源額外物魔攻；改為戰鬥開始 +10 魔力，魔力回復 5→6。",
+    "DA_Crownguard": "護盾結束不再加魔攻；生命 100→150，全來源治療與護盾效果 +20%。",
+    "DA_Deathblade": "物攻 55%→60%，移除傷害增幅，改為全來源額外 +15% 物攻。",
+    "DA_RabadonsDeathcap": "魔攻 55%→60%，移除傷害增幅，改為全來源額外 +15% 魔攻。",
+    "DA_TitansResolve": "疊滿不再給 10% 傷增，改為提供 15% 額外生命（更適合坦克與反曲弓防裝）。",
+    "DA_IonicSpark": "生命 250→350。",
+    "DA_SpearOfShojin": "物攻/魔攻 15%→18%。",
+    "DA_ProtectorsVow": "僅於真正「戰鬥開始」瞬間給起始魔力，戰鬥中途裝備不觸發。"
+  },
+  "stage_decision_guide": [
+    {
+      "stage": "階段 1（1-1 ~ 1-4）",
+      "check": "開局奇遇、初始散件（魔棒／水滴／反曲弓／大劍）、可二星低費與樂團體系",
+      "action": "決定走 AP、AD 或坦裝保血過渡，提早看是否有機會順手做 2 階段解鎖（例如瑟菈紛、煞蜜拉、柯布柯）。"
+    },
+    {
+      "stage": "階段 2（2-1 ~ 2-6）",
+      "check": "第一個增幅、連勝或連敗、散件方向、低費賭狗來牌數",
+      "action": "不亂合鎖死陣容的冷門裝；優先合通用裝備（精進之矛、石像鬼磐核、無盡之刃、鬼索）。若妮可／莉莉亞多且走賭狗，2-3 前刷 4 次解鎖瑟菈紛。"
+    },
+    {
+      "stage": "階段 3（3-1 ~ 3-6）",
+      "check": "3-2 增幅、主坦星級、近兩場失血量、中期定陣方向與關鍵解鎖條件",
+      "action": "低費重抽在 5～6 等卡利息追三星；走 84 運營（阿璃、梅爾燼、吉茵珂絲）若前排過薄先補二星過渡坦穩血。7 等記得解鎖目標 4 費（如吉茵珂絲、瑟雷西）。"
+    },
+    {
+      "stage": "階段 4（4-1 ~ 4-7）",
+      "check": "4-2 增幅、升 8 需 60 XP 後剩餘刷牌預算、同行數量、解鎖英雄進度",
+      "action": "注意 19.1 升 8 要 60 XP（比 S18 多 4 XP）！4-1／4-2 拉 8 找核心 4 費主C＋主坦二星；若連勝高血且有經濟增幅，可規劃 4-7 上 9 解鎖斯米奇轉 95。"
+    },
+    {
+      "stage": "階段 5+（5-1 以後）",
+      "check": "容錯回合數、對手主C對位、5／7 費上限解鎖（阿卡莉、斯米奇、索娜、弗拉迪米爾）",
+      "action": "血量低先補齊場上二星與減抗／減療功能裝；血量健康且經濟足再上 9 補 5／7 費上限。"
+    }
+  ],
+  "riot_policy_note": "遵循 Riot TFT 開發者政策：對局中不提供對手追蹤、自動外掛或剝奪思考的單一指令，而是提供陣容方向選項、解鎖知識與賽後復盤教學。"
+}

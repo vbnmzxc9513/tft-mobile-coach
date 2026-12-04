@@ -1,0 +1,474 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BarChart3,
+  BookOpen,
+  Compass,
+  EyeOff,
+  Maximize2,
+  MessageSquare,
+  Minimize2,
+  MousePointerClick,
+  Radar,
+  Settings,
+  X,
+} from 'lucide-react';
+import type {
+  ChatMessage,
+  HudCalibration,
+  LiveDetectionFrame,
+  LiveStatsBundle,
+  OverlayConfig,
+  S19DataBundle,
+} from './types';
+import { getOverlayApi, isElectronRuntime } from './lib/bridge';
+import { LiveHudTab } from './components/LiveHudTab';
+import { StatsTab } from './components/StatsTab';
+import { CompAdvisorTab } from './components/CompAdvisorTab';
+import { ReferenceTab } from './components/ReferenceTab';
+import { ChatTab } from './components/ChatTab';
+import { SettingsTab } from './components/SettingsTab';
+
+type TabKey = 'live' | 'stats' | 'advisor' | 'reference' | 'chat' | 'settings';
+
+function formatTime(): string {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+
+export const App: React.FC = () => {
+  const api = useMemo(() => getOverlayApi(), []);
+
+  const [s19, setS19] = useState<S19DataBundle | null>(null);
+  const [liveStats, setLiveStats] = useState<LiveStatsBundle | null>(null);
+  const [config, setConfig] = useState<OverlayConfig | null>(null);
+  const [detection, setDetection] = useState<LiveDetectionFrame | null>(null);
+  const [activeTab, setActiveTab] = useState<TabKey>('live');
+  const [clickThrough, setClickThrough] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [pendingImage, setPendingImage] = useState<{ dataUrl: string; label: string } | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [selectedStage, setSelectedStage] = useState('階段 2（開局）');
+  const [selectedComponentIds, setSelectedComponentIds] = useState<string[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const messagesRef = useRef<ChatMessage[]>(messages);
+  messagesRef.current = messages;
+  const stageRef = useRef(selectedStage);
+  stageRef.current = selectedStage;
+  const compIdsRef = useRef(selectedComponentIds);
+  compIdsRef.current = selectedComponentIds;
+  const s19Ref = useRef<S19DataBundle | null>(s19);
+  s19Ref.current = s19;
+  const liveStatsRef = useRef<LiveStatsBundle | null>(liveStats);
+  liveStatsRef.current = liveStats;
+  const detectionRef = useRef<LiveDetectionFrame | null>(detection);
+  detectionRef.current = detection;
+  const configRef = useRef<OverlayConfig | null>(config);
+  configRef.current = config;
+
+  useEffect(() => {
+    Promise.all([api.getS19Data(), api.getLiveStats(), api.getConfig(), api.getLastDetection()])
+      .then(([bundle, stats, cfg, lastDet]) => {
+        setS19(bundle);
+        setLiveStats(stats);
+        setConfig(cfg);
+        setDetection(lastDet);
+      })
+      .catch((err) => {
+        setLoadError(err instanceof Error ? err.message : '無法載入 S19 資料');
+      });
+  }, [api]);
+
+  const selectedComponentNames = useMemo(() => {
+    if (!s19) return [];
+    const nameMap = new Map(s19.catalog.components.map((c) => [c.id, c.short_name]));
+    return selectedComponentIds.map((id) => nameMap.get(id) || id);
+  }, [s19, selectedComponentIds]);
+
+  const buildDetectedSummary = useCallback((): string | undefined => {
+    const det = detectionRef.current;
+    if (!det) return undefined;
+    const parts: string[] = [];
+    const shopChamps = det.shop
+      .filter((s) => s.championId && s.name)
+      .map((s) => `${s.name}(${s.tier || '?'}級,#${s.avgPlace ?? '?'})`);
+    if (shopChamps.length) parts.push(`目前商店：${shopChamps.join('、')}`);
+    if (det.augmentModalActive) {
+      const augs = det.augments.filter((a) => a.name).map((a) => `${a.name}(${a.rarityLabel || ''})`);
+      if (augs.length) parts.push(`增幅選項：${augs.join('、')}`);
+    }
+    if (det.items.length) {
+      parts.push(`偵測裝備：${det.items.map((i) => `${i.name}(${i.tier || '?'}級)`).join('、')}`);
+    }
+    return parts.length ? parts.join('｜') : undefined;
+  }, []);
+
+  const buildPinnedCompSummary = useCallback((): string | undefined => {
+    const pinnedId = configRef.current?.pinnedCompId;
+    if (!pinnedId) return undefined;
+    const liveComp = liveStatsRef.current?.liveComps.find((c) => c.id === pinnedId);
+    if (liveComp) {
+      return `[${liveComp.tier}] ${liveComp.name}（均 #${liveComp.avgPlace}，棋子：${liveComp.unitNames.join('、')}）`;
+    }
+    const curated = s19Ref.current?.comps.comps.find((c) => c.id === pinnedId);
+    return curated ? `${curated.name}（${curated.traits_summary}）` : undefined;
+  }, []);
+
+  const sendToCoach = useCallback(
+    async (
+      text: string,
+      mode: 'chat' | 'comp_direction' = 'chat',
+      overrideImage?: { dataUrl: string; label: string } | null
+    ) => {
+      const imageToUse = overrideImage !== undefined ? overrideImage : pendingImage;
+      const userMsg: ChatMessage = {
+        id: `u-${Date.now()}`,
+        role: 'user',
+        text,
+        imageDataUrl: imageToUse?.dataUrl,
+        timestamp: formatTime(),
+        meta: imageToUse ? `附圖：${imageToUse.label}` : undefined,
+      };
+
+      const nextHistory = [...messagesRef.current, userMsg];
+      setMessages(nextHistory);
+      if (overrideImage === undefined) setPendingImage(null);
+      setIsLoading(true);
+      setActiveTab('chat');
+
+      try {
+        const compNameMap = new Map(
+          (s19Ref.current?.catalog.components || []).map((c) => [c.id, c.short_name])
+        );
+        const compNames = compIdsRef.current.map((id) => compNameMap.get(id) || id);
+
+        const reply = await api.askCoach({
+          messages: nextHistory.slice(-8).map((m) => ({
+            role: m.role,
+            text: m.text,
+            imageDataUrl: m.imageDataUrl,
+          })),
+          stageContext: stageRef.current,
+          selectedComponents: compNames,
+          detectedSummary: buildDetectedSummary(),
+          pinnedCompSummary: buildPinnedCompSummary(),
+          mode,
+        });
+
+        setMessages((prev) => [
+          ...prev,
+          { id: `a-${Date.now()}`, role: 'assistant', text: reply, timestamp: formatTime() },
+        ]);
+      } catch (err) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `e-${Date.now()}`,
+            role: 'assistant',
+            text: `⚠️ ${err instanceof Error ? err.message : '呼叫 AI 失敗'}`,
+            timestamp: formatTime(),
+          },
+        ]);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [api, pendingImage, buildDetectedSummary, buildPinnedCompSummary]
+  );
+
+  useEffect(() => {
+    const unsubPass = api.onClickThroughChanged((enabled) => setClickThrough(enabled));
+    const unsubDet = api.onLiveDetection((frame) => setDetection(frame));
+    const unsubStats = api.onLiveStatsUpdated((stats) => setLiveStats(stats));
+    const unsubCfg = api.onConfigChanged((cfg) => setConfig(cfg));
+    const unsubShot = api.onHotkeyCapture((ev) => {
+      setCompact(false);
+      setActiveTab('chat');
+      const img = { dataUrl: ev.imageDataUrl, label: ev.sourceName };
+      if (ev.autoSend) {
+        const prompt =
+          ev.mode === 'comp_direction'
+            ? '請讀取這張 S19 盤面截圖的階段、血量、裝備散件與場上棋子，結合即時排位數據給我 2～3 套定陣方向與需解鎖英雄。'
+            : '請判讀這張 TFT S19 畫面，告訴我這回合最優先動作、定陣取捨與下回合觀察點。';
+        void sendToCoach(prompt, ev.mode, img);
+      } else {
+        setPendingImage(img);
+      }
+    });
+    return () => {
+      unsubPass();
+      unsubDet();
+      unsubStats();
+      unsubCfg();
+      unsubShot();
+    };
+  }, [api, sendToCoach]);
+
+  const handleManualCapture = async (mode: 'chat' | 'comp_direction') => {
+    try {
+      const shot = await api.captureScreen();
+      const img = { dataUrl: shot.imageDataUrl, label: shot.sourceName };
+      if (config?.autoSendOnHotkey) {
+        const prompt =
+          mode === 'comp_direction'
+            ? '請讀取這張 S19 盤面截圖的階段、血量、裝備散件與場上棋子，結合即時排位數據給我 2～3 套定陣方向與需解鎖英雄。'
+            : '請判讀這張 TFT S19 畫面，告訴我這回合最優先動作、定陣取捨與下回合觀察點。';
+        await sendToCoach(prompt, mode, img);
+      } else {
+        setPendingImage(img);
+      }
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `cap-err-${Date.now()}`,
+          role: 'assistant',
+          text: `⚠️ ${err instanceof Error ? err.message : '擷取畫面失敗'}`,
+          timestamp: formatTime(),
+        },
+      ]);
+    }
+  };
+
+  const handleAskAiDirection = async (extraNote: string, withScreenshot: boolean) => {
+    const notePart = extraNote.trim() ? `\n補充盤面與來牌：${extraNote.trim()}` : '';
+    const prompt = `請根據我的目前階段（${selectedStage}）、手上散件（${
+      selectedComponentNames.length ? selectedComponentNames.join('、') : '未特別指定'
+    }）${withScreenshot ? '以及這張即時盤面截圖' : ''}，推薦 2～3 個 S19 定陣方向、合裝順序與需解鎖英雄條件。${notePart}`;
+
+    if (withScreenshot) {
+      try {
+        const shot = await api.captureScreen();
+        await sendToCoach(prompt, 'comp_direction', {
+          dataUrl: shot.imageDataUrl,
+          label: shot.sourceName,
+        });
+      } catch (err) {
+        setActiveTab('chat');
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `dir-err-${Date.now()}`,
+            role: 'assistant',
+            text: `⚠️ ${err instanceof Error ? err.message : '擷取畫面失敗'}`,
+            timestamp: formatTime(),
+          },
+        ]);
+      }
+    } else {
+      await sendToCoach(prompt, 'comp_direction', null);
+    }
+  };
+
+  if (loadError) {
+    return (
+      <div className="hud-shell" style={{ padding: 16, justifyContent: 'center', alignItems: 'center' }}>
+        <div style={{ color: '#fb7185', fontWeight: 700 }}>載入失敗：{loadError}</div>
+      </div>
+    );
+  }
+
+  if (!s19 || !liveStats || !config) {
+    return (
+      <div className="hud-shell" style={{ padding: 16, justifyContent: 'center', alignItems: 'center' }}>
+        <div style={{ color: '#f5c451' }}>載入 S19 即時數據與自動辨識引擎中…</div>
+      </div>
+    );
+  }
+
+  if (compact) {
+    return (
+      <div className="hud-pill">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+          <span className="brand-dot" />
+          <span style={{ fontWeight: 700, fontSize: 12 }}>TFT S19</span>
+          <span className="patch-badge">{config.autoScanEnabled ? '自動中' : '待機'}</span>
+        </div>
+        <button
+          className="icon-btn"
+          onClick={() => {
+            setCompact(false);
+            void api.setCompactMode(false);
+          }}
+          title="展開掛件"
+        >
+          <Maximize2 size={12} />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`hud-shell ${clickThrough ? 'click-through' : ''}`}>
+      <header className="titlebar">
+        <div className="titlebar-left">
+          <span className="brand-dot" />
+          <span className="brand-title">TFT S19 掛件</span>
+          <span className="patch-badge">{liveStats.patch}</span>
+        </div>
+
+        <div className="titlebar-actions">
+          <button
+            className={`icon-btn ${activeTab === 'settings' ? 'active' : ''}`}
+            onClick={() => setActiveTab(activeTab === 'settings' ? 'live' : 'settings')}
+            title="設定"
+          >
+            <Settings size={12} />
+          </button>
+          <button
+            className={`icon-btn ${clickThrough ? 'active' : ''}`}
+            onClick={() => void api.setClickThrough(!clickThrough).then(setClickThrough)}
+            title="切換滑鼠點擊穿透 (Alt+T)"
+          >
+            <MousePointerClick size={12} />
+            <span>穿透</span>
+          </button>
+          <button
+            className="icon-btn"
+            onClick={() => {
+              setCompact(true);
+              void api.setCompactMode(true);
+            }}
+            title="收合為小浮條"
+          >
+            <Minimize2 size={12} />
+          </button>
+          <button className="icon-btn" onClick={() => void api.hideWindow()} title="隱藏到系統匣 (Alt+H)">
+            <EyeOff size={12} />
+          </button>
+          <button className="icon-btn danger" onClick={() => void api.quitApp()} title="結束掛件">
+            <X size={12} />
+          </button>
+        </div>
+      </header>
+
+      {clickThrough && (
+        <div className="passthrough-banner">
+          面板滑鼠穿透中（點擊直接作用於遊戲）· 按 Alt+T 恢復互動
+        </div>
+      )}
+
+      <nav className="nav-tabs five-cols">
+        <button className={`nav-tab ${activeTab === 'live' ? 'active' : ''}`} onClick={() => setActiveTab('live')}>
+          <Radar size={12} /> 自動
+        </button>
+        <button className={`nav-tab ${activeTab === 'stats' ? 'active' : ''}`} onClick={() => setActiveTab('stats')}>
+          <BarChart3 size={12} /> 數據
+        </button>
+        <button className={`nav-tab ${activeTab === 'advisor' ? 'active' : ''}`} onClick={() => setActiveTab('advisor')}>
+          <Compass size={12} /> 定陣
+        </button>
+        <button className={`nav-tab ${activeTab === 'reference' ? 'active' : ''}`} onClick={() => setActiveTab('reference')}>
+          <BookOpen size={12} /> 速查
+        </button>
+        <button className={`nav-tab ${activeTab === 'chat' ? 'active' : ''}`} onClick={() => setActiveTab('chat')}>
+          <MessageSquare size={12} /> 問AI
+        </button>
+      </nav>
+
+      {activeTab === 'live' && (
+        <LiveHudTab
+          s19={s19}
+          liveStats={liveStats}
+          config={config}
+          detection={detection}
+          onToggleAutoScan={async (enabled) => {
+            const updated = await api.setAutoScan(enabled);
+            setConfig(updated);
+          }}
+          onToggleShowHud={async (visible) => {
+            const updated = await api.setShowHud(visible);
+            setConfig(updated);
+          }}
+          onScanOnce={async () => {
+            const frame = await api.runScanOnce();
+            if (frame) setDetection(frame);
+          }}
+          onSetPinnedComp={async (compId) => {
+            const updated = await api.setPinnedComp(compId);
+            setConfig(updated);
+          }}
+          onUpdateCalibration={async (cal: Partial<HudCalibration>) => {
+            const updated = await api.updateCalibration(cal);
+            setConfig(updated);
+          }}
+          onOpenStatsTab={() => setActiveTab('stats')}
+          onAskAiWithContext={() => setActiveTab('chat')}
+        />
+      )}
+
+      {activeTab === 'stats' && (
+        <StatsTab
+          s19={s19}
+          liveStats={liveStats}
+          pinnedCompId={config.pinnedCompId}
+          onRefreshStats={async () => {
+            const fresh = await api.refreshLiveStats();
+            setLiveStats(fresh);
+          }}
+          onSetPinnedComp={async (compId) => {
+            const updated = await api.setPinnedComp(compId);
+            setConfig(updated);
+          }}
+        />
+      )}
+
+      {activeTab === 'advisor' && (
+        <CompAdvisorTab
+          s19={s19}
+          selectedStage={selectedStage}
+          selectedComponentIds={selectedComponentIds}
+          onChangeStage={setSelectedStage}
+          onToggleComponent={(id) =>
+            setSelectedComponentIds((prev) =>
+              prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+            )
+          }
+          onClearComponents={() => setSelectedComponentIds([])}
+          onAskAiDirection={handleAskAiDirection}
+        />
+      )}
+
+      {activeTab === 'reference' && <ReferenceTab s19={s19} />}
+
+      {activeTab === 'chat' && (
+        <ChatTab
+          messages={messages}
+          pendingImage={pendingImage}
+          isLoading={isLoading}
+          config={config}
+          selectedStage={selectedStage}
+          selectedComponentNames={selectedComponentNames}
+          onSetPendingImage={setPendingImage}
+          onCaptureScreen={handleManualCapture}
+          onSendMessage={(text, mode) => sendToCoach(text, mode)}
+          onClearChat={() => setMessages([])}
+          onOpenSettings={() => setActiveTab('settings')}
+        />
+      )}
+
+      {activeTab === 'settings' && (
+        <SettingsTab
+          config={config}
+          riotPolicyNote={s19.rules.riot_policy_note}
+          onSaveConfig={async (partial) => {
+            const updated = await api.saveConfig(partial);
+            setConfig(updated);
+          }}
+        />
+      )}
+
+      <footer className="status-bar">
+        <span>
+          {isElectronRuntime() ? (config.autoScanEnabled ? '🟢 自動偵測中' : '⚪ 偵測已暫停') : '網頁預覽'} ·{' '}
+          {liveStats.patch}
+        </span>
+        <span>
+          <span className="hotkey-kbd">Alt+A</span> 偵測 · <span className="hotkey-kbd">Alt+T</span> 穿透 ·{' '}
+          <span className="hotkey-kbd">Alt+S</span> 問AI
+        </span>
+      </footer>
+    </div>
+  );
+};

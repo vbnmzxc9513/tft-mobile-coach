@@ -1,0 +1,305 @@
+{
+  "set": 19,
+  "patch": "19.1",
+  "checked_on": "2026-12-03",
+  "data_status": "community_guide_19_1_launch",
+  "note": "收錄 19.1 開季台服繁中實戰熱門陣容與定陣思路供新手練習與對照；非 Riot 官方統計排名，版本早期環境變動快，請搭配當局來牌與裝備彈性調整。",
+  "comps": [
+    {
+      "id": "jazz_choreo_ahri",
+      "name": "爵士編舞阿璃（AP Flex）",
+      "style": "84運營",
+      "damage_type": "AP",
+      "difficulty": "中",
+      "summary": "19.1 開季最強勢的法師彈性陣容之一，阿璃與梅爾雙法核搭配蓋倫／雷歐娜厚實前排，水滴與魔攻裝開局首選。",
+      "key_components": [
+        "DA_Component_TearOfTheGoddess",
+        "DA_Component_NeedlesslyLargeRod",
+        "DA_Component_BFSword",
+        "DA_Component_SparringGloves",
+        "DA_Component_ChainVest"
+      ],
+      "traits_summary": "3編舞 2奧術 2保鑣 2主唱 2爵士 2殺戮 1心鋼 1R&B",
+      "core_units": [
+        "DA_19_Ahri",
+        "DA_Mel19",
+        "DA_Garen19",
+        "DA_Leona19",
+        "DA_Galio19",
+        "DA_KSante19",
+        "DA_Swain19",
+        "DA_Viego19",
+        "DA_Smeech19"
+      ],
+      "unlock_targets": ["DA_Smeech19"],
+      "carries": [
+        {
+          "champion_id": "DA_19_Ahri",
+          "role": "主C",
+          "bis_items": ["精進之矛", "寶石手套", "死亡之帽"],
+          "alt_items": ["藍Buff", "打手連枷", "納什之牙", "大天使之杖"]
+        },
+        {
+          "champion_id": "DA_Mel19",
+          "role": "副C（減抗減療）",
+          "bis_items": ["藍Buff", "虛空之杖", "黑魔禁書"],
+          "alt_items": ["精進之矛", "紅Buff", "適性神盔", "大天使之杖"]
+        }
+      ],
+      "tanks": [
+        {
+          "champion_id": "DA_Garen19",
+          "role": "主坦（有血手優先）",
+          "bis_items": ["石像鬼磐核", "史特拉克手套", "振奮盔甲"]
+        },
+        {
+          "champion_id": "DA_Leona19",
+          "role": "主坦（純坦裝）",
+          "bis_items": ["石像鬼磐核", "好戰者鎧甲", "皇冠守衛"]
+        }
+      ],
+      "conditions": "水滴／魔攻裝開局，前期有柔依或妮可帶裝打工保血。",
+      "recommended_augments": ["史詩重抽", "堅守前線", "魔杖湧流", "杖匠", "大禮包", "耐心學習"],
+      "stage_plan": {
+        "2": "4～5 等用柔依或妮可帶阿璃法裝過渡，前排補保鑣／重裝穩血，優先做精進之矛或前排石像鬼。",
+        "3": "穩血存經濟，不要在 6～7 等亂刷；注意 19.1 升 8 需要 60 XP，預留足夠經濟。",
+        "4": "4-2 升 8 等刷出阿璃＋梅爾＋蓋倫／雷歐娜；蓋倫與雷歐娜誰先二星就誰當主坦。",
+        "5": "上 9 等補滿雙前排坦裝並開出斯米奇，讓阿璃與梅爾有足夠時間疊滿輸出。"
+      },
+      "team_code": "0240041142d4393e940141241942a000TFTSet19"
+    },
+    {
+      "id": "classical_mel_jhin",
+      "name": "古典爵士梅爾燼",
+      "style": "84運營",
+      "damage_type": "雙修",
+      "difficulty": "中",
+      "summary": "物魔雙修的 84 運營強陣，燼主攻物理收割、瑟雷西單頂超硬主坦，後期搭配梅爾／弗拉迪米爾與斯米奇拉高上限。",
+      "key_components": [
+        "DA_Component_BFSword",
+        "DA_Component_RecurveBow",
+        "DA_Component_SparringGloves",
+        "DA_Component_ChainVest",
+        "DA_Component_NegatronCloak"
+      ],
+      "traits_summary": "4古典 3爵士 2奧術 2保鑣 2安可 2主唱 1心鋼 1R&B",
+      "core_units": [
+        "DA_Jhin19",
+        "DA_Thresh19",
+        "DA_Mel19",
+        "DA_Vladimir19",
+        "DA_Smeech19",
+        "DA_Galio19",
+        "DA_Nasus19",
+        "DA_KSante19",
+        "DA_Lucian19"
+      ],
+      "unlock_targets": ["DA_Samira19", "DA_Thresh19", "DA_Vladimir19", "DA_Smeech19"],
+      "carries": [
+        {
+          "champion_id": "DA_Jhin19",
+          "role": "主C",
+          "bis_items": ["最後耳語", "無盡之刃", "死神之刃"],
+          "alt_items": ["打手連枷", "巨人殺手"]
+        },
+        {
+          "champion_id": "DA_Mel19",
+          "role": "副C（與血鬼二選一先二星拿裝）",
+          "bis_items": ["黑魔禁書", "虛空之杖", "精進之矛"],
+          "alt_items": ["紅Buff", "藍Buff", "死亡之帽"]
+        }
+      ],
+      "tanks": [
+        {
+          "champion_id": "DA_Thresh19",
+          "role": "主坦",
+          "bis_items": ["石像鬼磐核", "振奮盔甲", "皇冠守衛"]
+        }
+      ],
+      "conditions": "前期胡 2～4 古典樂體系牌且偏物攻／坦裝開局；2-1 前合裝給古典英雄提早解鎖煞蜜拉。",
+      "recommended_augments": ["時光跳躍", "黃金豪賭", "史詩重抽", "大禮包", "劍匠", "杖匠"],
+      "stage_plan": {
+        "2": "前期開 2～4 古典樂疊層，給古典英雄裝道具解鎖煞蜜拉帶物理裝過渡。",
+        "3": "5～6 等開 4 古典加速疊層，7 等目標解鎖並找到瑟雷西穩固前排。",
+        "4": "4-1／4-2 拉 8 等，先讓瑟雷西前排單頂解鎖弗拉迪米爾，再刷出燼＋梅爾成型。",
+        "5": "經濟夠就上 9 等解鎖斯米奇，打一回合即可補出轉職並塞剩餘鬥士裝。"
+      },
+      "team_code": "0240843243a41942a40041141544a000TFTSet19"
+    },
+    {
+      "id": "kda_neeko_seraphine_reroll",
+      "name": "賭妮可瑟菈紛（15 K/DA 重抽）",
+      "style": "低費重抽",
+      "damage_type": "AP",
+      "difficulty": "低（新手友善）",
+      "summary": "開季最親民穩定的低費重抽陣！1～2 費 K/DA 體系追四張三星讓瑟菈紛進化超級巨星，後期補 K/DA 阿卡莉拉滿 15 K/DA。",
+      "key_components": [
+        "DA_Component_TearOfTheGoddess",
+        "DA_Component_NeedlesslyLargeRod",
+        "DA_Component_SparringGloves",
+        "DA_Component_BFSword",
+        "DA_Component_GiantsBelt"
+      ],
+      "traits_summary": "15 K/DA 2保鑣 2編舞 2重裝 2不世之才",
+      "core_units": [
+        "DA_Neeko19",
+        "DA_Seraphine19_Indie",
+        "DA_Lillia19",
+        "DA_Gragas19",
+        "DA_Ekko19",
+        "DA_Leona19",
+        "DA_19_Ahri",
+        "DA_AkaliKDA19",
+        "DA_Nidalee19"
+      ],
+      "unlock_targets": ["DA_Seraphine19_Indie", "DA_AkaliKDA19"],
+      "carries": [
+        {
+          "champion_id": "DA_Neeko19",
+          "role": "主C（追三星）",
+          "bis_items": ["精進之矛", "寶石手套", "打手連枷"],
+          "alt_items": ["死亡之帽", "藍Buff", "納什之牙"]
+        },
+        {
+          "champion_id": "DA_Seraphine19_Indie",
+          "role": "副C／功能（追三星）",
+          "bis_items": ["精進之矛", "虛空之杖", "黑魔禁書"],
+          "alt_items": ["藍Buff"]
+        }
+      ],
+      "tanks": [
+        {
+          "champion_id": "DA_Gragas19",
+          "role": "主坦（追三星，或二星雷歐娜）",
+          "bis_items": ["石像鬼磐核", "皇冠守衛", "好戰者鎧甲"]
+        }
+      ],
+      "conditions": "開局妮可、莉莉亞進牌多＋水滴／魔棒開局；前期不升等。",
+      "recommended_augments": ["稜彩票券", "交易之星", "潘朵拉備戰區", "阿福快打", "杖匠", "魔杖湧流"],
+      "stage_plan": {
+        "2": "不主動按經驗；2-3 前手動刷新 4 次解鎖瑟菈紛，留所有妮可、莉莉亞、古拉格斯、瑟菈紛。",
+        "3": "3-2 自然升 5 等後卡 40～50 金慢刷，優先追出妮可與莉莉亞三星後再上 6 等。",
+        "4": "6 等繼續追古拉格斯與瑟菈紛三星（最慢 4-3 前成型），瑟菈紛會隨三星數量發送複製器與組件鍛造器。",
+        "5": "上 8 開出 15 K/DA 進入強勢期，上 9 補一星以上 K/DA 阿卡莉拉滿上限。"
+      },
+      "team_code": "0241341c4034273fc3e94123ec41d000TFTSet19"
+    },
+    {
+      "id": "jazz_jinx_flex",
+      "name": "閉環爵士吉茵珂絲",
+      "style": "84運營",
+      "damage_type": "AD",
+      "difficulty": "中",
+      "summary": "反曲弓開局首選！8 等即可開出多羈絆閉環吃到爵士加成，比硬湊 7 Ionic Spark 更靈活，後期無痛上 9 轉斯米奇。",
+      "key_components": [
+        "DA_Component_RecurveBow",
+        "DA_Component_BFSword",
+        "DA_Component_NeedlesslyLargeRod",
+        "DA_Component_SparringGloves",
+        "DA_Component_ChainVest"
+      ],
+      "traits_summary": "3爵士 3 Ionic Spark 2奧術 2安可 2主唱 2金曲 2重裝 1R&B",
+      "core_units": [
+        "DA_Jinx19",
+        "DA_Shyvana19",
+        "DA_Mel19",
+        "DA_Yuumi19",
+        "DA_Galio19",
+        "DA_Braum19",
+        "DA_Annie19",
+        "DA_Lucian19",
+        "DA_Smeech19"
+      ],
+      "unlock_targets": ["DA_Jinx19", "DA_Smeech19"],
+      "carries": [
+        {
+          "champion_id": "DA_Jinx19",
+          "role": "主C",
+          "bis_items": ["鬼索的狂暴之刃", "最後耳語", "無盡之刃"],
+          "alt_items": ["死神之刃", "海妖之怒", "打手連枷"]
+        },
+        {
+          "champion_id": "DA_Mel19",
+          "role": "副C（減療減抗）",
+          "bis_items": ["黑魔禁書", "虛空之杖", "藍Buff"],
+          "alt_items": ["紅Buff", "死亡之帽"]
+        }
+      ],
+      "tanks": [
+        {
+          "champion_id": "DA_Shyvana19",
+          "role": "主坦",
+          "bis_items": ["石像鬼磐核", "振奮盔甲", "好戰者鎧甲"]
+        }
+      ],
+      "conditions": "反曲弓開局（易合鬼索的狂暴之刃），前期任意物攻單位帶裝過渡。",
+      "recommended_augments": ["砸起來", "耐心學習", "備用弓箭", "大禮包", "玻璃大砲", "量身訂做"],
+      "stage_plan": {
+        "2": "優先合鬼索的狂暴之刃給低費物攻棋子打工，走連勝或穩血存經濟。",
+        "3": "6 等可用布蕾爾過渡，7 等記得完成解鎖吉茵珂絲的條件。",
+        "4": "4-1／4-2 拉 8 等抽出吉茵珂絲＋希瓦娜二星開滿閉環羈絆穩血。",
+        "5": "血量經濟足夠即拉 9 解鎖斯米奇，二星好運姐可換路西恩拉高雙核上限。"
+      },
+      "team_code": "0240942941942a4413f64003f0415000TFTSet19"
+    },
+    {
+      "id": "jazz_95_smeech_zeri",
+      "name": "爵士 95（斯米奇＋婕莉）",
+      "style": "速9高上限",
+      "damage_type": "AD",
+      "difficulty": "高",
+      "summary": "高血量連勝＋經濟增幅時的吃雞上限陣！前期拚多多連勝，4-7 直接拉 9 解鎖 7 費斯米奇搭 5 費婕莉橫掃戰場。",
+      "key_components": [
+        "DA_Component_BFSword",
+        "DA_Component_TearOfTheGoddess",
+        "DA_Component_RecurveBow",
+        "DA_Component_SparringGloves",
+        "DA_Component_GiantsBelt"
+      ],
+      "traits_summary": "3爵士 3 K/DA 2主唱 2保鑣 2迅捷 1心鋼 1R&B",
+      "core_units": [
+        "DA_Zeri19",
+        "DA_Smeech19",
+        "DA_DrMundo19",
+        "DA_Rell19",
+        "DA_Nunu19",
+        "DA_Leona19",
+        "DA_Galio19",
+        "DA_KSante19",
+        "DA_Bard19",
+        "DA_Sona19"
+      ],
+      "unlock_targets": ["DA_Smeech19", "DA_Sona19"],
+      "carries": [
+        {
+          "champion_id": "DA_Zeri19",
+          "role": "主C",
+          "bis_items": ["精進之矛", "最後耳語", "無盡之刃"],
+          "alt_items": ["死神之刃", "紅Buff", "巨人殺手", "打手連枷"]
+        },
+        {
+          "champion_id": "DA_Smeech19",
+          "role": "主C／副核（7費）",
+          "bis_items": ["史特拉克手套", "夜色緣界", "泰坦的決意"],
+          "alt_items": ["死神之刃", "嗜血者", "正義手套"]
+        }
+      ],
+      "tanks": [
+        {
+          "champion_id": "DA_DrMundo19",
+          "role": "主坦",
+          "bis_items": ["皇冠守衛", "石像鬼磐核", "振奮盔甲"]
+        }
+      ],
+      "conditions": "2～3 階段走出連勝（80 血以上）且拿到經濟／升級類增幅，4-7 上 9 至少留 20～30 金。",
+      "recommended_augments": ["升級", "投資", "對沖基金", "後期專家", "大禮包", "劍匠"],
+      "stage_plan": {
+        "2": "拉人口壓節奏，用低費殺戮拚多多或 3 合作保連勝，盡量合即時戰力裝。",
+        "3": "延續連勝並利用經濟增幅滾利息，血量健康超過 80 為佳。",
+        "4": "4 階段視血量不刷牌直接存錢，4-7 野怪關直接拉 9 先解鎖斯米奇，5-1 大抽轉 95。",
+        "5": "全場五費二星＋斯米奇發育成型，有 3 合作進度或 10 等可補 7 費索娜。"
+      },
+      "team_code": "023f44004114123fb41e42242a42c443TFTSet19"
+    }
+  ]
+}

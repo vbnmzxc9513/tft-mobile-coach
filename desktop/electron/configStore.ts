@@ -1,0 +1,167 @@
+import { app, safeStorage } from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+
+export type AiProvider = 'gemini' | 'openai';
+
+export interface HudCalibration {
+  shopYOffset: number;     // -0.05 to +0.05 normalized screen height tweak
+  augmentYOffset: number;  // -0.05 to +0.05 normalized screen height tweak
+  showBoxes: boolean;      // Draw alignment boxes on HUD for easy calibration
+}
+
+export interface OverlayConfig {
+  provider: AiProvider;
+  geminiApiKey: string;
+  geminiModel: string;
+  openaiApiKey: string;
+  openaiBaseUrl: string;
+  openaiModel: string;
+  opacity: number;
+  autoSendOnHotkey: boolean;
+  alwaysOnTop: boolean;
+  // Non-LLM automation settings
+  autoScanEnabled: boolean;
+  scanIntervalMs: number;
+  showOnScreenHud: boolean;
+  pinnedCompId: string | null;
+  calibration: HudCalibration;
+}
+
+export const DEFAULT_CONFIG: OverlayConfig = {
+  provider: 'gemini',
+  geminiApiKey: '',
+  geminiModel: 'gemini-2.5-flash',
+  openaiApiKey: '',
+  openaiBaseUrl: 'https://api.openai.com/v1',
+  openaiModel: 'gpt-4o-mini',
+  opacity: 0.88,
+  autoSendOnHotkey: true,
+  alwaysOnTop: true,
+  autoScanEnabled: true,
+  scanIntervalMs: 1200,
+  showOnScreenHud: true,
+  pinnedCompId: null,
+  calibration: {
+    shopYOffset: 0,
+    augmentYOffset: 0,
+    showBoxes: false,
+  },
+};
+
+interface StoredPayload extends Omit<OverlayConfig, 'geminiApiKey' | 'openaiApiKey'> {
+  geminiApiKeyEnc?: string;
+  geminiApiKeyPlain?: string;
+  openaiApiKeyEnc?: string;
+  openaiApiKeyPlain?: string;
+}
+
+function getConfigPath(): string {
+  return path.join(app.getPath('userData'), 'tft-overlay-config.json');
+}
+
+function encryptSecret(secret: string): { enc?: string; plain?: string } {
+  if (!secret) return {};
+  try {
+    if (safeStorage.isEncryptionAvailable()) {
+      return { enc: safeStorage.encryptString(secret).toString('base64') };
+    }
+  } catch {
+    // Fallback to local file storage if OS keychain is unavailable.
+  }
+  return { plain: secret };
+}
+
+function decryptSecret(enc?: string, plain?: string): string {
+  if (enc) {
+    try {
+      if (safeStorage.isEncryptionAvailable()) {
+        return safeStorage.decryptString(Buffer.from(enc, 'base64'));
+      }
+    } catch {
+      return '';
+    }
+  }
+  return plain ?? '';
+}
+
+export function loadConfig(): OverlayConfig {
+  const filePath = getConfigPath();
+  if (!fs.existsSync(filePath)) {
+    return { ...DEFAULT_CONFIG, calibration: { ...DEFAULT_CONFIG.calibration } };
+  }
+  try {
+    const raw = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as Partial<StoredPayload>;
+    return {
+      provider: raw.provider === 'openai' ? 'openai' : 'gemini',
+      geminiApiKey: decryptSecret(raw.geminiApiKeyEnc, raw.geminiApiKeyPlain),
+      geminiModel: raw.geminiModel || DEFAULT_CONFIG.geminiModel,
+      openaiApiKey: decryptSecret(raw.openaiApiKeyEnc, raw.openaiApiKeyPlain),
+      openaiBaseUrl: raw.openaiBaseUrl || DEFAULT_CONFIG.openaiBaseUrl,
+      openaiModel: raw.openaiModel || DEFAULT_CONFIG.openaiModel,
+      opacity: typeof raw.opacity === 'number' ? Math.min(0.98, Math.max(0.35, raw.opacity)) : DEFAULT_CONFIG.opacity,
+      autoSendOnHotkey: typeof raw.autoSendOnHotkey === 'boolean' ? raw.autoSendOnHotkey : DEFAULT_CONFIG.autoSendOnHotkey,
+      alwaysOnTop: typeof raw.alwaysOnTop === 'boolean' ? raw.alwaysOnTop : DEFAULT_CONFIG.alwaysOnTop,
+      autoScanEnabled: typeof raw.autoScanEnabled === 'boolean' ? raw.autoScanEnabled : DEFAULT_CONFIG.autoScanEnabled,
+      scanIntervalMs:
+        typeof raw.scanIntervalMs === 'number'
+          ? Math.min(5000, Math.max(600, raw.scanIntervalMs))
+          : DEFAULT_CONFIG.scanIntervalMs,
+      showOnScreenHud: typeof raw.showOnScreenHud === 'boolean' ? raw.showOnScreenHud : DEFAULT_CONFIG.showOnScreenHud,
+      pinnedCompId: typeof raw.pinnedCompId === 'string' ? raw.pinnedCompId : null,
+      calibration: {
+        shopYOffset:
+          typeof raw.calibration?.shopYOffset === 'number'
+            ? Math.min(0.08, Math.max(-0.08, raw.calibration.shopYOffset))
+            : 0,
+        augmentYOffset:
+          typeof raw.calibration?.augmentYOffset === 'number'
+            ? Math.min(0.08, Math.max(-0.08, raw.calibration.augmentYOffset))
+            : 0,
+        showBoxes: Boolean(raw.calibration?.showBoxes),
+      },
+    };
+  } catch {
+    return { ...DEFAULT_CONFIG, calibration: { ...DEFAULT_CONFIG.calibration } };
+  }
+}
+
+export function saveConfig(next: Partial<OverlayConfig>): OverlayConfig {
+  const prev = loadConfig();
+  const merged: OverlayConfig = {
+    ...prev,
+    ...next,
+    calibration: {
+      ...prev.calibration,
+      ...(next.calibration || {}),
+    },
+  };
+  merged.opacity = Math.min(0.98, Math.max(0.35, merged.opacity));
+  merged.scanIntervalMs = Math.min(5000, Math.max(600, merged.scanIntervalMs));
+
+  const geminiSecret = encryptSecret(merged.geminiApiKey);
+  const openaiSecret = encryptSecret(merged.openaiApiKey);
+  const payload: StoredPayload = {
+    provider: merged.provider,
+    geminiApiKeyEnc: geminiSecret.enc,
+    geminiApiKeyPlain: geminiSecret.plain,
+    geminiModel: merged.geminiModel,
+    openaiApiKeyEnc: openaiSecret.enc,
+    openaiApiKeyPlain: openaiSecret.plain,
+    openaiBaseUrl: merged.openaiBaseUrl,
+    openaiModel: merged.openaiModel,
+    opacity: merged.opacity,
+    autoSendOnHotkey: merged.autoSendOnHotkey,
+    alwaysOnTop: merged.alwaysOnTop,
+    autoScanEnabled: merged.autoScanEnabled,
+    scanIntervalMs: merged.scanIntervalMs,
+    showOnScreenHud: merged.showOnScreenHud,
+    pinnedCompId: merged.pinnedCompId,
+    calibration: merged.calibration,
+  };
+
+  const filePath = getConfigPath();
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(payload, null, 2), 'utf-8');
+  return merged;
+}

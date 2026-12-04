@@ -1,0 +1,312 @@
+import React, { useState } from 'react';
+import { Activity, Crosshair, Eye, EyeOff, Pin, PinOff, Radar, RefreshCw, SlidersHorizontal, Sparkles } from 'lucide-react';
+import type { HudCalibration, LiveDetectionFrame, LiveStatsBundle, OverlayConfig, S19DataBundle } from '../types';
+
+interface LiveHudTabProps {
+  s19: S19DataBundle;
+  liveStats: LiveStatsBundle;
+  config: OverlayConfig;
+  detection: LiveDetectionFrame | null;
+  onToggleAutoScan: (enabled: boolean) => Promise<void>;
+  onToggleShowHud: (visible: boolean) => Promise<void>;
+  onScanOnce: () => Promise<void>;
+  onSetPinnedComp: (compId: string | null) => Promise<void>;
+  onUpdateCalibration: (cal: Partial<HudCalibration>) => Promise<void>;
+  onOpenStatsTab: () => void;
+  onAskAiWithContext: () => void;
+}
+
+export const LiveHudTab: React.FC<LiveHudTabProps> = ({
+  s19,
+  liveStats,
+  config,
+  detection,
+  onToggleAutoScan,
+  onToggleShowHud,
+  onScanOnce,
+  onSetPinnedComp,
+  onUpdateCalibration,
+  onOpenStatsTab,
+  onAskAiWithContext,
+}) => {
+  const [showCalibration, setShowCalibration] = useState(false);
+  const [scanningNow, setScanningNow] = useState(false);
+
+  const pinnedLiveComp = liveStats.liveComps.find((c) => c.id === config.pinnedCompId) || null;
+  const pinnedCurated = s19.comps.comps.find((c) => c.id === config.pinnedCompId) || null;
+
+  const handleManualScan = async () => {
+    setScanningNow(true);
+    try {
+      await onScanOnce();
+    } finally {
+      setScanningNow(false);
+    }
+  };
+
+  return (
+    <div className="tab-body">
+      <div className="scroll-pane">
+        {/* Automation Master Control */}
+        <div className="card card-gold">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Radar size={14} color={config.autoScanEnabled ? '#34d399' : '#94a3b8'} />
+                <span>本機自動辨識引擎（0 LLM 消耗）</span>
+              </div>
+              <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
+                {config.autoScanEnabled
+                  ? `運行中 · 每 ${(config.scanIntervalMs / 1000).toFixed(1)} 秒自動掃描商店／增幅／裝備`
+                  : '已暫停（按 Alt+A 或點擊右側立即開啟）'}
+              </div>
+            </div>
+            <button
+              className={config.autoScanEnabled ? 'btn-primary' : 'btn-secondary'}
+              onClick={() => void onToggleAutoScan(!config.autoScanEnabled)}
+              style={{ whiteSpace: 'nowrap', padding: '6px 10px' }}
+            >
+              {config.autoScanEnabled ? '自動中 ON' : '已暫停 OFF'}
+            </button>
+          </div>
+
+          <div className="chip-row" style={{ marginTop: 8 }}>
+            <button
+              className={`chip ${config.showOnScreenHud ? 'cyan' : ''}`}
+              onClick={() => void onToggleShowHud(!config.showOnScreenHud)}
+            >
+              {config.showOnScreenHud ? <Eye size={12} /> : <EyeOff size={12} />}
+              {config.showOnScreenHud ? '螢幕浮動標籤：開' : '螢幕浮動標籤：關'}
+            </button>
+            <button className="chip" onClick={() => void handleManualScan()} disabled={scanningNow}>
+              <RefreshCw size={11} /> {scanningNow ? '掃描中…' : '立即掃描一次'}
+            </button>
+            <button
+              className={`chip ${showCalibration ? 'selected' : ''}`}
+              onClick={() => setShowCalibration((v) => !v)}
+            >
+              <SlidersHorizontal size={11} /> 座標校準
+            </button>
+          </div>
+
+          {detection && (
+            <div style={{ marginTop: 6, fontSize: 10.5, color: '#94a3b8', display: 'flex', justifyContent: 'space-between' }}>
+              <span>
+                目標：{detection.tftWindowFound ? '✅ 已鎖定 TFT 視窗' : `🖥️ ${detection.sourceName}`}
+              </span>
+              <span>耗時 {detection.scanDurationMs}ms</span>
+            </div>
+          )}
+        </div>
+
+        {/* Calibration Drawer */}
+        {showCalibration && (
+          <div className="card" style={{ borderColor: 'rgba(34,211,238,0.4)' }}>
+            <div className="section-label">
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <Crosshair size={12} color="#22d3ee" /> 螢幕座標微調（16:9 預設已對齊）
+              </span>
+            </div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 11.5, marginBottom: 8, cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={config.calibration.showBoxes}
+                onChange={(e) => void onUpdateCalibration({ showBoxes: e.target.checked })}
+              />
+              <span>在遊戲畫面上顯示商店／增幅對齊框（校準完成後關閉）</span>
+            </label>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 11.5 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>商店卡片垂直偏移</span>
+                <span style={{ color: '#22d3ee' }}>{(config.calibration.shopYOffset * 100).toFixed(1)}%</span>
+              </div>
+              <input
+                type="range"
+                min={-0.06}
+                max={0.06}
+                step={0.005}
+                value={config.calibration.shopYOffset}
+                onChange={(e) => void onUpdateCalibration({ shopYOffset: Number(e.target.value) })}
+              />
+            </label>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 11.5, marginTop: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>增幅卡片垂直偏移</span>
+                <span style={{ color: '#a78bfa' }}>{(config.calibration.augmentYOffset * 100).toFixed(1)}%</span>
+              </div>
+              <input
+                type="range"
+                min={-0.06}
+                max={0.06}
+                step={0.005}
+                value={config.calibration.augmentYOffset}
+                onChange={(e) => void onUpdateCalibration({ augmentYOffset: Number(e.target.value) })}
+              />
+            </label>
+          </div>
+        )}
+
+        {/* Pinned Target Comp Bar */}
+        <div className="card">
+          <div className="section-label">
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              <Pin size={12} color="#f5c451" /> 釘選目標陣容（商店出現自動金框高亮）
+            </span>
+            {config.pinnedCompId ? (
+              <button
+                onClick={() => void onSetPinnedComp(null)}
+                style={{ background: 'none', border: 'none', color: '#fb7185', cursor: 'pointer', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 3 }}
+              >
+                <PinOff size={11} /> 取消釘選
+              </button>
+            ) : (
+              <button
+                onClick={onOpenStatsTab}
+                style={{ background: 'none', border: 'none', color: '#22d3ee', cursor: 'pointer', fontSize: 11 }}
+              >
+                去陣容榜釘選 →
+              </button>
+            )}
+          </div>
+
+          {pinnedLiveComp ? (
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                <span className={`tier-pill tier-${pinnedLiveComp.tier}`}>{pinnedLiveComp.tier}</span>
+                <strong style={{ fontSize: 12.5 }}>{pinnedLiveComp.name}</strong>
+                <span style={{ fontSize: 11, color: '#94a3b8' }}>
+                  均 #{pinnedLiveComp.avgPlace} · 前四 {pinnedLiveComp.top4Rate}% · 勝 {pinnedLiveComp.winRate}%
+                </span>
+              </div>
+              <div style={{ fontSize: 11.5, color: '#cbd5e1' }}>核心：{pinnedLiveComp.unitNames.join('、')}</div>
+            </div>
+          ) : pinnedCurated ? (
+            <div>
+              <strong style={{ fontSize: 12.5, color: '#fde68a' }}>{pinnedCurated.name}</strong>
+              <div style={{ fontSize: 11.5, color: '#cbd5e1', marginTop: 2 }}>{pinnedCurated.traits_summary}</div>
+            </div>
+          ) : (
+            <div style={{ fontSize: 11.5, color: '#94a3b8' }}>
+              尚未釘選目標陣容。到「數據榜單」點任一陣容的「釘選」，進商店時該陣容棋子會在遊戲螢幕上直接發光提示！
+            </div>
+          )}
+        </div>
+
+        {/* Live Detected Shop */}
+        <div className="card">
+          <div className="section-label">
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              <Activity size={12} color="#34d399" /> 當前偵測到的商店（5 格即時數據）
+            </span>
+          </div>
+
+          {!detection || detection.shop.every((s) => !s.championId) ? (
+            <div style={{ fontSize: 11.5, color: '#94a3b8' }}>
+              尚未偵測到進行中的 TFT 商店畫面。進入對局（16:9 無邊框視窗）後會自動顯示每格角色 Tier、平均名次、前四率與勝率。
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {detection.shop.map((slot) => {
+                if (!slot.championId) {
+                  return (
+                    <div
+                      key={slot.slot}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: 11,
+                        color: '#64748b',
+                        padding: '4px 6px',
+                        borderRadius: 6,
+                        background: 'rgba(15, 23, 42, 0.45)',
+                      }}
+                    >
+                      <span>商店格 #{slot.slot + 1}</span>
+                      <span>{slot.empty ? '已買／空位' : '未辨識'}</span>
+                    </div>
+                  );
+                }
+                const stat = liveStats.champions[slot.championId];
+                return (
+                  <div
+                    key={slot.slot}
+                    style={{
+                      padding: '6px 8px',
+                      borderRadius: 8,
+                      background: slot.inPinnedComp ? 'rgba(245, 196, 81, 0.14)' : 'rgba(15, 23, 42, 0.65)',
+                      border: slot.inPinnedComp ? '1px solid rgba(245, 196, 81, 0.55)' : '1px solid rgba(148,163,184,0.16)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {slot.tier && <span className={`tier-pill tier-${slot.tier}`}>{slot.tier}</span>}
+                        <span className={`cost-${slot.cost || 1}`} style={{ fontWeight: 700, fontSize: 12.5 }}>
+                          {slot.cost}費 {slot.name}
+                        </span>
+                        {slot.inPinnedComp && <span className="patch-badge">★ 目標</span>}
+                      </div>
+                      <span style={{ fontSize: 11, color: '#e2e8f0' }}>
+                        均 <strong style={{ color: '#fde68a' }}>#{slot.avgPlace?.toFixed(2)}</strong> · 勝 {slot.winRate}% · 前四 {slot.top4Rate}%
+                      </span>
+                    </div>
+                    {stat && (
+                      <div style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 3 }}>
+                        {stat.traits.length > 0 && <span>羈絆：{stat.traits.join(' / ')}</span>}
+                        {stat.recommendItems.length > 0 && (
+                          <span> · 推裝：{stat.recommendItems.slice(0, 3).join('、')}</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Detected Augments (only when modal detected) */}
+        {detection?.augmentModalActive && (
+          <div className="card" style={{ borderColor: 'rgba(167, 139, 250, 0.5)' }}>
+            <div className="section-label">
+              <span style={{ color: '#ddd6fe' }}>✨ 偵測到增幅選擇畫面（3 選 1）</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {detection.augments.map((aug) => (
+                <div key={aug.slot} style={{ padding: '6px 8px', borderRadius: 8, background: 'rgba(15,23,42,0.72)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    {aug.editorialTier && <span className={`tier-pill tier-${aug.editorialTier}`}>{aug.editorialTier}</span>}
+                    {aug.rarityLabel && <span className="patch-badge">{aug.rarityLabel}</span>}
+                    <strong style={{ fontSize: 12 }}>{aug.name || `槽位 ${aug.slot + 1} 未辨識`}</strong>
+                  </div>
+                  {aug.desc && <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 3 }}>{aug.desc}</div>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Detected Items */}
+        {detection && detection.items.length > 0 && (
+          <div className="card">
+            <div className="section-label">偵測到裝備欄道具</div>
+            <div className="chip-row">
+              {detection.items.map((item) => (
+                <span key={`${item.slot}-${item.itemId}`} className="chip" style={{ cursor: 'default' }}>
+                  {item.tier && <span className={`tier-pill tier-${item.tier}`}>{item.tier}</span>}
+                  {item.name}
+                  {item.avgPlace !== null && <span style={{ color: '#94a3b8' }}>#{item.avgPlace}</span>}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <button className="btn-secondary" onClick={onAskAiWithContext} style={{ width: '100%' }}>
+          <Sparkles size={13} color="#f5c451" /> 有疑問嗎？帶入目前偵測狀態去問 AI 教練（按需啟用）
+        </button>
+      </div>
+    </div>
+  );
+};

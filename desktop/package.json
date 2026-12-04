@@ -1,0 +1,65 @@
+{
+  "name": "tft-s19-overlay-coach",
+  "version": "0.1.0",
+  "description": "TFT S19 Prismatic Tour transparent desktop overlay coach for Windows",
+  "main": "dist-electron/main.js",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -k \"vite --port 5173\" \"tsc -p tsconfig.electron.json && wait-on http://localhost:5173 && electron . --dev\"",
+    "dev:web": "vite --port 5173",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build:renderer": "tsc -p tsconfig.json --noEmit && vite build",
+    "build": "npm run build:electron && npm run build:renderer",
+    "start": "npm run build && electron .",
+    "pack:win": "npm run build && electron-builder --win --x64"
+  },
+  "dependencies": {
+    "lucide-react": "^0.469.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.6",
+    "wait-on": "^8.0.2"
+  },
+  "build": {
+    "appId": "com.tftcoach.s19overlay",
+    "productName": "TFT S19 透明教練掛件",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../S19",
+        "to": "S19",
+        "filter": [
+          "current.json",
+          "19.1-catalog.json",
+          "19.1-rules.json",
+          "19.1-comps.json",
+          "19.1-live-stats.json",
+          "19.1-fingerprints.json"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ]
+    }
+  }
+}

@@ -1,0 +1,365 @@
+export type AiProvider = 'gemini' | 'openai';
+export type TierGrade = 'S' | 'A' | 'B' | 'C' | 'D';
+
+export interface HudCalibration {
+  shopYOffset: number;
+  augmentYOffset: number;
+  showBoxes: boolean;
+}
+
+export interface OverlayConfig {
+  provider: AiProvider;
+  geminiApiKey: string;
+  geminiModel: string;
+  openaiApiKey: string;
+  openaiBaseUrl: string;
+  openaiModel: string;
+  opacity: number;
+  autoSendOnHotkey: boolean;
+  alwaysOnTop: boolean;
+  autoScanEnabled: boolean;
+  scanIntervalMs: number;
+  showOnScreenHud: boolean;
+  pinnedCompId: string | null;
+  calibration: HudCalibration;
+}
+
+export interface UnlockCondition {
+  name: string;
+  description: string;
+  required_value: number;
+}
+
+export interface ChampionEntry {
+  id: string;
+  name: string;
+  cost: number;
+  tier: number;
+  icon: string;
+  splash: string;
+  unlockable: boolean;
+  unlock?: {
+    required_level: number;
+    requires_post_combat: boolean;
+    field_in_combat: boolean;
+    conditions: UnlockCondition[];
+  };
+}
+
+export interface TraitEntry {
+  id: string;
+  name: string;
+  unique: boolean;
+  image: string;
+}
+
+export interface BaseComponentEntry {
+  id: string;
+  name: string;
+  short_name: string;
+  image: string;
+}
+
+export interface CraftableItemEntry {
+  id: string;
+  name: string;
+  components: string[];
+  component_names: string[];
+  image: string;
+}
+
+export interface AugmentEntry {
+  id: string;
+  name: string;
+  description: string;
+  image: string;
+}
+
+export interface EncounterEntry {
+  id: string;
+  name: string;
+}
+
+export interface CompRoleUnit {
+  champion_id: string;
+  role: string;
+  bis_items: string[];
+  alt_items?: string[];
+}
+
+export interface CompGuide {
+  id: string;
+  name: string;
+  style: string;
+  damage_type: string;
+  difficulty: string;
+  summary: string;
+  key_components: string[];
+  traits_summary: string;
+  core_units: string[];
+  unlock_targets: string[];
+  carries: CompRoleUnit[];
+  tanks: CompRoleUnit[];
+  conditions: string;
+  recommended_augments: string[];
+  stage_plan: Record<string, string>;
+  team_code: string;
+}
+
+export interface StageGuideItem {
+  stage: string;
+  check: string;
+  action: string;
+}
+
+export interface S19Rules {
+  set: number;
+  title_zh_tw: string;
+  patch: string;
+  checked_on: string;
+  shop: {
+    slot_odds_percent_by_level: Record<string, number[]>;
+    pool_copies_per_champion: Record<string, number>;
+    legendary_pool_note: string;
+  };
+  experience: {
+    xp_to_next_level: Record<string, number>;
+    patch_19_1_change: string;
+  };
+  set_mechanics: {
+    unlockables: {
+      total_champions: number;
+      unlockable_count: number;
+      rules_zh_tw: string[];
+    };
+    prismatic_quests: {
+      traits: string[];
+      rule_zh_tw: string;
+    };
+  };
+  item_reworks_19_1: Record<string, string>;
+  stage_decision_guide: StageGuideItem[];
+  riot_policy_note: string;
+}
+
+export interface S19DataBundle {
+  current: {
+    set: number;
+    title_zh_tw: string;
+    patch: string;
+    checked_on: string;
+  };
+  catalog: {
+    set: number;
+    patch: string;
+    title_zh_tw: string;
+    data_dragon_build: string;
+    champions: ChampionEntry[];
+    traits: TraitEntry[];
+    components: BaseComponentEntry[];
+    craftable_items: CraftableItemEntry[];
+    augments: AugmentEntry[];
+    encounters: EncounterEntry[];
+  };
+  rules: S19Rules;
+  comps: {
+    set: number;
+    patch: string;
+    note: string;
+    comps: CompGuide[];
+  };
+}
+
+export interface RankedMetrics {
+  games: number;
+  avgPlace: number;
+  winRate: number;
+  top4Rate: number;
+  pickRate: number;
+  tier: TierGrade;
+}
+
+export interface LiveChampionStat extends RankedMetrics {
+  id: string;
+  name: string;
+  cost: number;
+  unlockable: boolean;
+  traits: string[];
+  recommendItems: string[];
+  imageUrl: string;
+}
+
+export interface LiveItemStat extends RankedMetrics {
+  id: string;
+  name: string;
+  desc: string;
+  imageUrl: string;
+}
+
+export interface LiveTraitStat extends RankedMetrics {
+  id: string;
+  traitId: string;
+  name: string;
+  tierLevel: number;
+}
+
+export interface LiveAugmentStat {
+  id: string;
+  name: string;
+  desc: string;
+  rarity: number;
+  rarityLabel: string;
+  isRound21: boolean;
+  imageUrl: string;
+  editorialTier: string | null;
+}
+
+export interface LiveCompStat extends RankedMetrics {
+  id: string;
+  name: string;
+  levelling: string;
+  units: string[];
+  unitNames: string[];
+  builds: Array<{
+    championId: string;
+    championName: string;
+    items: string[];
+    avgPlace: number;
+  }>;
+}
+
+export interface LiveStatsBundle {
+  set: number;
+  patch: string;
+  updatedAt: string;
+  totalBoardsAnalyzed: number;
+  sources: {
+    rankedStats: string;
+    zhTwMetadata: string;
+    augmentStatsNote: string;
+  };
+  champions: Record<string, LiveChampionStat>;
+  items: Record<string, LiveItemStat>;
+  traits: Record<string, LiveTraitStat>;
+  augments: Record<string, LiveAugmentStat>;
+  liveComps: LiveCompStat[];
+}
+
+export interface NormalizedBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface DetectedShopSlot {
+  slot: number;
+  box: NormalizedBox;
+  empty: boolean;
+  championId: string | null;
+  name: string | null;
+  cost: number | null;
+  confidence: number;
+  tier: string | null;
+  avgPlace: number | null;
+  winRate: number | null;
+  top4Rate: number | null;
+  inPinnedComp: boolean;
+  unlockable: boolean;
+}
+
+export interface DetectedAugmentSlot {
+  slot: number;
+  box: NormalizedBox;
+  augmentId: string | null;
+  name: string | null;
+  rarityLabel: string | null;
+  editorialTier: string | null;
+  desc: string | null;
+  confidence: number;
+}
+
+export interface DetectedItemSlot {
+  slot: number;
+  itemId: string;
+  name: string;
+  confidence: number;
+  tier: string | null;
+  avgPlace: number | null;
+  winRate: number | null;
+  top4Rate: number | null;
+}
+
+export interface LiveDetectionFrame {
+  timestamp: number;
+  sourceName: string;
+  tftWindowFound: boolean;
+  scanDurationMs: number;
+  shop: DetectedShopSlot[];
+  augmentModalActive: boolean;
+  augments: DetectedAugmentSlot[];
+  items: DetectedItemSlot[];
+}
+
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  text: string;
+  imageDataUrl?: string;
+}
+
+export interface ChatMessage extends ChatTurn {
+  id: string;
+  timestamp: string;
+  meta?: string;
+}
+
+export interface OverlayHotkeyCaptureEvent {
+  imageDataUrl: string;
+  sourceName: string;
+  mode: 'chat' | 'comp_direction';
+  autoSend: boolean;
+}
+
+export interface AskCoachPayload {
+  messages: ChatTurn[];
+  stageContext?: string;
+  selectedComponents?: string[];
+  detectedSummary?: string;
+  pinnedCompSummary?: string;
+  mode?: 'chat' | 'comp_direction';
+}
+
+export interface TftOverlayApi {
+  getS19Data: () => Promise<S19DataBundle>;
+  getLiveStats: () => Promise<LiveStatsBundle>;
+  refreshLiveStats: () => Promise<LiveStatsBundle>;
+  getConfig: () => Promise<OverlayConfig>;
+  saveConfig: (partial: Partial<OverlayConfig>) => Promise<OverlayConfig>;
+  getLastDetection: () => Promise<LiveDetectionFrame | null>;
+  runScanOnce: () => Promise<LiveDetectionFrame | null>;
+  setAutoScan: (enabled: boolean) => Promise<OverlayConfig>;
+  setShowHud: (visible: boolean) => Promise<OverlayConfig>;
+  setPinnedComp: (compId: string | null) => Promise<OverlayConfig>;
+  updateCalibration: (cal: Partial<HudCalibration>) => Promise<OverlayConfig>;
+  testConnection: () => Promise<string>;
+  askCoach: (payload: AskCoachPayload) => Promise<string>;
+  transcribeAudio: (payload: { audioBase64: string; mimeType: string }) => Promise<string>;
+  captureScreen: () => Promise<{ imageDataUrl: string; sourceName: string }>;
+  setClickThrough: (enabled: boolean) => Promise<boolean>;
+  setOpacity: (opacity: number) => Promise<number>;
+  setCompactMode: (compact: boolean) => Promise<boolean>;
+  hideWindow: () => Promise<void>;
+  quitApp: () => Promise<void>;
+  copyText: (text: string) => Promise<boolean>;
+  onClickThroughChanged: (cb: (enabled: boolean) => void) => () => void;
+  onHotkeyCapture: (cb: (payload: OverlayHotkeyCaptureEvent) => void) => () => void;
+  onLiveDetection: (cb: (frame: LiveDetectionFrame) => void) => () => void;
+  onLiveStatsUpdated: (cb: (stats: LiveStatsBundle) => void) => () => void;
+  onConfigChanged: (cb: (cfg: OverlayConfig) => void) => () => void;
+}
+
+declare global {
+  interface Window {
+    tftOverlay?: TftOverlayApi;
+  }
+}
