@@ -13,6 +13,12 @@ import {
 import fs from 'node:fs';
 import path from 'node:path';
 import { askCoach, AskCoachPayload, testAiConnection, transcribeAudioWithGemini, TranscribeAudioPayload } from './aiClient';
+import {
+  checkAppUpdate,
+  downloadAndApplyAppUpdate,
+  getAppBuildInfo,
+  openReleaseDownloadPage,
+} from './appUpdateService';
 import { HudCalibration, loadConfig, OverlayConfig, readLowSpecModeEarly, saveConfig } from './configStore';
 import { checkAndUpdateDataPack } from './dataPackService';
 import { loadLiveStats, refreshLiveStats } from './liveStatsService';
@@ -267,6 +273,7 @@ function rebuildTrayMenu(): void {
     { label: '按需截圖問 AI (Alt+S)', click: () => void triggerHotkeyCapture('chat') },
     { label: '立即同步最新排位數據', click: () => void syncLiveStatsInBackground() },
     { label: '檢查資料包版本熱更新', click: () => void syncDataPackInBackground(true) },
+    { label: '檢查主程式 .exe 更新', click: () => void checkAppUpdateInBackground(true) },
     { type: 'separator' },
     { label: '結束掛件', click: () => app.quit() },
   ]);
@@ -389,6 +396,19 @@ async function syncDataPackInBackground(force = false): Promise<void> {
   }
 }
 
+async function checkAppUpdateInBackground(force = false): Promise<void> {
+  try {
+    const cfg = loadConfig();
+    if (!force && !cfg.autoCheckAppUpdate) return;
+    const result = await checkAppUpdate();
+    if (result.status === 'update_available' || force) {
+      broadcast('appUpdate:checked', result);
+    }
+  } catch (err) {
+    console.warn('Background app update check skipped:', err);
+  }
+}
+
 function registerShortcuts(): void {
   globalShortcut.register('Alt+A', () => {
     const cfg = loadConfig();
@@ -424,6 +444,18 @@ function registerIpc(): void {
     }
     return result;
   });
+  ipcMain.handle('appUpdate:getBuildInfo', () => getAppBuildInfo());
+  ipcMain.handle('appUpdate:check', async () => {
+    const result = await checkAppUpdate();
+    broadcast('appUpdate:checked', result);
+    return result;
+  });
+  ipcMain.handle('appUpdate:downloadAndApply', async () => {
+    return downloadAndApplyAppUpdate({
+      onProgress: (progress) => broadcast('appUpdate:progress', progress),
+    });
+  });
+  ipcMain.handle('appUpdate:openReleasePage', () => openReleaseDownloadPage());
   ipcMain.handle('config:get', () => loadConfig());
   ipcMain.handle('config:save', (_event, partial: Partial<OverlayConfig>) => {
     const updated = saveConfig(partial);
@@ -517,10 +549,11 @@ app.whenReady().then(() => {
   registerShortcuts();
 
   restartAutoScanLoop();
-  // Silently check hot-update data pack first, then refresh live ranked stats
+  // Silently check hot-update data pack, then refresh live ranked stats & check .exe release
   void syncDataPackInBackground(false).finally(() => {
     void syncLiveStatsInBackground();
   });
+  void checkAppUpdateInBackground(false);
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

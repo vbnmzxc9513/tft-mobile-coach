@@ -25,6 +25,7 @@ export interface OverlayConfig {
   calibration: HudCalibration;
   autoUpdateDataPack: boolean;
   dataPackBaseUrl: string;
+  autoCheckAppUpdate: boolean;
 }
 
 export interface UnlockCondition {
@@ -414,12 +415,57 @@ export interface DataPackUpdatedEvent {
   packStatus: DataPackStatus;
 }
 
+export interface AppBuildInfo {
+  appVersion: string;
+  gitSha: string;
+  builtAt: string;
+  repo: string;
+  releaseTag: string;
+  exeName: string;
+  isPortableExe: boolean;
+  portableExePath: string | null;
+}
+
+export interface RemoteAppReleaseMeta {
+  appVersion: string;
+  gitSha: string;
+  builtAt: string;
+  exeName: string;
+  sizeBytes: number;
+  sha256?: string;
+  releaseUrl: string;
+  downloadUrl: string;
+}
+
+export interface AppUpdateCheckResult {
+  status: 'update_available' | 'up_to_date' | 'error';
+  message: string;
+  local: AppBuildInfo;
+  remote?: RemoteAppReleaseMeta;
+}
+
+export interface AppUpdateDownloadProgress {
+  percent: number;
+  downloadedMB: number;
+  totalMB: number;
+}
+
+export interface AppUpdateApplyResult {
+  status: 'restarting' | 'downloaded' | 'error';
+  message: string;
+  savedPath?: string;
+}
+
 export interface TftOverlayApi {
   getS19Data: () => Promise<S19DataBundle>;
   getLiveStats: () => Promise<LiveStatsBundle>;
   refreshLiveStats: () => Promise<LiveStatsBundle>;
   getDataPackStatus: () => Promise<DataPackStatus>;
   checkDataPackUpdate: (force?: boolean) => Promise<DataPackUpdateResult>;
+  getAppBuildInfo: () => Promise<AppBuildInfo>;
+  checkAppUpdate: () => Promise<AppUpdateCheckResult>;
+  downloadAndApplyAppUpdate: () => Promise<AppUpdateApplyResult>;
+  openReleasePage: () => Promise<boolean>;
   getConfig: () => Promise<OverlayConfig>;
   saveConfig: (partial: Partial<OverlayConfig>) => Promise<OverlayConfig>;
   getLastDetection: () => Promise<LiveDetectionFrame | null>;
@@ -444,6 +490,8 @@ export interface TftOverlayApi {
   onLiveStatsUpdated: (cb: (stats: LiveStatsBundle) => void) => () => void;
   onConfigChanged: (cb: (cfg: OverlayConfig) => void) => () => void;
   onDataPackUpdated: (cb: (payload: DataPackUpdatedEvent) => void) => () => void;
+  onAppUpdateChecked: (cb: (result: AppUpdateCheckResult) => void) => () => void;
+  onAppUpdateProgress: (cb: (progress: AppUpdateDownloadProgress) => void) => () => void;
 }
 
 declare global {

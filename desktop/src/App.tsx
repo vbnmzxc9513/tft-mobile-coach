@@ -13,6 +13,9 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  AppBuildInfo,
+  AppUpdateCheckResult,
+  AppUpdateDownloadProgress,
   ChatMessage,
   DataPackStatus,
   HudCalibration,
@@ -52,6 +55,9 @@ export const App: React.FC = () => {
   const [s19, setS19] = useState<S19DataBundle | null>(null);
   const [liveStats, setLiveStats] = useState<LiveStatsBundle | null>(null);
   const [dataPackStatus, setDataPackStatus] = useState<DataPackStatus | null>(null);
+  const [appBuildInfo, setAppBuildInfo] = useState<AppBuildInfo | null>(null);
+  const [appUpdateCheck, setAppUpdateCheck] = useState<AppUpdateCheckResult | null>(null);
+  const [appUpdateProgress, setAppUpdateProgress] = useState<AppUpdateDownloadProgress | null>(null);
   const [config, setConfig] = useState<OverlayConfig | null>(null);
   const [detection, setDetection] = useState<LiveDetectionFrame | null>(null);
   const [activeTab, setActiveTab] = useState<TabKey>('live');
@@ -121,13 +127,15 @@ export const App: React.FC = () => {
       api.getConfig(),
       api.getLastDetection(),
       api.getDataPackStatus(),
+      api.getAppBuildInfo(),
     ])
-      .then(([bundle, stats, cfg, lastDet, packStatus]) => {
+      .then(([bundle, stats, cfg, lastDet, packStatus, buildInfo]) => {
         setS19(bundle);
         setLiveStats(stats);
         setConfig(cfg);
         setDetection(lastDet);
         setDataPackStatus(packStatus);
+        setAppBuildInfo(buildInfo);
         accumulatePoolFromFrame(lastDet);
       })
       .catch((err) => {
@@ -283,6 +291,12 @@ export const App: React.FC = () => {
       setLiveStats(ev.liveStats);
       setDataPackStatus(ev.packStatus);
     });
+    const unsubAppCheck = api.onAppUpdateChecked((res) => {
+      setAppUpdateCheck(res);
+    });
+    const unsubAppProg = api.onAppUpdateProgress((prog) => {
+      setAppUpdateProgress(prog);
+    });
     const unsubShot = api.onHotkeyCapture((ev) => {
       setCompact(false);
       setActiveTab('chat');
@@ -303,6 +317,8 @@ export const App: React.FC = () => {
       unsubStats();
       unsubCfg();
       unsubPack();
+      unsubAppCheck();
+      unsubAppProg();
       unsubShot();
     };
   }, [api, sendToCoach, accumulatePoolFromFrame]);
@@ -459,6 +475,26 @@ export const App: React.FC = () => {
         </div>
       )}
 
+      {appUpdateCheck?.status === 'update_available' && activeTab !== 'settings' && (
+        <button
+          onClick={() => setActiveTab('settings')}
+          style={{
+            background: 'rgba(245, 196, 81, 0.16)',
+            border: 'none',
+            borderBottom: '1px solid rgba(245, 196, 81, 0.35)',
+            color: '#fde68a',
+            fontSize: 11,
+            fontWeight: 700,
+            padding: '5px 10px',
+            cursor: 'pointer',
+            textAlign: 'center',
+            width: '100%',
+          }}
+        >
+          ⬆️ 發現 GitHub 新版主程式 .exe（{appUpdateCheck.remote?.gitSha}）· 點此前往一鍵更新 →
+        </button>
+      )}
+
       <nav className="nav-tabs five-cols">
         <button className={`nav-tab ${activeTab === 'live' ? 'active' : ''}`} onClick={() => setActiveTab('live')}>
           <Radar size={12} /> 自動
@@ -585,6 +621,9 @@ export const App: React.FC = () => {
         <SettingsTab
           config={config}
           dataPackStatus={dataPackStatus}
+          appBuildInfo={appBuildInfo}
+          appUpdateCheck={appUpdateCheck}
+          appUpdateProgress={appUpdateProgress}
           riotPolicyNote={s19.rules.riot_policy_note}
           onSaveConfig={async (partial) => {
             const updated = await api.saveConfig(partial);
@@ -600,6 +639,20 @@ export const App: React.FC = () => {
             }
             return res;
           }}
+          onCheckAppUpdate={async () => {
+            const res = await api.checkAppUpdate();
+            setAppUpdateCheck(res);
+            return res;
+          }}
+          onDownloadAndApplyAppUpdate={async () => {
+            setAppUpdateProgress({ percent: 0, downloadedMB: 0, totalMB: 0 });
+            try {
+              return await api.downloadAndApplyAppUpdate();
+            } finally {
+              setAppUpdateProgress(null);
+            }
+          }}
+          onOpenReleasePage={() => api.openReleasePage()}
         />
       )}
 

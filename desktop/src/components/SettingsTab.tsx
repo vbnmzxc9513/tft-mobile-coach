@@ -1,14 +1,40 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, CloudDownload, KeyRound, Radar, RefreshCw, ShieldAlert, Sliders, Wifi } from 'lucide-react';
-import type { AiProvider, DataPackStatus, DataPackUpdateResult, OverlayConfig } from '../types';
+import {
+  CheckCircle2,
+  CloudDownload,
+  Download,
+  ExternalLink,
+  KeyRound,
+  Radar,
+  RefreshCw,
+  ShieldAlert,
+  Sliders,
+  Wifi,
+} from 'lucide-react';
+import type {
+  AiProvider,
+  AppBuildInfo,
+  AppUpdateApplyResult,
+  AppUpdateCheckResult,
+  AppUpdateDownloadProgress,
+  DataPackStatus,
+  DataPackUpdateResult,
+  OverlayConfig,
+} from '../types';
 import { getOverlayApi } from '../lib/bridge';
 
 interface SettingsTabProps {
   config: OverlayConfig;
   dataPackStatus: DataPackStatus | null;
+  appBuildInfo: AppBuildInfo | null;
+  appUpdateCheck: AppUpdateCheckResult | null;
+  appUpdateProgress: AppUpdateDownloadProgress | null;
   riotPolicyNote: string;
   onSaveConfig: (next: Partial<OverlayConfig>) => Promise<void>;
   onCheckDataPackUpdate: (force?: boolean) => Promise<DataPackUpdateResult>;
+  onCheckAppUpdate: () => Promise<AppUpdateCheckResult>;
+  onDownloadAndApplyAppUpdate: () => Promise<AppUpdateApplyResult>;
+  onOpenReleasePage: () => Promise<boolean>;
 }
 
 const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'];
@@ -17,9 +43,15 @@ const OPENAI_MODELS = ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'];
 export const SettingsTab: React.FC<SettingsTabProps> = ({
   config,
   dataPackStatus,
+  appBuildInfo,
+  appUpdateCheck,
+  appUpdateProgress,
   riotPolicyNote,
   onSaveConfig,
   onCheckDataPackUpdate,
+  onCheckAppUpdate,
+  onDownloadAndApplyAppUpdate,
+  onOpenReleasePage,
 }) => {
   const [draft, setDraft] = useState<OverlayConfig>(config);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
@@ -27,6 +59,9 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   const [testing, setTesting] = useState(false);
   const [checkingPack, setCheckingPack] = useState(false);
   const [packResult, setPackResult] = useState<DataPackUpdateResult | null>(null);
+  const [checkingApp, setCheckingApp] = useState(false);
+  const [downloadingApp, setDownloadingApp] = useState(false);
+  const [applyAppResult, setApplyAppResult] = useState<AppUpdateApplyResult | null>(null);
 
   useEffect(() => {
     setDraft(config);
@@ -67,6 +102,28 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     }
   };
 
+  const handleCheckApp = async () => {
+    setCheckingApp(true);
+    setApplyAppResult(null);
+    try {
+      await onSaveConfig({ autoCheckAppUpdate: draft.autoCheckAppUpdate });
+      await onCheckAppUpdate();
+    } finally {
+      setCheckingApp(false);
+    }
+  };
+
+  const handleDownloadApp = async () => {
+    setDownloadingApp(true);
+    setApplyAppResult(null);
+    try {
+      const res = await onDownloadAndApplyAppUpdate();
+      setApplyAppResult(res);
+    } finally {
+      setDownloadingApp(false);
+    }
+  };
+
   const updateProvider = (provider: AiProvider) => {
     setDraft((prev) => ({ ...prev, provider }));
   };
@@ -74,6 +131,137 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   return (
     <div className="tab-body">
       <div className="scroll-pane">
+        {/* App .exe GitHub Release Auto-Updater Card */}
+        <div
+          className="card"
+          style={{
+            borderColor:
+              appUpdateCheck?.status === 'update_available'
+                ? 'rgba(52, 211, 153, 0.7)'
+                : 'rgba(34, 211, 238, 0.35)',
+            background:
+              appUpdateCheck?.status === 'update_available'
+                ? 'linear-gradient(180deg, rgba(52, 211, 153, 0.14), rgba(21, 28, 46, 0.9))'
+                : undefined,
+          }}
+        >
+          <div className="section-label">
+            <span style={{ display: 'flex', alignItems: 'center', gap: 5, color: '#67e8f9' }}>
+              <Download size={12} /> 主程式 .exe 檢查更新（GitHub Releases）
+            </span>
+            {appBuildInfo && (
+              <span className="patch-badge">
+                v{appBuildInfo.appVersion} · {appBuildInfo.gitSha}
+              </span>
+            )}
+          </div>
+
+          <div style={{ fontSize: 11, color: '#cbd5e1', marginBottom: 7 }}>
+            模式：{appBuildInfo?.isPortableExe ? 'Windows 免安裝可攜版（支援一鍵下載並自動替換重啟）' : '標準／預覽模式（下載最新 .exe 到下載資料夾）'}
+          </div>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11.5, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={draft.autoCheckAppUpdate}
+              onChange={(e) => {
+                const val = e.target.checked;
+                setDraft({ ...draft, autoCheckAppUpdate: val });
+                void onSaveConfig({ autoCheckAppUpdate: val });
+              }}
+            />
+            <span>啟動掛件時自動檢查 GitHub 最新版 .exe</span>
+          </label>
+
+          <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+            <button
+              className="btn-primary"
+              style={{ flex: 1 }}
+              disabled={checkingApp || downloadingApp}
+              onClick={() => void handleCheckApp()}
+            >
+              <RefreshCw size={12} /> {checkingApp ? '檢查 GitHub 中…' : '檢查新版 .exe'}
+            </button>
+            <button
+              className="btn-secondary"
+              disabled={downloadingApp}
+              onClick={() => void onOpenReleasePage()}
+              title="於瀏覽器開啟 GitHub Releases 下載頁"
+            >
+              <ExternalLink size={12} /> 下載頁
+            </button>
+          </div>
+
+          {appUpdateCheck && (
+            <div
+              style={{
+                marginTop: 6,
+                fontSize: 11,
+                color:
+                  appUpdateCheck.status === 'update_available'
+                    ? '#34d399'
+                    : appUpdateCheck.status === 'error'
+                    ? '#fb7185'
+                    : '#22d3ee',
+                wordBreak: 'break-word',
+              }}
+            >
+              {appUpdateCheck.message}
+            </div>
+          )}
+
+          {appUpdateCheck?.status === 'update_available' && (
+            <button
+              className="btn-primary"
+              style={{ width: '100%', marginTop: 7, background: 'linear-gradient(135deg, #10b981, #059669)', color: '#fff' }}
+              disabled={downloadingApp}
+              onClick={() => void handleDownloadApp()}
+            >
+              <Download size={13} />{' '}
+              {downloadingApp
+                ? `下載更新中 ${appUpdateProgress ? `${appUpdateProgress.percent}%（${appUpdateProgress.downloadedMB}/${appUpdateProgress.totalMB} MB）` : '…'}`
+                : appBuildInfo?.isPortableExe
+                ? '一鍵下載並自動替換重啟 .exe（含 SHA-256 校驗）'
+                : '下載最新版 .exe（含 SHA-256 校驗）'}
+            </button>
+          )}
+
+          {downloadingApp && appUpdateProgress && (
+            <div
+              style={{
+                marginTop: 6,
+                height: 6,
+                borderRadius: 999,
+                background: 'rgba(15, 23, 42, 0.85)',
+                overflow: 'hidden',
+                border: '1px solid rgba(52, 211, 153, 0.4)',
+              }}
+            >
+              <div
+                style={{
+                  width: `${appUpdateProgress.percent}%`,
+                  height: '100%',
+                  background: 'linear-gradient(90deg, #22d3ee, #34d399)',
+                  transition: 'width 0.15s ease',
+                }}
+              />
+            </div>
+          )}
+
+          {applyAppResult && (
+            <div
+              style={{
+                marginTop: 6,
+                fontSize: 11,
+                color: applyAppResult.status === 'error' ? '#fb7185' : '#34d399',
+                wordBreak: 'break-word',
+              }}
+            >
+              {applyAppResult.message}
+            </div>
+          )}
+        </div>
+
         {/* Patch-Adaptive Data Pack Hot-Update Card */}
         <div className="card card-gold">
           <div className="section-label">

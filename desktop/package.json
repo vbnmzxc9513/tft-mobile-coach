@@ -5,9 +5,9 @@
   "main": "dist-electron/main.js",
   "private": true,
   "scripts": {
-    "dev": "concurrently -k \"vite --port 5173\" \"tsc -p tsconfig.electron.json && wait-on http://localhost:5173 && electron . --dev\"",
+    "dev": "concurrently -k \"vite --port 5173\" \"tsc -p tsconfig.electron.json && node scripts/write-build-info.mjs && wait-on http://localhost:5173 && electron . --dev\"",
     "dev:web": "vite --port 5173",
-    "build:electron": "tsc -p tsconfig.electron.json",
+    "build:electron": "tsc -p tsconfig.electron.json && node scripts/write-build-info.mjs",
     "build:renderer": "tsc -p tsconfig.json --noEmit && vite build",
     "build": "npm run build:electron && npm run build:renderer",
     "start": "npm run build && electron .",

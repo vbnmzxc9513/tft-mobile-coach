@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { HudCalibration, OverlayConfig } from './configStore';
 import type { AskCoachPayload, TranscribeAudioPayload } from './aiClient';
+import type { AppUpdateCheckResult, AppUpdateDownloadProgress } from './appUpdateService';
 import type { LiveStatsBundle } from './liveStatsService';
 import type { DataPackStatus, S19Bundle } from './s19Data';
 import type { LiveDetectionFrame } from './visionEngine';
@@ -24,6 +25,10 @@ const api = {
   refreshLiveStats: () => ipcRenderer.invoke('stats:refresh'),
   getDataPackStatus: () => ipcRenderer.invoke('datapack:getStatus'),
   checkDataPackUpdate: (force = false) => ipcRenderer.invoke('datapack:checkUpdate', force),
+  getAppBuildInfo: () => ipcRenderer.invoke('appUpdate:getBuildInfo'),
+  checkAppUpdate: () => ipcRenderer.invoke('appUpdate:check'),
+  downloadAndApplyAppUpdate: () => ipcRenderer.invoke('appUpdate:downloadAndApply'),
+  openReleasePage: () => ipcRenderer.invoke('appUpdate:openReleasePage'),
   getConfig: () => ipcRenderer.invoke('config:get'),
   saveConfig: (partial: Partial<OverlayConfig>) => ipcRenderer.invoke('config:save', partial),
   // Non-LLM automated detection & HUD controls
@@ -75,6 +80,16 @@ const api = {
     const listener = (_event: Electron.IpcRendererEvent, payload: DataPackUpdatedEvent) => cb(payload);
     ipcRenderer.on('datapack:updated', listener);
     return () => ipcRenderer.removeListener('datapack:updated', listener);
+  },
+  onAppUpdateChecked: (cb: (result: AppUpdateCheckResult) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, result: AppUpdateCheckResult) => cb(result);
+    ipcRenderer.on('appUpdate:checked', listener);
+    return () => ipcRenderer.removeListener('appUpdate:checked', listener);
+  },
+  onAppUpdateProgress: (cb: (progress: AppUpdateDownloadProgress) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, progress: AppUpdateDownloadProgress) => cb(progress);
+    ipcRenderer.on('appUpdate:progress', listener);
+    return () => ipcRenderer.removeListener('appUpdate:progress', listener);
   },
 };
 

@@ -1,4 +1,7 @@
 import type {
+  AppBuildInfo,
+  AppUpdateCheckResult,
+  AppUpdateDownloadProgress,
   AskCoachPayload,
   DataPackStatus,
   DataPackUpdatedEvent,
@@ -40,6 +43,7 @@ const DEFAULT_WEB_CONFIG: OverlayConfig = {
   },
   autoUpdateDataPack: true,
   dataPackBaseUrl: 'https://raw.githubusercontent.com/vbnmzxc9513/tft-mobile-coach/main/S19',
+  autoCheckAppUpdate: true,
 };
 
 function loadWebConfig(): OverlayConfig {
@@ -233,6 +237,17 @@ function createWebFallbackApi(): TftOverlayApi {
     activeDir: 'S19 (內建快照)',
   };
 
+  const webBuildInfo: AppBuildInfo = {
+    appVersion: '0.1.0',
+    gitSha: 'web-preview',
+    builtAt: s19Current.updated_at || '',
+    repo: 'vbnmzxc9513/tft-mobile-coach',
+    releaseTag: 'latest-portable',
+    exeName: 'TFT-S19-Coach-Portable.exe',
+    isPortableExe: false,
+    portableExePath: null,
+  };
+
   return {
     getS19Data: async () => bundle,
     getLiveStats: async () => liveStats,
@@ -244,6 +259,30 @@ function createWebFallbackApi(): TftOverlayApi {
       pack: webPackStatus,
       remotePackVersion: webPackStatus.packVersion,
     }),
+    getAppBuildInfo: async () => webBuildInfo,
+    checkAppUpdate: async () => ({
+      status: 'up_to_date',
+      message: '網頁預覽模式；於 Windows .exe 執行時會自動檢查 GitHub Releases 最新版本並支援一鍵下載更新。',
+      local: webBuildInfo,
+      remote: {
+        appVersion: '0.1.0',
+        gitSha: 'latest',
+        builtAt: s19Current.updated_at || '',
+        exeName: 'TFT-S19-Coach-Portable.exe',
+        sizeBytes: 75855382,
+        releaseUrl: 'https://github.com/vbnmzxc9513/tft-mobile-coach/releases/tag/latest-portable',
+        downloadUrl:
+          'https://github.com/vbnmzxc9513/tft-mobile-coach/releases/download/latest-portable/TFT-S19-Coach-Portable.exe',
+      },
+    }),
+    downloadAndApplyAppUpdate: async () => ({
+      status: 'downloaded',
+      message: '請直接開啟 GitHub Release 頁面下載 Windows 免安裝 .exe。',
+    }),
+    openReleasePage: async () => {
+      window.open('https://github.com/vbnmzxc9513/tft-mobile-coach/releases/tag/latest-portable', '_blank');
+      return true;
+    },
     getConfig: async () => loadWebConfig(),
     saveConfig: async (partial) => saveWeb(partial),
     getLastDetection: async () => demoFrame,
@@ -281,6 +320,8 @@ function createWebFallbackApi(): TftOverlayApi {
     onLiveStatsUpdated: (_cb: (stats: LiveStatsBundle) => void) => () => {},
     onConfigChanged: (_cb: (cfg: OverlayConfig) => void) => () => {},
     onDataPackUpdated: (_cb: (payload: DataPackUpdatedEvent) => void) => () => {},
+    onAppUpdateChecked: (_cb: (result: AppUpdateCheckResult) => void) => () => {},
+    onAppUpdateProgress: (_cb: (progress: AppUpdateDownloadProgress) => void) => () => {},
   };
 }
 

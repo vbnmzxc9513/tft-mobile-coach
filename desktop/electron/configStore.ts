@@ -30,6 +30,7 @@ export interface OverlayConfig {
   // Patch-adaptive hot-update data pack settings
   autoUpdateDataPack: boolean;
   dataPackBaseUrl: string;
+  autoCheckAppUpdate: boolean;
 }
 
 export const DEFAULT_DATA_PACK_BASE_URL =
@@ -57,6 +58,7 @@ export const DEFAULT_CONFIG: OverlayConfig = {
   },
   autoUpdateDataPack: true,
   dataPackBaseUrl: DEFAULT_DATA_PACK_BASE_URL,
+  autoCheckAppUpdate: true,
 };
 
 interface StoredPayload extends Omit<OverlayConfig, 'geminiApiKey' | 'openaiApiKey'> {
@@ -148,6 +150,8 @@ export function loadConfig(): OverlayConfig {
         typeof raw.dataPackBaseUrl === 'string' && raw.dataPackBaseUrl.trim()
           ? raw.dataPackBaseUrl.trim().replace(/\/+$/, '')
           : DEFAULT_DATA_PACK_BASE_URL,
+      autoCheckAppUpdate:
+        typeof raw.autoCheckAppUpdate === 'boolean' ? raw.autoCheckAppUpdate : DEFAULT_CONFIG.autoCheckAppUpdate,
     };
   } catch {
     return { ...DEFAULT_CONFIG, calibration: { ...DEFAULT_CONFIG.calibration } };
@@ -190,6 +194,7 @@ export function saveConfig(next: Partial<OverlayConfig>): OverlayConfig {
     calibration: merged.calibration,
     autoUpdateDataPack: merged.autoUpdateDataPack,
     dataPackBaseUrl: merged.dataPackBaseUrl,
+    autoCheckAppUpdate: merged.autoCheckAppUpdate,
   };
 
   const filePath = getConfigPath();
