@@ -14,18 +14,23 @@ import {
 } from 'lucide-react';
 import type { LiveCompStat, LiveDetectionFrame, S19DataBundle } from '../types';
 import type { CompRecommendation, StageRecommendationResult } from '../lib/compEngine';
+import type { GoldPrEvaluation } from '../lib/economyEngine';
 import { getOverlayApi } from '../lib/bridge';
+import { GoldPrCard } from './GoldPrCard';
 
 interface CompAdvisorTabProps {
   s19: S19DataBundle;
   stageNum: number;
   currentLevel: number;
+  goldEvaluation: GoldPrEvaluation;
   selectedComponentIds: string[];
   poolUnitIds: string[];
   detection: LiveDetectionFrame | null;
   recommendationResult: StageRecommendationResult;
   onChangeStage: (stageNum: number) => void;
   onChangeLevel: (level: number) => void;
+  onChangeRound: (round: string) => void;
+  onChangeGold: (gold: number) => void;
   onToggleComponent: (id: string) => void;
   onClearComponents: () => void;
   onResetPool: () => void;
@@ -46,12 +51,15 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
   s19,
   stageNum,
   currentLevel,
+  goldEvaluation,
   selectedComponentIds,
   poolUnitIds,
   detection,
   recommendationResult,
   onChangeStage,
   onChangeLevel,
+  onChangeRound,
+  onChangeGold,
   onToggleComponent,
   onClearComponents,
   onResetPool,
@@ -387,6 +395,14 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Full Gold PR & Economy Evaluation Card */}
+        <GoldPrCard
+          evaluation={goldEvaluation}
+          stageNum={stageNum}
+          onChangeRound={onChangeRound}
+          onChangeGold={onChangeGold}
+        />
 
         {/* Pivot Decision Prompt */}
         {showPivotBanner && pivot && (

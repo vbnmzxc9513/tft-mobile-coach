@@ -23,6 +23,7 @@ import type {
 } from './types';
 import { getOverlayApi, isElectronRuntime } from './lib/bridge';
 import { computeStageCompRecommendations } from './lib/compEngine';
+import { DEFAULT_ROUND_BY_STAGE, evaluateGoldPr } from './lib/economyEngine';
 import { LiveHudTab } from './components/LiveHudTab';
 import { StatsTab } from './components/StatsTab';
 import { CompAdvisorTab } from './components/CompAdvisorTab';
@@ -59,15 +60,29 @@ export const App: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [stageNum, setStageNum] = useState<number>(2);
   const [currentLevel, setCurrentLevel] = useState<number>(4);
+  const [currentRound, setCurrentRound] = useState<string>(DEFAULT_ROUND_BY_STAGE[2]);
+  const [currentGold, setCurrentGold] = useState<number>(18);
   const [selectedComponentIds, setSelectedComponentIds] = useState<string[]>([]);
   const [poolUnitIds, setPoolUnitIds] = useState<string[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const goldEvaluation = useMemo(
+    () =>
+      evaluateGoldPr({
+        round: currentRound,
+        stageNum,
+        currentLevel,
+        gold: currentGold,
+      }),
+    [currentRound, stageNum, currentLevel, currentGold]
+  );
+
   const messagesRef = useRef<ChatMessage[]>(messages);
   messagesRef.current = messages;
   const stageLabel = `階段 ${stageNum}${stageNum >= 5 ? '+' : ''} · Lv${currentLevel}`;
-  const stageRef = useRef(stageLabel);
-  stageRef.current = stageLabel;
+  const stageContextFull = `${stageLabel} · ${currentRound} · 金錢 ${currentGold}金（PR ${goldEvaluation.pr}，${goldEvaluation.verdictLabel}）`;
+  const stageRef = useRef(stageContextFull);
+  stageRef.current = stageContextFull;
   const compIdsRef = useRef(selectedComponentIds);
   compIdsRef.current = selectedComponentIds;
   const s19Ref = useRef<S19DataBundle | null>(s19);
@@ -113,6 +128,7 @@ export const App: React.FC = () => {
   const handleStageChange = useCallback((nextStage: number) => {
     setStageNum(nextStage);
     setCurrentLevel(DEFAULT_LEVEL_BY_STAGE[nextStage] ?? 6);
+    setCurrentRound(DEFAULT_ROUND_BY_STAGE[nextStage] ?? '3-2');
   }, []);
 
   const selectedComponentNames = useMemo(() => {
@@ -139,8 +155,19 @@ export const App: React.FC = () => {
       poolChampionIds: poolUnitIds,
       detection,
       pinnedCompId: config?.pinnedCompId || null,
+      goldPr: goldEvaluation.pr,
     });
-  }, [s19, liveStats, stageNum, currentLevel, selectedComponentIds, poolUnitIds, detection, config?.pinnedCompId]);
+  }, [
+    s19,
+    liveStats,
+    stageNum,
+    currentLevel,
+    selectedComponentIds,
+    poolUnitIds,
+    detection,
+    config?.pinnedCompId,
+    goldEvaluation.pr,
+  ]);
 
   const buildDetectedSummary = useCallback((): string | undefined => {
     const det = detectionRef.current;
@@ -292,9 +319,9 @@ export const App: React.FC = () => {
 
   const handleAskAiDirection = async (extraNote: string, withScreenshot: boolean) => {
     const notePart = extraNote.trim() ? `\n補充盤面與來牌：${extraNote.trim()}` : '';
-    const prompt = `我目前在 ${stageLabel}，手上散件：${
+    const prompt = `我目前在 ${stageContextFull}，手上散件：${
       selectedComponentNames.length ? selectedComponentNames.join('、') : '未指定'
-    }。請考量各陣容的啟動等級（5/6/7/8/9等），告訴我現在最推薦的陣容或是否需要轉陣、核心主C與副角分配及現在該怎麼操作。${notePart}`;
+    }。請考量各陣容的啟動等級（5/6/7/8/9等）與我目前的經濟健康度，告訴我現在最推薦的陣容或是否需要轉陣、核心主C與副角分配及現在該怎麼操作。${notePart}`;
 
     if (withScreenshot) {
       try {
@@ -442,9 +469,12 @@ export const App: React.FC = () => {
           detection={detection}
           stageNum={stageNum}
           currentLevel={currentLevel}
+          goldEvaluation={goldEvaluation}
           recommendationResult={recommendationResult}
           onChangeStage={handleStageChange}
           onChangeLevel={setCurrentLevel}
+          onChangeRound={setCurrentRound}
+          onChangeGold={setCurrentGold}
           onToggleAutoScan={async (enabled) => {
             const updated = await api.setAutoScan(enabled);
             setConfig(updated);
@@ -480,12 +510,15 @@ export const App: React.FC = () => {
           s19={s19}
           stageNum={stageNum}
           currentLevel={currentLevel}
+          goldEvaluation={goldEvaluation}
           selectedComponentIds={selectedComponentIds}
           poolUnitIds={poolUnitIds}
           detection={detection}
           recommendationResult={recommendationResult}
           onChangeStage={handleStageChange}
           onChangeLevel={setCurrentLevel}
+          onChangeRound={setCurrentRound}
+          onChangeGold={setCurrentGold}
           onToggleComponent={(id) =>
             setSelectedComponentIds((prev) =>
               prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
@@ -522,7 +555,7 @@ export const App: React.FC = () => {
           pendingImage={pendingImage}
           isLoading={isLoading}
           config={config}
-          selectedStage={stageLabel}
+          selectedStage={stageContextFull}
           selectedComponentNames={selectedComponentNames}
           onSetPendingImage={setPendingImage}
           onCaptureScreen={handleManualCapture}
@@ -545,8 +578,11 @@ export const App: React.FC = () => {
 
       <footer className="status-bar">
         <span>
-          {isElectronRuntime() ? (config.autoScanEnabled ? '🟢 自動偵測中' : '⚪ 偵測已暫停') : '網頁預覽'} ·{' '}
-          {stageLabel}
+          {isElectronRuntime() ? (config.autoScanEnabled ? '🟢 自動' : '⚪ 暫停') : '預覽'} · {currentRound} Lv
+          {currentLevel} ·{' '}
+          <strong style={{ color: goldEvaluation.statusColor }}>
+            {currentGold}金 PR{goldEvaluation.pr}
+          </strong>
         </span>
         <span>
           <span className="hotkey-kbd">Alt+A</span> 偵測 · <span className="hotkey-kbd">Alt+T</span> 穿透 ·{' '}

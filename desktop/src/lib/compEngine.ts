@@ -131,6 +131,7 @@ export function computeStageCompRecommendations(params: {
   detection: LiveDetectionFrame | null;
   pinnedCompId: string | null;
   searchText?: string;
+  goldPr?: number;
 }): StageRecommendationResult {
   const {
     liveComps,
@@ -142,6 +143,7 @@ export function computeStageCompRecommendations(params: {
     detection,
     pinnedCompId,
     searchText = '',
+    goldPr,
   } = params;
 
   const craftableCompMap = new Map(craftableItems.map((i) => [i.id, i.components]));
@@ -201,15 +203,42 @@ export function computeStageCompRecommendations(params: {
       keywordBonus = tokens.filter((t) => hay.includes(t)).length * 4;
     }
 
+    // 5. Economy PR adjustment (e.g. Fast 9 needs high economy; low economy favors cheaper spikes)
+    let econScore = 0;
+    let actionNow = timing.actionNow;
+    if (typeof goldPr === 'number' && timing.status !== 'too_late') {
+      if (comp.activationLevel >= 9) {
+        if (goldPr < 35) {
+          econScore -= 4.5;
+          actionNow = `⚠️ 目前經濟偏少（PR ${goldPr}），不建議強衝 9 等，優先 8 等穩血！${actionNow}`;
+        } else if (goldPr >= 75) {
+          econScore += 2.5;
+          actionNow = `💰 經濟大領先（PR ${goldPr}），非常適合衝 9 等上限！${actionNow}`;
+        }
+      } else if (comp.activationLevel === 8) {
+        if (goldPr < 25 && currentStageNum >= 4) {
+          econScore -= 1.8;
+          actionNow = `⚠️ 目前經濟吃緊（PR ${goldPr}），4 階段升 8 預算有限，先鎖定二星前排止血再補副角。${actionNow}`;
+        } else if (goldPr >= 75) {
+          econScore += 1.0;
+        }
+      } else if (comp.activationLevel <= 6 && timing.status === 'spike_now') {
+        if (goldPr >= 70) {
+          econScore += 1.2;
+          actionNow = `💰 經濟健康（PR ${goldPr}），可穩卡 50 金利息慢刷追三星。${actionNow}`;
+        }
+      }
+    }
+
     const totalScore =
-      Math.round((metaStrength + timing.timingScore + unitMatchScore + componentScore + keywordBonus) * 10) / 10;
+      Math.round((metaStrength + timing.timingScore + unitMatchScore + componentScore + keywordBonus + econScore) * 10) / 10;
 
     return {
       comp,
       score: totalScore,
       windowStatus: timing.status,
       windowBadge: timing.badge,
-      actionNow: timing.actionNow,
+      actionNow,
       matchedUnitNames,
       matchedComponentCount,
       isPinned,

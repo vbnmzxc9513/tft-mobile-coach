@@ -17,7 +17,9 @@ import {
 } from 'lucide-react';
 import type { HudCalibration, LiveCompStat, LiveDetectionFrame, LiveStatsBundle, OverlayConfig, S19DataBundle } from '../types';
 import type { StageRecommendationResult } from '../lib/compEngine';
+import type { GoldPrEvaluation } from '../lib/economyEngine';
 import { getOverlayApi } from '../lib/bridge';
+import { GoldPrCard } from './GoldPrCard';
 
 interface LiveHudTabProps {
   s19: S19DataBundle;
@@ -26,9 +28,12 @@ interface LiveHudTabProps {
   detection: LiveDetectionFrame | null;
   stageNum: number;
   currentLevel: number;
+  goldEvaluation: GoldPrEvaluation;
   recommendationResult: StageRecommendationResult;
   onChangeStage: (stageNum: number) => void;
   onChangeLevel: (level: number) => void;
+  onChangeRound: (round: string) => void;
+  onChangeGold: (gold: number) => void;
   onToggleAutoScan: (enabled: boolean) => Promise<void>;
   onToggleShowHud: (visible: boolean) => Promise<void>;
   onScanOnce: () => Promise<void>;
@@ -47,9 +52,12 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
   detection,
   stageNum,
   currentLevel,
+  goldEvaluation,
   recommendationResult,
   onChangeStage,
   onChangeLevel,
+  onChangeRound,
+  onChangeGold,
   onToggleAutoScan,
   onToggleShowHud,
   onScanOnce,
@@ -230,6 +238,15 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
             })()}
           </div>
         )}
+
+        {/* Stage Gold PR Card */}
+        <GoldPrCard
+          evaluation={goldEvaluation}
+          stageNum={stageNum}
+          compact
+          onChangeRound={onChangeRound}
+          onChangeGold={onChangeGold}
+        />
 
         {/* Calibration Drawer */}
         {showCalibration && (
