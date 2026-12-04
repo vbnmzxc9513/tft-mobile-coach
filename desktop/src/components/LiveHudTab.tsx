@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -22,6 +22,8 @@ import type { GoldPrEvaluation } from '../lib/economyEngine';
 import { getOverlayApi, isAndroidRuntime } from '../lib/bridge';
 import { GoldPrCard } from './GoldPrCard';
 import { NextPickPanel } from './NextPickPanel';
+import { BoardUnitEditor } from './BoardUnitEditor';
+import { evaluateShopPickValues } from '../lib/shopPickValue';
 
 interface LiveHudTabProps {
   s19: S19DataBundle;
@@ -51,6 +53,15 @@ interface LiveHudTabProps {
   onOpenAdvisorTab: () => void;
   onOpenStatsTab: () => void;
   onAskAiWithContext: () => void;
+}
+
+function ShopScore({ score }: { score: number | null | undefined }) {
+  if (score == null) return <span style={{ color: '#94a3b8' }}>—</span>;
+  return (
+    <strong style={{ color: score > 0 ? '#6ee7b7' : score < 0 ? '#fca5a5' : '#cbd5e1' }}>
+      {score > 0 ? '+' : ''}{score} 分
+    </strong>
+  );
 }
 
 export const LiveHudTab: React.FC<LiveHudTabProps> = ({
@@ -92,6 +103,39 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
   const pinnedCurated = s19.comps.comps.find((c) => c.id === config.pinnedCompId) || null;
   const topPick = recommendationResult.topPick;
   const pivot = recommendationResult.pivotSuggestion;
+
+  const shopEvaluation = useMemo(() => evaluateShopPickValues({
+    s19,
+    liveStats,
+    shop: detection?.shop ?? [],
+    detectedTraits: detection?.activeTraits ?? [],
+    boardUnitIds,
+    pinnedCompId: config.pinnedCompId,
+    currentLevel,
+    stageNum,
+  }), [s19, liveStats, detection, boardUnitIds, config.pinnedCompId, currentLevel, stageNum]);
+
+  const boardEditor = (
+    <details>
+      <summary style={{ cursor: 'pointer', color: '#67e8f9' }}>編輯上場棋子（{boardUnitIds.length}）</summary>
+      <BoardUnitEditor
+        s19={s19}
+        boardUnitIds={boardUnitIds}
+        detection={detection}
+        onAddBoardUnit={onAddBoardUnit}
+        onRemoveBoardUnit={onRemoveBoardUnit}
+      />
+    </details>
+  );
+
+  const shopScoreContext = (
+    <div style={{ fontSize: 10.5, color: '#94a3b8', margin: '3px 0 6px' }}>
+      {shopEvaluation.source}
+      {shopEvaluation.source === '辨識羈絆' && '估分（未計換位）'}
+      {shopEvaluation.goalName && ` · 目標 ${shopEvaluation.goalName}`}
+      {' · 分數為加入棋子後的陣容價值變化'}
+    </div>
+  );
 
   const handleManualScan = async () => {
     setScanningNow(true);
@@ -243,20 +287,23 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
             )}
           </div>
 
-          {detectedShop.length > 0 && (
-            <div className="card" style={{ padding: '7px 9px' }}>
-              <strong>商店棋子歷史平均名次</strong>
-              <div style={{ fontSize: 12, marginTop: 4 }}>
-                {detectedShop.map((slot) => {
-                  const stat = liveStats.champions[slot.championId!];
-                  const placement = stat?.games > 0 && stat.avgPlace >= 1 && stat.avgPlace <= 8
-                    ? stat.avgPlace.toFixed(2)
-                    : '無樣本';
-                  return <span key={slot.slot} style={{ marginRight: 8 }}>{slot.name} · {placement}</span>;
-                })}
-              </div>
-            </div>
-          )}
+          <div className="card" style={{ padding: '7px 9px' }}>
+            <strong>商店選牌期望值</strong>
+            {shopScoreContext}
+            {detectedShop.length ? detectedShop.map((slot) => {
+              const pick = shopEvaluation.values.get(slot.slot);
+              return (
+                <div key={slot.slot} style={{ padding: '4px 0', borderBottom: '1px solid #334155' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                    <span>{slot.name}</span>
+                    <ShopScore score={pick?.score} />
+                  </div>
+                  {pick?.reason && <small style={{ color: '#94a3b8' }}>{pick.reason}</small>}
+                </div>
+              );
+            }) : <div style={{ fontSize: 11, color: '#94a3b8' }}>尚未辨識到商店棋子</div>}
+            <div style={{ marginTop: 6 }}>{boardEditor}</div>
+          </div>
 
           {/* 3. Adaptive Route Choices (Top 3 switchable routes ranked by LIVE board) */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 2px' }}>
@@ -381,39 +428,7 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
             );
           })}
 
-          {/* 4. Compact Detected Shop Verification Row */}
-          {detectedShop.length > 0 && (
-            <div className="card" style={{ padding: '6px 9px' }}>
-              <div style={{ fontSize: 10.5, color: '#94a3b8', marginBottom: 4 }}>
-                目前偵測到的商店牌（牌下方已同步顯示浮動標籤）
-              </div>
-              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                {detectedShop.map((s) => (
-                  <span
-                    key={`${s.slot}-${s.championId}`}
-                    className="patch-badge"
-                    style={{
-                      fontSize: 10.5,
-                      background: s.inPinnedComp
-                        ? 'rgba(245, 196, 81, 0.25)'
-                        : s.inTransitionPick
-                          ? 'rgba(34, 211, 238, 0.2)'
-                          : 'rgba(30, 41, 59, 0.85)',
-                      color: s.inPinnedComp ? '#fde68a' : s.inTransitionPick ? '#67e8f9' : '#e2e8f0',
-                      borderColor: s.inPinnedComp
-                        ? '#f5c451'
-                        : s.inTransitionPick
-                          ? '#22d3ee'
-                          : 'rgba(148,163,184,0.3)',
-                    }}
-                  >
-                    {s.inPinnedComp ? '★ ' : s.inTransitionPick ? '⚡ ' : ''}
-                    {s.name} {s.tier ? `(${s.tier})` : ''}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
+
         </div>
       </div>
     );
@@ -757,13 +772,15 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
         <div className="card">
           <div className="section-label">
             <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <Activity size={12} color="#34d399" /> 當前偵測到的商店（5 格即時數據）
+              <Activity size={12} color="#34d399" /> 商店選牌期望值
             </span>
           </div>
 
+          {shopScoreContext}
+          <div style={{ marginBottom: 6 }}>{boardEditor}</div>
           {!detection || detection.shop.every((s) => !s.championId) ? (
             <div style={{ fontSize: 11.5, color: '#94a3b8' }}>
-              尚未偵測到進行中的 TFT 商店畫面。進入對局（16:9 無邊框視窗）後會自動顯示每格角色 Tier、平均名次、前四率與勝率。
+              尚未偵測到進行中的 TFT 商店畫面。進入對局（16:9 無邊框視窗）後會依已登記的盤面或辨識羈絆試算。
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -788,6 +805,7 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
                   );
                 }
                 const stat = liveStats.champions[slot.championId];
+                const pick = shopEvaluation.values.get(slot.slot);
                 return (
                   <div
                     key={slot.slot}
@@ -812,9 +830,7 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
                         )}
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <span style={{ fontSize: 11, color: '#e2e8f0' }}>
-                          均 <strong style={{ color: '#fde68a' }}>#{slot.avgPlace?.toFixed(2)}</strong> · 勝 {slot.winRate}%
-                        </span>
+                        <ShopScore score={pick?.score} />
                         {slot.championId && !boardUnitIds.includes(slot.championId) && (
                           <button
                             className="icon-btn"
@@ -827,6 +843,7 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
                         )}
                       </div>
                     </div>
+                    {pick?.reason && <small style={{ color: '#94a3b8' }}>{pick.reason}</small>}
                     {stat && (
                       <div style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 3 }}>
                         {stat.traits.length > 0 && <span>羈絆：{stat.traits.join(' / ')}</span>}
