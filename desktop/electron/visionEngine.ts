@@ -390,11 +390,14 @@ export const localVisionMatcher = new LocalVisionMatcher();
 export async function runLiveScreenDetection(
   stats: LiveStatsBundle,
   pinnedUnitIds: Set<string>,
-  calibration: HudCalibration
+  calibration: HudCalibration,
+  lowSpecMode = true
 ): Promise<LiveDetectionFrame> {
   const display = screen.getPrimaryDisplay();
-  const targetW = Math.min(1280, display.size.width);
-  const targetH = Math.min(720, display.size.height);
+  const maxW = lowSpecMode ? 960 : 1280;
+  const maxH = lowSpecMode ? 540 : 720;
+  const targetW = Math.min(maxW, display.size.width);
+  const targetH = Math.min(maxH, display.size.height);
 
   const sources = await desktopCapturer.getSources({
     types: ['window', 'screen'],

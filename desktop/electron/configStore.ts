@@ -24,6 +24,7 @@ export interface OverlayConfig {
   autoScanEnabled: boolean;
   scanIntervalMs: number;
   showOnScreenHud: boolean;
+  lowSpecMode: boolean;
   pinnedCompId: string | null;
   calibration: HudCalibration;
   // Patch-adaptive hot-update data pack settings
@@ -45,8 +46,9 @@ export const DEFAULT_CONFIG: OverlayConfig = {
   autoSendOnHotkey: true,
   alwaysOnTop: true,
   autoScanEnabled: true,
-  scanIntervalMs: 1200,
+  scanIntervalMs: 1600,
   showOnScreenHud: true,
+  lowSpecMode: true,
   pinnedCompId: null,
   calibration: {
     shopYOffset: 0,
@@ -66,6 +68,17 @@ interface StoredPayload extends Omit<OverlayConfig, 'geminiApiKey' | 'openaiApiK
 
 function getConfigPath(): string {
   return path.join(app.getPath('userData'), 'tft-overlay-config.json');
+}
+
+export function readLowSpecModeEarly(): boolean {
+  try {
+    const filePath = getConfigPath();
+    if (!fs.existsSync(filePath)) return DEFAULT_CONFIG.lowSpecMode;
+    const raw = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as { lowSpecMode?: boolean };
+    return typeof raw.lowSpecMode === 'boolean' ? raw.lowSpecMode : DEFAULT_CONFIG.lowSpecMode;
+  } catch {
+    return DEFAULT_CONFIG.lowSpecMode;
+  }
 }
 
 function encryptSecret(secret: string): { enc?: string; plain?: string } {
@@ -116,6 +129,7 @@ export function loadConfig(): OverlayConfig {
           ? Math.min(5000, Math.max(600, raw.scanIntervalMs))
           : DEFAULT_CONFIG.scanIntervalMs,
       showOnScreenHud: typeof raw.showOnScreenHud === 'boolean' ? raw.showOnScreenHud : DEFAULT_CONFIG.showOnScreenHud,
+      lowSpecMode: typeof raw.lowSpecMode === 'boolean' ? raw.lowSpecMode : DEFAULT_CONFIG.lowSpecMode,
       pinnedCompId: typeof raw.pinnedCompId === 'string' ? raw.pinnedCompId : null,
       calibration: {
         shopYOffset:
@@ -171,6 +185,7 @@ export function saveConfig(next: Partial<OverlayConfig>): OverlayConfig {
     autoScanEnabled: merged.autoScanEnabled,
     scanIntervalMs: merged.scanIntervalMs,
     showOnScreenHud: merged.showOnScreenHud,
+    lowSpecMode: merged.lowSpecMode,
     pinnedCompId: merged.pinnedCompId,
     calibration: merged.calibration,
     autoUpdateDataPack: merged.autoUpdateDataPack,

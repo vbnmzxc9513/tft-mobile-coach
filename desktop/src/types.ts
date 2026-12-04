@@ -20,6 +20,7 @@ export interface OverlayConfig {
   autoScanEnabled: boolean;
   scanIntervalMs: number;
   showOnScreenHud: boolean;
+  lowSpecMode: boolean;
   pinnedCompId: string | null;
   calibration: HudCalibration;
   autoUpdateDataPack: boolean;

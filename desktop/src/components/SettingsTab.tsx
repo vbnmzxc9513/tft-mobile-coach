@@ -182,6 +182,15 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             <span>直接在遊戲畫面上方顯示浮動 Tier／勝率標籤（永久點擊穿透）</span>
           </label>
 
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 12, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={draft.lowSpecMode}
+              onChange={(e) => setDraft({ ...draft, lowSpecMode: e.target.checked })}
+            />
+            <span>低配備省顯卡模式（推薦 GTX 950 等 2GB 顯卡：零 VRAM 軟體渲染＋降採樣掃描，切換後重開生效）</span>
+          </label>
+
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8, fontSize: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>自動掃描頻率</span>

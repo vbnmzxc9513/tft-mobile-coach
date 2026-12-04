@@ -1,0 +1,76 @@
+name: Build Windows Portable EXE
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/build-windows-exe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-portable-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build Windows portable .exe (zero-install, GTX 950 low-spec ready)
+        working-directory: desktop
+        run: npm run pack:win
+
+      - name: Verify built .exe exists
+        shell: pwsh
+        run: |
+          $exe = "desktop/release/TFT-S19-Coach-Portable.exe"
+          if (-not (Test-Path $exe)) {
+            Write-Error "Expected portable executable not found at $exe"
+            exit 1
+          }
+          $item = Get-Item $exe
+          Write-Host "Built $($item.Name) ($([Math]::Round($item.Length / 1MB, 1)) MB)"
+
+      - name: Upload portable .exe as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TFT-S19-Coach-Portable-Windows-x64
+          path: desktop/release/TFT-S19-Coach-Portable.exe
+          retention-days: 30
+
+      - name: Publish / update rolling GitHub Release (latest-portable)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="latest-portable"
+          EXE="desktop/release/TFT-S19-Coach-Portable.exe"
+          cat << 'EOF' > release-notes.md
+          ## TFT S19 透明教練掛件（Windows x64 免安裝可攜版）
+
+          - **雙擊即用**：無需安裝 Node.js 或 Python，下載 `TFT-S19-Coach-Portable.exe` 直接執行。
+          - **預設開啟「低配備省顯卡模式」**：針對 GTX 950 等 2GB VRAM 顯示卡關閉 Electron GPU 硬體加速與毛玻璃特效，將顯卡資源 100% 留給聯盟戰棋。
+          - **免重裝熱更新**：啟動時會自動從 GitHub 檢查最新 S19 資料包（英雄／增幅／視覺指紋／經濟曲線）並熱重載。
+          - **遊戲設定提醒**：英雄聯盟／聯盟戰棋影像設定請選擇 **「無邊框視窗（Borderless）」**。
+          - **Windows SmartScreen 提醒**：因未購買商用程式碼簽章，首次開啟若跳出藍色提示框，點「其他資訊」→「仍要執行」即可。
+          EOF
+          sed -i 's/^          //' release-notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$EXE" --clobber
+            gh release edit "$TAG" --title "TFT S19 透明教練掛件 (Windows 免安裝最新版)" --notes-file release-notes.md
+          else
+            gh release create "$TAG" "$EXE" --title "TFT S19 透明教練掛件 (Windows 免安裝最新版)" --notes-file release-notes.md
+          fi

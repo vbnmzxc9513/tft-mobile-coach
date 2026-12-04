@@ -410,7 +410,7 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className={`hud-shell ${clickThrough ? 'click-through' : ''}`}>
+    <div className={`hud-shell ${clickThrough ? 'click-through' : ''} ${config.lowSpecMode ? 'low-spec' : ''}`}>
       <header className="titlebar">
         <div className="titlebar-left">
           <span className="brand-dot" />

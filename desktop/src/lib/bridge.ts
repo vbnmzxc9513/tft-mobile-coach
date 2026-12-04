@@ -29,8 +29,9 @@ const DEFAULT_WEB_CONFIG: OverlayConfig = {
   autoSendOnHotkey: true,
   alwaysOnTop: true,
   autoScanEnabled: true,
-  scanIntervalMs: 1200,
+  scanIntervalMs: 1600,
   showOnScreenHud: true,
+  lowSpecMode: true,
   pinnedCompId: null,
   calibration: {
     shopYOffset: 0,

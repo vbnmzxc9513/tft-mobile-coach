@@ -13,11 +13,17 @@ import {
 import fs from 'node:fs';
 import path from 'node:path';
 import { askCoach, AskCoachPayload, testAiConnection, transcribeAudioWithGemini, TranscribeAudioPayload } from './aiClient';
-import { HudCalibration, loadConfig, OverlayConfig, saveConfig } from './configStore';
+import { HudCalibration, loadConfig, OverlayConfig, readLowSpecModeEarly, saveConfig } from './configStore';
 import { checkAndUpdateDataPack } from './dataPackService';
 import { loadLiveStats, refreshLiveStats } from './liveStatsService';
 import { getActiveDataPackStatus, loadS19Bundle } from './s19Data';
 import { LiveDetectionFrame, runLiveScreenDetection } from './visionEngine';
+
+// Zero-VRAM optimization for older 2GB GPUs (e.g. GTX 950): disable Electron GPU process
+// so the overlay uses software rendering and leaves 100% of GPU/VRAM for TFT.
+if (readLowSpecModeEarly()) {
+  app.disableHardwareAcceleration();
+}
 
 let mainWindow: BrowserWindow | null = null;
 let hudWindow: BrowserWindow | null = null;
@@ -77,7 +83,7 @@ async function performAutoScan(): Promise<LiveDetectionFrame | null> {
     const cfg = loadConfig();
     const stats = loadLiveStats();
     const pinned = getPinnedUnitIds(cfg);
-    const frame = await runLiveScreenDetection(stats, pinned, cfg.calibration);
+    const frame = await runLiveScreenDetection(stats, pinned, cfg.calibration, cfg.lowSpecMode);
     lastDetection = frame;
     broadcast('vision:detection', frame);
     return frame;

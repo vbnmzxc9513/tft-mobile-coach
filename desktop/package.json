@@ -11,7 +11,8 @@
     "build:renderer": "tsc -p tsconfig.json --noEmit && vite build",
     "build": "npm run build:electron && npm run build:renderer",
     "start": "npm run build && electron .",
-    "pack:win": "npm run build && electron-builder --win --x64"
+    "pack:win": "npm run build && electron-builder --win portable --x64",
+    "pack:win:installer": "npm run build && electron-builder --win nsis --x64"
   },
   "dependencies": {
     "lucide-react": "^0.469.0",
@@ -22,7 +23,6 @@
     "@types/node": "^22.10.2",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.2",
     "electron": "^33.3.1",
     "electron-builder": "^25.1.8",
@@ -32,7 +32,7 @@
   },
   "build": {
     "appId": "com.tftcoach.s19overlay",
-    "productName": "TFT S19 透明教練掛件",
+    "productName": "TFT-S19-Coach",
     "directories": {
       "output": "release"
     },
@@ -46,20 +46,23 @@
         "from": "../S19",
         "to": "S19",
         "filter": [
-          "current.json",
-          "19.1-catalog.json",
-          "19.1-rules.json",
-          "19.1-comps.json",
-          "19.1-live-stats.json",
-          "19.1-fingerprints.json"
+          "*.json"
         ]
       }
     ],
     "win": {
       "target": [
-        "portable",
-        "nsis"
-      ]
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "TFT-S19-Coach-Portable.exe"
     }
   }
 }
