@@ -19,7 +19,7 @@ import {
 import type { HudCalibration, LiveCompStat, LiveDetectionFrame, LiveStatsBundle, OverlayConfig, S19DataBundle } from '../types';
 import type { StageRecommendationResult } from '../lib/compEngine';
 import type { GoldPrEvaluation } from '../lib/economyEngine';
-import { getOverlayApi } from '../lib/bridge';
+import { getOverlayApi, isAndroidRuntime } from '../lib/bridge';
 import { GoldPrCard } from './GoldPrCard';
 import { NextPickPanel } from './NextPickPanel';
 
@@ -82,7 +82,9 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
   onOpenStatsTab,
   onAskAiWithContext,
 }) => {
+  const isAndroid = isAndroidRuntime();
   const [showCalibration, setShowCalibration] = useState(false);
+  const [showMobileControls, setShowMobileControls] = useState(false);
   const [scanningNow, setScanningNow] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -106,6 +108,325 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
     setCopiedId(comp.id);
     setTimeout(() => setCopiedId((prev) => (prev === comp.id ? null : prev)), 2400);
   };
+
+  if (isAndroid) {
+    const adaptiveRoutes = (
+      recommendationResult.viableRecommendations.length > 0
+        ? recommendationResult.viableRecommendations
+        : recommendationResult.recommendations
+    ).slice(0, 3);
+    const activeRoute =
+      adaptiveRoutes.find((r) => r.comp.id === config.pinnedCompId) || adaptiveRoutes[0] || null;
+    const detectedShop = (detection?.shop || []).filter((s) => s.championId && s.name);
+    const detectedShopIds = new Set(detectedShop.map((s) => s.championId!));
+    const buyNowInShop = detectedShop.filter(
+      (s) => s.inPinnedComp || s.inTransitionPick || (activeRoute && activeRoute.comp.units.includes(s.championId!))
+    );
+    const activeTraits = detection?.activeTraits || [];
+    const detTel = detection?.telemetry;
+
+    return (
+      <div className="tab-body">
+        <div className="scroll-pane" style={{ gap: 8, padding: '8px 8px 14px' }}>
+          {/* 1. Compact 1-Line Live State Strip */}
+          <div className="card card-gold" style={{ padding: '7px 9px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 12 }}>
+                <span style={{ color: config.autoScanEnabled ? '#34d399' : '#94a3b8', fontWeight: 800 }}>
+                  {config.autoScanEnabled ? '●' : '○'} {detTel?.round || goldEvaluation.round}
+                </span>
+                <span style={{ color: '#e2e8f0', fontWeight: 700 }}>
+                  Lv{detTel?.level ?? currentLevel}
+                </span>
+                <span style={{ color: '#f5c451', fontWeight: 800 }}>
+                  {detTel?.gold ?? goldEvaluation.gold}金
+                </span>
+                <span style={{ fontSize: 10.5, color: '#67e8f9' }}>PR{goldEvaluation.pr}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <button
+                  className="icon-btn"
+                  style={{ padding: '3px 6px', fontSize: 10.5 }}
+                  onClick={() => void handleManualScan()}
+                  disabled={scanningNow}
+                  title="立即掃描盤面"
+                >
+                  <RefreshCw size={11} />
+                </button>
+                <button
+                  className={`icon-btn ${showMobileControls ? 'active' : ''}`}
+                  style={{ padding: '3px 7px', fontSize: 10.5 }}
+                  onClick={() => setShowMobileControls((v) => !v)}
+                >
+                  <SlidersHorizontal size={11} /> {showMobileControls ? '收起' : '微調'}
+                </button>
+              </div>
+            </div>
+
+            {activeTraits.length > 0 && (
+              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>
+                {activeTraits.map((tr) => (
+                  <span
+                    key={`${tr.slot}-${tr.traitId}`}
+                    className="patch-badge"
+                    style={{
+                      fontSize: 10.5,
+                      padding: '1px 6px',
+                      background: 'rgba(167, 139, 250, 0.22)',
+                      color: '#ede9fe',
+                      borderColor: 'rgba(167, 139, 250, 0.5)',
+                    }}
+                  >
+                    {tr.count != null ? `${tr.count} ` : ''}
+                    {tr.name}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {/* Collapsible Controls & Calibration (Hidden during normal combat) */}
+            {showMobileControls && (
+              <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(148,163,184,0.2)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div className="chip-row">
+                  <button
+                    className={`chip ${config.autoScanEnabled ? 'selected' : ''}`}
+                    onClick={() => void onToggleAutoScan(!config.autoScanEnabled)}
+                  >
+                    {config.autoScanEnabled ? '自動掃描：開' : '自動掃描：關'}
+                  </button>
+                  <button
+                    className={`chip ${config.showOnScreenHud ? 'cyan' : ''}`}
+                    onClick={() => void onToggleShowHud(!config.showOnScreenHud)}
+                  >
+                    {config.showOnScreenHud ? '商店浮標：開' : '商店浮標：關'}
+                  </button>
+                  <button
+                    className={`chip ${autoSyncTelemetry ? 'selected' : ''}`}
+                    onClick={() => onToggleAutoSyncTelemetry(!autoSyncTelemetry)}
+                  >
+                    {autoSyncTelemetry ? '自動同步：開' : '自動同步：關'}
+                  </button>
+                  <button
+                    className={`chip ${config.calibration.showBoxes ? 'selected' : ''}`}
+                    onClick={() => void onUpdateCalibration({ showBoxes: !config.calibration.showBoxes })}
+                  >
+                    {config.calibration.showBoxes ? '紅框校準：開' : '紅框校準：關'}
+                  </button>
+                </div>
+                <div className="chip-row" style={{ alignItems: 'center', fontSize: 11 }}>
+                  <span style={{ color: '#94a3b8' }}>階段</span>
+                  {[2, 3, 4, 5].map((st) => (
+                    <button
+                      key={st}
+                      className={`chip ${stageNum === st ? 'selected' : ''}`}
+                      onClick={() => onChangeStage(st)}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                  <span style={{ color: '#94a3b8', marginLeft: 4 }}>等</span>
+                  {[4, 5, 6, 7, 8, 9].map((lv) => (
+                    <button
+                      key={lv}
+                      className={`chip ${currentLevel === lv ? 'cyan' : ''}`}
+                      onClick={() => onChangeLevel(lv)}
+                    >
+                      {lv}
+                    </button>
+                  ))}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}>
+                  <span style={{ color: '#94a3b8' }}>金錢</span>
+                  <button className="chip" onClick={() => onChangeGold(Math.max(0, goldEvaluation.gold - 10))}>-10</button>
+                  <strong style={{ color: '#f5c451', minWidth: 34, textAlign: 'center' }}>{goldEvaluation.gold}</strong>
+                  <button className="chip" onClick={() => onChangeGold(Math.min(199, goldEvaluation.gold + 10))}>+10</button>
+                  <span style={{ color: '#94a3b8', marginLeft: 'auto', fontSize: 10 }}>
+                    {detection ? `${detection.scanDurationMs}ms` : '尚未掃描'}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 2. Instant Action & Buy-Now Banner */}
+          <div
+            className="card"
+            style={{
+              padding: '7px 9px',
+              background: buyNowInShop.length > 0 ? 'rgba(245, 196, 81, 0.14)' : 'rgba(15, 23, 42, 0.72)',
+              borderColor: buyNowInShop.length > 0 ? 'rgba(245, 196, 81, 0.55)' : 'rgba(34, 211, 238, 0.3)',
+            }}
+          >
+            {buyNowInShop.length > 0 && (
+              <div style={{ fontSize: 12, fontWeight: 800, color: '#fde68a', marginBottom: 3 }}>
+                🛒 商店直接拿：{buyNowInShop.map((s) => s.name).join('、')}
+              </div>
+            )}
+            <div style={{ fontSize: 11.5, color: '#e2e8f0', lineHeight: 1.4 }}>
+              {activeRoute?.actionNow || goldEvaluation.actionTip}
+            </div>
+          </div>
+
+          {/* 3. Adaptive Route Choices (Top 3 switchable routes ranked by LIVE board) */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 2px' }}>
+            <span style={{ fontSize: 11.5, fontWeight: 800, color: '#fde68a' }}>
+              🎯 自適應路線選項（依目前盤面即時排序）
+            </span>
+            <button
+              className="icon-btn"
+              style={{ fontSize: 10.5, padding: '2px 6px' }}
+              onClick={onOpenAdvisorTab}
+            >
+              全部 →
+            </button>
+          </div>
+
+          {adaptiveRoutes.map((rec, idx) => {
+            const isPinned = config.pinnedCompId === rec.comp.id;
+            const carryBuild = rec.comp.builds[0];
+            return (
+              <div
+                key={rec.comp.id}
+                className={`card ${isPinned ? 'card-gold' : ''}`}
+                style={{
+                  padding: '8px 9px',
+                  borderColor: isPinned
+                    ? 'rgba(245, 196, 81, 0.85)'
+                    : idx === 0
+                      ? 'rgba(34, 211, 238, 0.45)'
+                      : 'rgba(148, 163, 184, 0.22)',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
+                    <span className={`tier-pill tier-${rec.comp.tier}`}>{rec.comp.tier}</span>
+                    <span
+                      style={{
+                        fontWeight: 800,
+                        fontSize: 12.5,
+                        color: isPinned ? '#fde68a' : '#f8fafc',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {rec.comp.name}
+                    </span>
+                    <span style={{ fontSize: 10.5, color: '#94a3b8', whiteSpace: 'nowrap' }}>
+                      #{rec.comp.avgPlace.toFixed(2)}
+                    </span>
+                  </div>
+                  <button
+                    className={isPinned ? 'btn-primary' : 'btn-secondary'}
+                    style={{ padding: '3px 8px', fontSize: 10.5, whiteSpace: 'nowrap' }}
+                    onClick={() => void (isPinned ? onSetPinnedComp(null) : handleSelectAndCopy(rec.comp))}
+                  >
+                    {isPinned ? '★ 已鎖定' : '鎖定路線'}
+                  </button>
+                </div>
+
+                {/* Why this route fits your current board */}
+                {(rec.matchedTraitLabels.length > 0 || rec.inShopUnitNames.length > 0 || carryBuild) && (
+                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 5, fontSize: 10.5 }}>
+                    {rec.matchedTraitLabels.slice(0, 2).map((lbl) => (
+                      <span
+                        key={lbl}
+                        style={{
+                          padding: '1px 5px',
+                          borderRadius: 4,
+                          background: 'rgba(167, 139, 250, 0.22)',
+                          color: '#ddd6fe',
+                        }}
+                      >
+                        ✓ {lbl}
+                      </span>
+                    ))}
+                    {rec.inShopUnitNames.slice(0, 2).map((u) => (
+                      <span
+                        key={u}
+                        style={{
+                          padding: '1px 5px',
+                          borderRadius: 4,
+                          background: 'rgba(245, 196, 81, 0.22)',
+                          color: '#fde68a',
+                          fontWeight: 700,
+                        }}
+                      >
+                        商店:{u}
+                      </span>
+                    ))}
+                    {carryBuild && (
+                      <span style={{ color: '#94a3b8' }}>
+                        主C {carryBuild.championName}：{carryBuild.items.slice(0, 2).join('+')}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Key units strip (units currently in shop glow gold) */}
+                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 5 }}>
+                  {rec.comp.units.slice(0, 6).map((uid, uIdx) => {
+                    const uName = rec.comp.unitNames[uIdx] || uid;
+                    const inShop = detectedShopIds.has(uid);
+                    return (
+                      <span
+                        key={uid}
+                        style={{
+                          fontSize: 10.5,
+                          padding: '1px 5px',
+                          borderRadius: 4,
+                          background: inShop ? 'rgba(245, 196, 81, 0.28)' : 'rgba(30, 41, 59, 0.8)',
+                          border: inShop ? '1px solid #f5c451' : '1px solid rgba(148,163,184,0.2)',
+                          color: inShop ? '#fef08a' : '#cbd5e1',
+                          fontWeight: inShop ? 800 : 500,
+                        }}
+                      >
+                        {inShop ? `★${uName}` : uName}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+
+          {/* 4. Compact Detected Shop Verification Row */}
+          {detectedShop.length > 0 && (
+            <div className="card" style={{ padding: '6px 9px' }}>
+              <div style={{ fontSize: 10.5, color: '#94a3b8', marginBottom: 4 }}>
+                目前偵測到的商店牌（牌下方已同步顯示浮動標籤）
+              </div>
+              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                {detectedShop.map((s) => (
+                  <span
+                    key={`${s.slot}-${s.championId}`}
+                    className="patch-badge"
+                    style={{
+                      fontSize: 10.5,
+                      background: s.inPinnedComp
+                        ? 'rgba(245, 196, 81, 0.25)'
+                        : s.inTransitionPick
+                          ? 'rgba(34, 211, 238, 0.2)'
+                          : 'rgba(30, 41, 59, 0.85)',
+                      color: s.inPinnedComp ? '#fde68a' : s.inTransitionPick ? '#67e8f9' : '#e2e8f0',
+                      borderColor: s.inPinnedComp
+                        ? '#f5c451'
+                        : s.inTransitionPick
+                          ? '#22d3ee'
+                          : 'rgba(148,163,184,0.3)',
+                    }}
+                  >
+                    {s.inPinnedComp ? '★ ' : s.inTransitionPick ? '⚡ ' : ''}
+                    {s.name} {s.tier ? `(${s.tier})` : ''}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="tab-body">

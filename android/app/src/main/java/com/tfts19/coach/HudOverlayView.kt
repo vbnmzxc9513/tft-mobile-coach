@@ -100,21 +100,28 @@ class HudOverlayView(context: Context) : View(context) {
                 }
 
                 val tagText = when {
-                    inPinned -> "$tier ★核心"
-                    inTransition -> "$tier ⚡過渡"
-                    unlockable -> "$tier 🔓"
+                    inPinned -> "★ 必買 ($tier)"
+                    inTransition -> "⚡ 過渡 ($tier)"
+                    unlockable -> "$tier 🔓解鎖"
                     else -> "$tier 級"
                 }
                 val subText = "#${"%.2f".format(avgPlace)} · 勝${"%.0f".format(winRate)}%"
 
                 val pillH = 30f * density
-                val pillTop = (by - pillH - 4f * density).coerceAtLeast(4f * density)
+                // TFT Mobile shop sits at the TOP of the screen (by < 25% height): place badge right BELOW the full card!
+                // PC-style bottom shop: place badge right ABOVE the card.
+                val isTopShop = by < h * 0.25f
+                val pillTop = if (isTopShop) {
+                    (by + bh * 1.50f + 4f * density).coerceAtMost(h - pillH - 4f * density)
+                } else {
+                    (by - pillH - 4f * density).coerceAtLeast(4f * density)
+                }
                 tmpRect.set(bx, pillTop, bx + bw, pillTop + pillH)
 
                 bgPaint.color = when {
-                    inPinned -> Color.argb(228, 38, 29, 10)
-                    inTransition -> Color.argb(224, 8, 32, 46)
-                    else -> Color.argb(214, 11, 15, 27)
+                    inPinned -> Color.argb(238, 48, 34, 8)
+                    inTransition -> Color.argb(234, 8, 38, 54)
+                    else -> Color.argb(222, 11, 15, 27)
                 }
                 borderPaint.color = accentColor
                 canvas.drawRoundRect(tmpRect, 8f * density, 8f * density, bgPaint)

@@ -22,6 +22,8 @@ export interface CompRecommendation {
   windowBadge: string;
   actionNow: string;
   matchedUnitNames: string[];
+  matchedTraitLabels: string[];
+  inShopUnitNames: string[];
   matchedComponentCount: number;
   isPinned: boolean;
   transitionBoard: DynamicTransitionBoard;
@@ -215,8 +217,9 @@ export function computeStageCompRecommendations(params: {
       liveStats,
     });
 
-    // Live-detected trait synergy boost: comps sharing active board traits rise naturally
+    // Strong live-detected trait synergy boost: comps matching active board traits jump to the top
     let liveTraitBonus = 0;
+    const matchedTraitLabels: string[] = [];
     if (detectedTraitWeight.size > 0 && timing.status !== 'too_late') {
       const compTraits = new Set<string>();
       for (const uid of comp.units) {
@@ -227,17 +230,34 @@ export function computeStageCompRecommendations(params: {
       }
       let matchedWeight = 0;
       for (const [tName, w] of detectedTraitWeight.entries()) {
-        if (compTraits.has(tName)) matchedWeight += w;
+        if (compTraits.has(tName)) {
+          matchedWeight += w;
+          matchedTraitLabels.push(w > 1 ? `${tName}(${w})` : tName);
+        }
       }
-      liveTraitBonus = Math.min(10, Math.round(matchedWeight * 1.8));
+      if (matchedWeight > 0) {
+        liveTraitBonus = Math.min(34, Math.round(matchedWeight * 7.5));
+      } else {
+        // Gentle penalty for comps completely unrelated to your active board traits
+        liveTraitBonus = -8;
+      }
     }
 
+    const currentShopIds = new Set(
+      (detection?.shop || []).map((s) => s.championId).filter((id): id is string => Boolean(id))
+    );
+    const inShopUnitNames: string[] = [];
     const matchedUnitNames: string[] = [];
     comp.units.forEach((uid, idx) => {
+      const uName = comp.unitNames[idx] || uid;
       if (seenUnits.has(uid)) {
-        matchedUnitNames.push(comp.unitNames[idx] || uid);
+        matchedUnitNames.push(uName);
+      }
+      if (currentShopIds.has(uid)) {
+        inShopUnitNames.push(uName);
       }
     });
+    const liveShopBonus = timing.status !== 'too_late' ? Math.min(15, inShopUnitNames.length * 5) : 0;
     const matchedComponentCount = comp.keyComponents.filter((cid) => effectiveComponents.has(cid)).length;
 
     let keywordBonus = 0;
@@ -265,14 +285,16 @@ export function computeStageCompRecommendations(params: {
 
     return {
       comp,
-      score: Math.min(99, Math.round(dual.totalScore + liveTraitBonus + keywordBonus)),
-      transitionScore: Math.min(99, Math.round(dual.transitionScore + liveTraitBonus * 0.8)),
+      score: Math.max(10, Math.min(99, Math.round(dual.totalScore + liveTraitBonus + liveShopBonus + keywordBonus))),
+      transitionScore: Math.max(10, Math.min(99, Math.round(dual.transitionScore + liveTraitBonus * 0.85 + liveShopBonus))),
       endgameScore: dual.endgameScore,
       econFitScore: dual.econFitScore,
       windowStatus: timing.status,
       windowBadge: timing.badge,
       actionNow,
       matchedUnitNames,
+      matchedTraitLabels,
+      inShopUnitNames,
       matchedComponentCount,
       isPinned,
       transitionBoard: dual.transitionBoard,

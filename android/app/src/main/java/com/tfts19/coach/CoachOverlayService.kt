@@ -72,7 +72,7 @@ class CoachOverlayService : Service() {
 
         private const val CHANNEL_ID = "tft_s19_coach_overlay"
         private const val NOTIF_ID = 1901
-        private const val CAPTURE_MAX_LONG_SIDE = 640f
+        private const val CAPTURE_MAX_LONG_SIDE = 960f
 
         @Volatile
         var isRunning: Boolean = false
@@ -422,14 +422,7 @@ class CoachOverlayService : Service() {
     }
 
     private fun triggerBugSnapshot() {
-        mainHandler.post {
-            Toast.makeText(this@CoachOverlayService, "📸 正在記錄 Bug 快照…", Toast.LENGTH_SHORT).show()
-        }
-        if (webView != null && isPanelExpanded) {
-            pushEventToWeb("overlay:hotkeyBugReport", "null")
-            return
-        }
-        // Native fallback when WebView is collapsed or not yet initialized
+        // 1-tap silent background capture: never pop up modals or interrupt live TFT matches
         scope.launch {
             if (mediaProjection != null) {
                 captureSingleFrameSuspend(350L)
@@ -440,7 +433,7 @@ class CoachOverlayService : Service() {
                     context = this@CoachOverlayService,
                     configStore = configStore,
                     dataPackManager = dataPackManager,
-                    uiState = JSONObject().put("note", "captured_while_collapsed"),
+                    uiState = JSONObject().put("silentCapture", true),
                     lastDetection = lastDetectionJson,
                     latestFrameBitmap = bmp
                 )
@@ -448,8 +441,8 @@ class CoachOverlayService : Service() {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(
                         this@CoachOverlayService,
-                        if (id.isNotBlank()) "✅ Bug 快照已儲存 ($id)，回主畫面可一鍵分享" else "✅ Bug 快照已儲存",
-                        Toast.LENGTH_LONG
+                        if (id.isNotBlank()) "📸 已靜默存檔 Bug 快照 ($id)｜賽後再去主畫面分享" else "📸 已靜默存檔 Bug 快照",
+                        Toast.LENGTH_SHORT
                     ).show()
                 }
             } finally {

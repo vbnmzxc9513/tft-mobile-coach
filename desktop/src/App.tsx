@@ -171,41 +171,44 @@ export const App: React.FC = () => {
       }
     }
 
-    // Temporally-stabilized auto-sync for detected HUD round / level / gold (requires 2 agreeing frames)
+    // Auto-sync detected HUD round / level / gold: instant on first lock or high confidence (>=0.75), 2-frame debounce otherwise
     const tel = frame.telemetry;
     if (tel && autoSyncTelemetryRef.current && Date.now() >= manualOverrideUntilRef.current) {
       const st = telemetryStreakRef.current;
       if (tel.round && tel.stageNum) {
+        const isFirstLock = st.round === null;
         if (st.round === tel.round) {
           st.roundCount += 1;
         } else {
           st.round = tel.round;
           st.roundCount = 1;
         }
-        if (st.roundCount >= 2) {
+        if (isFirstLock || st.roundCount >= 2 || (tel.roundConfidence ?? 0) >= 0.75) {
           setCurrentRound(tel.round);
           setStageNum(Math.min(5, Math.max(2, tel.stageNum)));
         }
       }
       if (tel.level != null && tel.level >= 2 && tel.level <= 10) {
+        const isFirstLock = st.level === null;
         if (st.level === tel.level) {
           st.levelCount += 1;
         } else {
           st.level = tel.level;
           st.levelCount = 1;
         }
-        if (st.levelCount >= 2) {
+        if (isFirstLock || st.levelCount >= 2 || (tel.levelConfidence ?? 0) >= 0.75) {
           setCurrentLevel(tel.level);
         }
       }
       if (tel.gold != null && tel.gold >= 0 && tel.gold <= 199) {
+        const isFirstLock = st.gold === null;
         if (st.gold === tel.gold) {
           st.goldCount += 1;
         } else {
           st.gold = tel.gold;
           st.goldCount = 1;
         }
-        if (st.goldCount >= 2) {
+        if (isFirstLock || st.goldCount >= 2 || (tel.goldConfidence ?? 0) >= 0.75) {
           setCurrentGold(tel.gold);
         }
       }
@@ -519,7 +522,7 @@ export const App: React.FC = () => {
       };
       const result = await api.createBugReport(uiState);
       setBugToast({ result });
-      scheduleBugToastDismiss(15000);
+      scheduleBugToastDismiss(isAndroid ? 2600 : 15000);
     } catch (err) {
       setBugError(err instanceof Error ? err.message : '記錄 Bug 快照失敗');
       scheduleBugToastDismiss(8000);
@@ -783,7 +786,7 @@ export const App: React.FC = () => {
       {clickThrough && (
         <div className="passthrough-banner">
           {isAndroid
-            ? '半透明手指穿透中（可直接操作底下棋盤）· 點角落「🔓 互動」恢復滑動'
+            ? '半透明手指穿透中（可直接操作底下棋盤）· 點左上亮藍「🔓 解除穿透」或下拉通知列恢復'
             : '面板滑鼠穿透中（點擊直接作用於遊戲）· 按 Alt+T 恢復互動'}
         </div>
       )}
@@ -791,9 +794,9 @@ export const App: React.FC = () => {
       {(bugToast || bugError) && (
         <div
           style={{
-            background: bugError ? 'rgba(244, 63, 94, 0.16)' : 'rgba(251, 146, 60, 0.14)',
+            background: bugError ? 'rgba(244, 63, 94, 0.16)' : 'rgba(251, 146, 60, 0.16)',
             borderBottom: `1px solid ${bugError ? 'rgba(244, 63, 94, 0.45)' : 'rgba(251, 146, 60, 0.45)'}`,
-            padding: '7px 10px',
+            padding: isAndroid ? '5px 10px' : '7px 10px',
             display: 'flex',
             flexDirection: 'column',
             gap: 6,
@@ -804,7 +807,9 @@ export const App: React.FC = () => {
             <span style={{ color: bugError ? '#fda4af' : '#fed7aa', fontWeight: 700, lineHeight: 1.35 }}>
               {bugError
                 ? `⚠️ ${bugError}`
-                : `📸 已保存 Bug 快照（${bugToast?.result.screenshotPaths.length ?? 0} 張截圖＋診斷 Log）`}
+                : isAndroid
+                  ? `📸 已靜默存檔 Bug 快照（賽後再去主畫面分享即可）`
+                  : `📸 已保存 Bug 快照（${bugToast?.result.screenshotPaths.length ?? 0} 張截圖＋診斷 Log）`}
             </span>
             <button
               className="icon-btn"
@@ -819,7 +824,7 @@ export const App: React.FC = () => {
             </button>
           </div>
 
-          {bugToast && (
+          {bugToast && !isAndroid && (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 10, color: '#cbd5e1' }}>快速標記：</span>
@@ -852,7 +857,7 @@ export const App: React.FC = () => {
                   style={{ fontSize: 10.5, borderColor: 'rgba(251, 146, 60, 0.5)', color: '#fde68a' }}
                   onClick={() => void api.openBugReportsFolder(bugToast.result.reportDir)}
                 >
-                  <FolderOpen size={11} /> {isAndroid ? '分享記錄' : '開啟資料夾'}
+                  <FolderOpen size={11} /> 開啟資料夾
                 </button>
               </div>
             </>
@@ -876,23 +881,25 @@ export const App: React.FC = () => {
             width: '100%',
           }}
         >
-          ⬆️ 發現 GitHub 新版主程式 .exe（{appUpdateCheck.remote?.gitSha}）· 點此前往一鍵更新 →
+          ⬆️ 發現 GitHub 新版（{appUpdateCheck.remote?.gitSha}）· 點此更新 →
         </button>
       )}
 
-      <nav className="nav-tabs five-cols">
+      <nav className={`nav-tabs ${isAndroid ? 'four-cols' : 'five-cols'}`}>
         <button className={`nav-tab ${activeTab === 'live' ? 'active' : ''}`} onClick={() => setActiveTab('live')}>
-          <Radar size={12} /> 自動
+          <Radar size={12} /> {isAndroid ? '實戰' : '自動'}
         </button>
         <button className={`nav-tab ${activeTab === 'advisor' ? 'active' : ''}`} onClick={() => setActiveTab('advisor')}>
-          <Compass size={12} /> 定陣
+          <Compass size={12} /> {isAndroid ? '全部路線' : '定陣'}
         </button>
         <button className={`nav-tab ${activeTab === 'stats' ? 'active' : ''}`} onClick={() => setActiveTab('stats')}>
           <BarChart3 size={12} /> 數據
         </button>
-        <button className={`nav-tab ${activeTab === 'reference' ? 'active' : ''}`} onClick={() => setActiveTab('reference')}>
-          <BookOpen size={12} /> 速查
-        </button>
+        {!isAndroid && (
+          <button className={`nav-tab ${activeTab === 'reference' ? 'active' : ''}`} onClick={() => setActiveTab('reference')}>
+            <BookOpen size={12} /> 速查
+          </button>
+        )}
         <button className={`nav-tab ${activeTab === 'chat' ? 'active' : ''}`} onClick={() => setActiveTab('chat')}>
           <MessageSquare size={12} /> 問AI
         </button>

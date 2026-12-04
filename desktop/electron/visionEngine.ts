@@ -340,7 +340,8 @@ class LocalVisionMatcher {
     for (let t = 0; t < templates.length; t += 1) {
       const tpl = templates[t];
       if (tpl.zeroMean.length !== n) continue;
-      if (allowedIds && !allowedIds.has(tpl.id)) continue;
+      const logicalId = allowedIds ? tpl.id.split('_')[0] : tpl.id;
+      if (allowedIds && !allowedIds.has(logicalId)) continue;
       let dot = 0;
       const tzm = tpl.zeroMean;
       for (let i = 0; i < n; i += 1) {
@@ -350,7 +351,7 @@ class LocalVisionMatcher {
       const score = polarityInvariant ? Math.abs(rawScore) : rawScore;
       if (score > bestScore) {
         bestScore = score;
-        bestId = tpl.id;
+        bestId = logicalId;
       }
     }
     return bestId ? { id: bestId, score: bestScore } : null;

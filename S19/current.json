@@ -33,8 +33,8 @@
     "19.1-comps.json": "34ef80c28efa70996c6587e51949931ae6bc7f93d963b0e3cf00080f6a8553c6",
     "sources/19.1/manifest.json": "a4f6690ceadac5744c8ae5d4397414b1a42e8deef745e28dfcad3a7c22db5d16",
     "19.1-live-stats.json": "e0169cd6f475ad6d55ed316d0552bca14ad57bd947e6247a4fe20c9e6ce11068",
-    "19.1-fingerprints.json": "892750d93ba359734c93467c38174b0979a20dac357f96cf0ca9ec4c28a7ad95",
-    "vision-config.json": "e98b16ba22841baef187962bb00cb3fdf996ca69264fff051a9bdbad5aebeeaa"
+    "19.1-fingerprints.json": "01f8ebb7943e6317a627227bf5cb1e58d712b1dda1b174f540e04504622298f5",
+    "vision-config.json": "4be933e66b42a3d076b86fd821e4699272395905f9e39d2032f5ae112186403a"
   },
   "vision_config": "vision-config.json"
 }
