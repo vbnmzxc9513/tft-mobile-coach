@@ -283,6 +283,20 @@ function createWebFallbackApi(): TftOverlayApi {
       window.open('https://github.com/vbnmzxc9513/tft-mobile-coach/releases/tag/latest-portable', '_blank');
       return true;
     },
+    createBugReport: async (uiState) => {
+      const id = `bug-web-${Date.now()}`;
+      return {
+        id,
+        timestamp: new Date().toISOString(),
+        reportDir: `userData/bug-reports/${id}`,
+        screenshotPaths: ['screen-with-hud.jpg', 'game-clean.jpg'],
+        reportJsonPath: `userData/bug-reports/${id}/report.json`,
+        summaryPath: `userData/bug-reports/${id}/summary.txt`,
+        message: `已模擬記錄 Bug 快照（${uiState.currentRound} Lv${uiState.currentLevel}，2 張截圖＋診斷 Log）；於 Windows .exe 執行時會實際儲存至本機 bug-reports 資料夾。`,
+      };
+    },
+    tagBugReport: async () => true,
+    openBugReportsFolder: async () => '網頁預覽模式（Windows .exe 會直接開啟 bug-reports 資料夾）',
     getConfig: async () => loadWebConfig(),
     saveConfig: async (partial) => saveWeb(partial),
     getLastDetection: async () => demoFrame,
@@ -317,6 +331,7 @@ function createWebFallbackApi(): TftOverlayApi {
     },
     onClickThroughChanged: (_cb: (enabled: boolean) => void) => () => {},
     onHotkeyCapture: (_cb: (payload: OverlayHotkeyCaptureEvent) => void) => () => {},
+    onHotkeyBugReport: (_cb: () => void) => () => {},
     onLiveDetection: (_cb: (frame: LiveDetectionFrame) => void) => () => {},
     onLiveStatsUpdated: (_cb: (stats: LiveStatsBundle) => void) => () => {},
     onConfigChanged: (_cb: (cfg: OverlayConfig) => void) => () => {},

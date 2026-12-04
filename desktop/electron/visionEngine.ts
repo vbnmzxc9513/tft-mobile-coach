@@ -393,6 +393,30 @@ class LocalVisionMatcher {
 
 export const localVisionMatcher = new LocalVisionMatcher();
 
+export function pickBestTftCaptureSource(sources: Electron.DesktopCapturerSource[]): {
+  chosen: Electron.DesktopCapturerSource | undefined;
+  tftWindowFound: boolean;
+} {
+  const notOverlay = (name: string) =>
+    !name.includes('透明教練掛件') && !name.includes('螢幕浮動數據層') && !name.includes('TFT-S19-Coach');
+
+  // 1. Actual Riot in-game match window ("League of Legends (TM) Client") — highest priority so we don't grab the Lobby client!
+  const inGameClient = sources.find(
+    (s) => s.id.startsWith('window:') && /league of legends\s*\(tm\)\s*client/i.test(s.name) && notOverlay(s.name)
+  );
+  if (inGameClient) return { chosen: inGameClient, tftWindowFound: true };
+
+  // 2. Explicit TFT / Chinese title window
+  const tftNamed = sources.find(
+    (s) => s.id.startsWith('window:') && /teamfight tactics|聯盟戰棋/i.test(s.name) && notOverlay(s.name)
+  );
+  if (tftNamed) return { chosen: tftNamed, tftWindowFound: true };
+
+  // 3. Fallback to primary screen capture (more reliable than grabbing the Riot Lobby window!)
+  const primaryScreen = sources.find((s) => s.id.startsWith('screen:')) || sources[0];
+  return { chosen: primaryScreen, tftWindowFound: false };
+}
+
 export async function runLiveScreenDetection(
   stats: LiveStatsBundle,
   pinnedUnitIds: Set<string>,
@@ -412,12 +436,7 @@ export async function runLiveScreenDetection(
     fetchWindowIcons: false,
   });
 
-  const tftWindow = sources.find(
-    (s) =>
-      /league of legends|teamfight tactics|聯盟戰棋/i.test(s.name) &&
-      !s.name.includes('透明教練掛件')
-  );
-  const chosen = tftWindow || sources.find((s) => s.id.startsWith('screen:')) || sources[0];
+  const { chosen, tftWindowFound } = pickBestTftCaptureSource(sources);
   if (!chosen) {
     throw new Error('找不到可供自動偵測的螢幕或遊戲視窗。');
   }
@@ -425,7 +444,7 @@ export async function runLiveScreenDetection(
   return localVisionMatcher.analyzeImage(
     chosen.thumbnail,
     chosen.name,
-    Boolean(tftWindow),
+    tftWindowFound,
     stats,
     pinnedUnitIds,
     calibration,

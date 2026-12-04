@@ -157,13 +157,15 @@ function assignTiers<T extends RankedMetrics>(records: Record<string, T>, minGam
   const eligible = Object.entries(records)
     .filter(([, v]) => v.games >= minGames)
     .sort((a, b) => a[1].avgPlace - b[1].avgPlace);
+  const assignedKeys = new Set<string>();
   const n = eligible.length;
   eligible.forEach(([key], idx) => {
+    assignedKeys.add(key);
     const pct = n > 1 ? idx / (n - 1) : 0;
     records[key].tier = pct <= 0.16 ? 'S' : pct <= 0.42 ? 'A' : pct <= 0.72 ? 'B' : pct <= 0.9 ? 'C' : 'D';
   });
-  for (const rec of Object.values(records)) {
-    if (!rec.tier) {
+  for (const [key, rec] of Object.entries(records)) {
+    if (!assignedKeys.has(key)) {
       rec.tier =
         rec.avgPlace <= 4.15 ? 'S' : rec.avgPlace <= 4.38 ? 'A' : rec.avgPlace <= 4.62 ? 'B' : rec.avgPlace <= 4.85 ? 'C' : 'D';
     }

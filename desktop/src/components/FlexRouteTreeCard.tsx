@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Copy, GitBranch, Sparkles, Star } from 'lucide-react';
 import type { LiveCompStat } from '../types';
 import type { FlexRouteBranch, FlexRouteTreeSummary } from '../lib/scoringEngine';
@@ -15,6 +15,13 @@ export const FlexRouteTreeCard: React.FC<FlexRouteTreeCardProps> = ({ routeTree,
   const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
   const [showRoadmap, setShowRoadmap] = useState<boolean>(true);
   const [copiedCodeKey, setCopiedCodeKey] = useState<string | null>(null);
+
+  const pinnedBranchId = routeTree.branches.find((b) => b.isPinned)?.comp.id ?? null;
+  useEffect(() => {
+    if (pinnedBranchId) {
+      setSelectedBranchId(pinnedBranchId);
+    }
+  }, [pinnedBranchId]);
 
   const activeBranch: FlexRouteBranch =
     routeTree.branches.find((b) => b.comp.id === selectedBranchId) || routeTree.branches[0];

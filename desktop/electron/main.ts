@@ -19,11 +19,18 @@ import {
   getAppBuildInfo,
   openReleaseDownloadPage,
 } from './appUpdateService';
+import {
+  appendDiagnosticLog,
+  BugReportUiSnapshot,
+  createBugReportSnapshot,
+  openBugReportsFolder,
+  tagExistingBugReport,
+} from './bugReportService';
 import { HudCalibration, loadConfig, OverlayConfig, readLowSpecModeEarly, saveConfig } from './configStore';
 import { checkAndUpdateDataPack } from './dataPackService';
 import { loadLiveStats, refreshLiveStats } from './liveStatsService';
 import { getActiveDataPackStatus, loadS19Bundle } from './s19Data';
-import { LiveDetectionFrame, runLiveScreenDetection } from './visionEngine';
+import { LiveDetectionFrame, pickBestTftCaptureSource, runLiveScreenDetection } from './visionEngine';
 
 // Zero-VRAM optimization for older 2GB GPUs (e.g. GTX 950): disable Electron GPU process
 // so the overlay uses software rendering and leaves 100% of GPU/VRAM for TFT.
@@ -102,6 +109,7 @@ async function performAutoScan(): Promise<LiveDetectionFrame | null> {
     return frame;
   } catch (err) {
     console.error('Auto-scan error:', err);
+    appendDiagnosticLog('error', `Auto-scan error: ${err instanceof Error ? err.message : String(err)}`);
     return null;
   } finally {
     isScanning = false;
@@ -174,12 +182,7 @@ async function captureTftScreen(): Promise<{ imageDataUrl: string; sourceName: s
       fetchWindowIcons: false,
     });
 
-    const tftWindow = sources.find(
-      (s) =>
-        /league of legends|teamfight tactics|聯盟戰棋/i.test(s.name) &&
-        !s.name.includes('透明教練掛件')
-    );
-    const chosen = tftWindow || sources.find((s) => s.id.startsWith('screen:')) || sources[0];
+    const { chosen } = pickBestTftCaptureSource(sources);
     if (!chosen) throw new Error('找不到可擷取的螢幕或遊戲視窗。');
 
     const jpegBuffer = chosen.thumbnail.toJPEG(82);
@@ -278,6 +281,15 @@ function rebuildTrayMenu(): void {
     },
     { type: 'separator' },
     { label: '按需截圖問 AI (Alt+S)', click: () => void triggerHotkeyCapture('chat') },
+    {
+      label: '一鍵記錄 Bug 快照 (Alt+B)',
+      click: () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('overlay:hotkeyBugReport');
+        }
+      },
+    },
+    { label: '開啟 Bug 記錄資料夾', click: () => void openBugReportsFolder() },
     { label: '立即同步最新排位數據', click: () => void syncLiveStatsInBackground() },
     { label: '檢查資料包版本熱更新', click: () => void syncDataPackInBackground(true) },
     { label: '檢查主程式 .exe 更新', click: () => void checkAppUpdateInBackground(true) },
@@ -417,17 +429,36 @@ async function checkAppUpdateInBackground(force = false): Promise<void> {
 }
 
 function registerShortcuts(): void {
-  globalShortcut.register('Alt+A', () => {
-    const cfg = loadConfig();
-    const updated = saveConfig({ autoScanEnabled: !cfg.autoScanEnabled });
-    restartAutoScanLoop();
-    broadcast('config:changed', updated);
-    rebuildTrayMenu();
-  });
-  globalShortcut.register('Alt+T', () => setClickThroughState(!isClickThrough));
-  globalShortcut.register('Alt+H', () => toggleVisibility());
-  globalShortcut.register('Alt+S', () => void triggerHotkeyCapture('chat'));
-  globalShortcut.register('Alt+D', () => void triggerHotkeyCapture('comp_direction'));
+  const shortcuts: Array<[string, () => void]> = [
+    [
+      'Alt+A',
+      () => {
+        const cfg = loadConfig();
+        const updated = saveConfig({ autoScanEnabled: !cfg.autoScanEnabled });
+        restartAutoScanLoop();
+        broadcast('config:changed', updated);
+        rebuildTrayMenu();
+      },
+    ],
+    ['Alt+T', () => setClickThroughState(!isClickThrough)],
+    ['Alt+H', () => toggleVisibility()],
+    ['Alt+S', () => void triggerHotkeyCapture('chat')],
+    ['Alt+D', () => void triggerHotkeyCapture('comp_direction')],
+    [
+      'Alt+B',
+      () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('overlay:hotkeyBugReport');
+        }
+      },
+    ],
+  ];
+  for (const [accel, handler] of shortcuts) {
+    const ok = globalShortcut.register(accel, handler);
+    if (!ok) {
+      appendDiagnosticLog('warn', `Failed to register global shortcut ${accel}`);
+    }
+  }
 }
 
 function registerIpc(): void {
@@ -463,6 +494,19 @@ function registerIpc(): void {
     });
   });
   ipcMain.handle('appUpdate:openReleasePage', () => openReleaseDownloadPage());
+  ipcMain.handle('bugReport:create', async (_event, uiState: BugReportUiSnapshot) => {
+    return createBugReportSnapshot({
+      mainWindow,
+      lastDetection,
+      uiState,
+    });
+  });
+  ipcMain.handle('bugReport:tag', (_event, reportDir: string, category: string, note?: string) => {
+    return tagExistingBugReport(reportDir, category, note);
+  });
+  ipcMain.handle('bugReport:openFolder', (_event, specificDir?: string) => {
+    return openBugReportsFolder(specificDir);
+  });
   ipcMain.handle('config:get', () => loadConfig());
   ipcMain.handle('config:save', (_event, partial: Partial<OverlayConfig>) => {
     const updated = saveConfig(partial);

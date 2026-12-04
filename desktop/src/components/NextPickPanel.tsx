@@ -205,8 +205,14 @@ export const NextPickPanel: React.FC<NextPickPanelProps> = ({
               <div style={{ marginTop: 3, fontSize: 10.5, color: '#cbd5e1', display: 'flex', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap' }}>
                 <span>{p.reason}</span>
                 <span style={{ color: '#94a3b8' }}>
-                  均 <strong style={{ color: '#fde68a' }}>#{p.avgPlace.toFixed(2)}</strong> · 前四 {p.top4Rate}% · 單刷{' '}
-                  <strong style={{ color: '#67e8f9' }}>{p.rollHitPct}%</strong>
+                  均 <strong style={{ color: '#fde68a' }}>#{p.avgPlace.toFixed(2)}</strong> · 前四 {p.top4Rate}% ·{' '}
+                  {p.rollHitPct > 0 ? (
+                    <>
+                      單刷 <strong style={{ color: '#67e8f9' }}>{p.rollHitPct}%</strong>
+                    </>
+                  ) : (
+                    <strong style={{ color: '#fde68a' }}>商店現有</strong>
+                  )}
                 </span>
               </div>
             </div>

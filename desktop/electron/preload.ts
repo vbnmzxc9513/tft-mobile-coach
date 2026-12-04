@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { HudCalibration, OverlayConfig } from './configStore';
 import type { AskCoachPayload, TranscribeAudioPayload } from './aiClient';
 import type { AppUpdateCheckResult, AppUpdateDownloadProgress } from './appUpdateService';
+import type { BugReportUiSnapshot } from './bugReportService';
 import type { LiveStatsBundle } from './liveStatsService';
 import type { DataPackStatus, S19Bundle } from './s19Data';
 import type { LiveDetectionFrame } from './visionEngine';
@@ -29,6 +30,10 @@ const api = {
   checkAppUpdate: () => ipcRenderer.invoke('appUpdate:check'),
   downloadAndApplyAppUpdate: () => ipcRenderer.invoke('appUpdate:downloadAndApply'),
   openReleasePage: () => ipcRenderer.invoke('appUpdate:openReleasePage'),
+  createBugReport: (uiState: BugReportUiSnapshot) => ipcRenderer.invoke('bugReport:create', uiState),
+  tagBugReport: (reportDir: string, category: string, note?: string) =>
+    ipcRenderer.invoke('bugReport:tag', reportDir, category, note),
+  openBugReportsFolder: (specificDir?: string) => ipcRenderer.invoke('bugReport:openFolder', specificDir),
   getConfig: () => ipcRenderer.invoke('config:get'),
   saveConfig: (partial: Partial<OverlayConfig>) => ipcRenderer.invoke('config:save', partial),
   // Non-LLM automated detection & HUD controls
@@ -61,6 +66,11 @@ const api = {
     const listener = (_event: Electron.IpcRendererEvent, payload: OverlayHotkeyCaptureEvent) => cb(payload);
     ipcRenderer.on('overlay:hotkeyCapture', listener);
     return () => ipcRenderer.removeListener('overlay:hotkeyCapture', listener);
+  },
+  onHotkeyBugReport: (cb: () => void) => {
+    const listener = () => cb();
+    ipcRenderer.on('overlay:hotkeyBugReport', listener);
+    return () => ipcRenderer.removeListener('overlay:hotkeyBugReport', listener);
   },
   onLiveDetection: (cb: (frame: LiveDetectionFrame) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, frame: LiveDetectionFrame) => cb(frame);

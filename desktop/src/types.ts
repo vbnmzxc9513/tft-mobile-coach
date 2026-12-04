@@ -458,6 +458,50 @@ export interface AppUpdateApplyResult {
   savedPath?: string;
 }
 
+export interface BugReportUiSnapshot {
+  activeTab: string;
+  stageNum: number;
+  currentRound: string;
+  currentLevel: number;
+  currentGold: number;
+  goldPr?: number;
+  goldVerdict?: string;
+  selectedComponentIds: string[];
+  boardUnitIds: string[];
+  poolUnitIds: string[];
+  pinnedCompId: string | null;
+  topBranchesSummary?: Array<{
+    id: string;
+    name: string;
+    tier: string;
+    activationLevel: number;
+    totalScore: number;
+    transitionScore: number;
+    endgameScore: number;
+    transitionUnits: string[];
+  }>;
+  nextPicksSummary?: Array<{
+    championId: string;
+    name: string;
+    score: number;
+    pickTag: string;
+    rollHitPct: number;
+    inShopNow: boolean;
+  }>;
+  note?: string;
+  category?: string;
+}
+
+export interface BugReportResult {
+  id: string;
+  timestamp: string;
+  reportDir: string;
+  screenshotPaths: string[];
+  reportJsonPath: string;
+  summaryPath: string;
+  message: string;
+}
+
 export interface TftOverlayApi {
   getS19Data: () => Promise<S19DataBundle>;
   getLiveStats: () => Promise<LiveStatsBundle>;
@@ -468,6 +512,9 @@ export interface TftOverlayApi {
   checkAppUpdate: () => Promise<AppUpdateCheckResult>;
   downloadAndApplyAppUpdate: () => Promise<AppUpdateApplyResult>;
   openReleasePage: () => Promise<boolean>;
+  createBugReport: (uiState: BugReportUiSnapshot) => Promise<BugReportResult>;
+  tagBugReport: (reportDir: string, category: string, note?: string) => Promise<boolean>;
+  openBugReportsFolder: (specificDir?: string) => Promise<string>;
   getConfig: () => Promise<OverlayConfig>;
   saveConfig: (partial: Partial<OverlayConfig>) => Promise<OverlayConfig>;
   getLastDetection: () => Promise<LiveDetectionFrame | null>;
@@ -489,6 +536,7 @@ export interface TftOverlayApi {
   copyText: (text: string) => Promise<boolean>;
   onClickThroughChanged: (cb: (enabled: boolean) => void) => () => void;
   onHotkeyCapture: (cb: (payload: OverlayHotkeyCaptureEvent) => void) => () => void;
+  onHotkeyBugReport: (cb: () => void) => () => void;
   onLiveDetection: (cb: (frame: LiveDetectionFrame) => void) => () => void;
   onLiveStatsUpdated: (cb: (stats: LiveStatsBundle) => void) => () => void;
   onConfigChanged: (cb: (cfg: OverlayConfig) => void) => () => void;

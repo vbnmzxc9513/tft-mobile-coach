@@ -571,6 +571,10 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           <div className="section-label">全域快捷鍵速查</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 11.5 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span>一鍵記錄 Bug 快照（雙截圖＋診斷 Log）</span>
+              <span className="hotkey-kbd">Alt + B</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>開啟／暫停本機自動偵測</span>
               <span className="hotkey-kbd">Alt + A</span>
             </div>
@@ -591,6 +595,14 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               <span className="hotkey-kbd">Alt + D</span>
             </div>
           </div>
+
+          <button
+            className="btn-secondary"
+            style={{ width: '100%', marginTop: 9, fontSize: 11.5 }}
+            onClick={() => void getOverlayApi().openBugReportsFolder()}
+          >
+            📂 開啟歷史 Bug 快照資料夾（含截圖與去敏 Log）
+          </button>
         </div>
 
         <div className="card" style={{ borderColor: 'rgba(245, 196, 81, 0.25)', fontSize: 11, color: '#94a3b8' }}>

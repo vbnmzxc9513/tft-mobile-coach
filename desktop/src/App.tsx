@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BarChart3,
   BookOpen,
+  Bug,
   Compass,
   EyeOff,
+  FolderOpen,
   Maximize2,
   MessageSquare,
   Minimize2,
@@ -16,6 +18,8 @@ import type {
   AppBuildInfo,
   AppUpdateCheckResult,
   AppUpdateDownloadProgress,
+  BugReportResult,
+  BugReportUiSnapshot,
   ChatMessage,
   DataPackStatus,
   HudCalibration,
@@ -37,6 +41,8 @@ import { ChatTab } from './components/ChatTab';
 import { SettingsTab } from './components/SettingsTab';
 
 type TabKey = 'live' | 'stats' | 'advisor' | 'reference' | 'chat' | 'settings';
+
+const BUG_QUICK_TAGS = ['辨識錯角色', '座標偏移', '陣容建議怪', '卡頓異常'] as const;
 
 function formatTime(): string {
   const now = new Date();
@@ -76,6 +82,10 @@ export const App: React.FC = () => {
   const [poolUnitIds, setPoolUnitIds] = useState<string[]>([]);
   const [lastQueryRag, setLastQueryRag] = useState<RagRetrievalResult | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [savingBug, setSavingBug] = useState(false);
+  const [bugToast, setBugToast] = useState<{ result: BugReportResult; taggedCategory?: string } | null>(null);
+  const [bugError, setBugError] = useState<string | null>(null);
+  const bugToastTimerRef = useRef<number | null>(null);
 
   const goldEvaluation = useMemo(
     () =>
@@ -99,6 +109,14 @@ export const App: React.FC = () => {
   compIdsRef.current = selectedComponentIds;
   const boardUnitIdsRef = useRef(boardUnitIds);
   boardUnitIdsRef.current = boardUnitIds;
+  const poolUnitIdsRef = useRef(poolUnitIds);
+  poolUnitIdsRef.current = poolUnitIds;
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  const roundRef = useRef(currentRound);
+  roundRef.current = currentRound;
+  const goldRef = useRef(currentGold);
+  goldRef.current = currentGold;
   const goldEvalRef = useRef(goldEvaluation);
   goldEvalRef.current = goldEvaluation;
   const stageNumRef = useRef(stageNum);
@@ -113,6 +131,7 @@ export const App: React.FC = () => {
   detectionRef.current = detection;
   const configRef = useRef<OverlayConfig | null>(config);
   configRef.current = config;
+  const savingBugRef = useRef(false);
 
   const accumulatePoolFromFrame = useCallback((frame: LiveDetectionFrame | null) => {
     if (!frame?.shop) return;
@@ -355,6 +374,89 @@ export const App: React.FC = () => {
     [api, pendingImage, buildDetectedSummary, buildPinnedCompSummary]
   );
 
+  const scheduleBugToastDismiss = useCallback((ms = 14000) => {
+    if (bugToastTimerRef.current !== null) {
+      window.clearTimeout(bugToastTimerRef.current);
+    }
+    bugToastTimerRef.current = window.setTimeout(() => {
+      setBugToast(null);
+      setBugError(null);
+      bugToastTimerRef.current = null;
+    }, ms);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (bugToastTimerRef.current !== null) {
+        window.clearTimeout(bugToastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCreateBugReport = useCallback(async () => {
+    if (savingBugRef.current) return;
+    savingBugRef.current = true;
+    setSavingBug(true);
+    setBugError(null);
+    try {
+      const tree = routeTreeRef.current;
+      const uiState: BugReportUiSnapshot = {
+        activeTab: activeTabRef.current,
+        stageNum: stageNumRef.current,
+        currentRound: roundRef.current,
+        currentLevel: levelRef.current,
+        currentGold: goldRef.current,
+        goldPr: goldEvalRef.current.pr,
+        goldVerdict: goldEvalRef.current.verdictLabel,
+        selectedComponentIds: [...compIdsRef.current],
+        boardUnitIds: [...boardUnitIdsRef.current],
+        poolUnitIds: [...poolUnitIdsRef.current],
+        pinnedCompId: configRef.current?.pinnedCompId || null,
+        topBranchesSummary: tree?.branches.slice(0, 3).map((b) => ({
+          id: b.comp.id,
+          name: b.comp.name,
+          tier: b.comp.tier,
+          activationLevel: b.comp.activationLevel,
+          totalScore: b.totalScore,
+          transitionScore: b.transitionScore,
+          endgameScore: b.endgameScore,
+          transitionUnits: b.transitionBoard.units.map((u) => u.name),
+        })),
+        nextPicksSummary: tree?.nextPicks.slice(0, 6).map((p) => ({
+          championId: p.championId,
+          name: p.name,
+          score: p.score,
+          pickTag: p.pickTag,
+          rollHitPct: p.rollHitPct,
+          inShopNow: p.inShopNow,
+        })),
+      };
+      const result = await api.createBugReport(uiState);
+      setBugToast({ result });
+      scheduleBugToastDismiss(15000);
+    } catch (err) {
+      setBugError(err instanceof Error ? err.message : '記錄 Bug 快照失敗');
+      scheduleBugToastDismiss(8000);
+    } finally {
+      savingBugRef.current = false;
+      setSavingBug(false);
+    }
+  }, [api, scheduleBugToastDismiss]);
+
+  const handleTagBugReport = useCallback(
+    async (category: string) => {
+      if (!bugToast) return;
+      try {
+        await api.tagBugReport(bugToast.result.reportDir, category);
+        setBugToast((prev) => (prev ? { ...prev, taggedCategory: category } : null));
+        scheduleBugToastDismiss(10000);
+      } catch {
+        // Ignore tagging failure in preview mode
+      }
+    },
+    [api, bugToast, scheduleBugToastDismiss]
+  );
+
   useEffect(() => {
     const unsubPass = api.onClickThroughChanged((enabled) => setClickThrough(enabled));
     const unsubDet = api.onLiveDetection((frame) => {
@@ -373,6 +475,9 @@ export const App: React.FC = () => {
     });
     const unsubAppProg = api.onAppUpdateProgress((prog) => {
       setAppUpdateProgress(prog);
+    });
+    const unsubBug = api.onHotkeyBugReport(() => {
+      void handleCreateBugReport();
     });
     const unsubShot = api.onHotkeyCapture((ev) => {
       setCompact(false);
@@ -396,9 +501,10 @@ export const App: React.FC = () => {
       unsubPack();
       unsubAppCheck();
       unsubAppProg();
+      unsubBug();
       unsubShot();
     };
-  }, [api, sendToCoach, accumulatePoolFromFrame]);
+  }, [api, sendToCoach, accumulatePoolFromFrame, handleCreateBugReport]);
 
   const handleManualCapture = async (mode: 'chat' | 'comp_direction') => {
     try {
@@ -488,16 +594,26 @@ export const App: React.FC = () => {
           <span style={{ fontWeight: 700, fontSize: 12 }}>TFT S{s19.current.set}</span>
           <span className="patch-badge">{config.autoScanEnabled ? '自動中' : '待機'}</span>
         </div>
-        <button
-          className="icon-btn"
-          onClick={() => {
-            setCompact(false);
-            void api.setCompactMode(false);
-          }}
-          title="展開掛件"
-        >
-          <Maximize2 size={12} />
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <button
+            className="icon-btn"
+            disabled={savingBug}
+            onClick={() => void handleCreateBugReport()}
+            title="一鍵記錄 Bug 快照（雙截圖＋Log，Alt+B）"
+          >
+            <Bug size={12} color="#fb923c" />
+          </button>
+          <button
+            className="icon-btn"
+            onClick={() => {
+              setCompact(false);
+              void api.setCompactMode(false);
+            }}
+            title="展開掛件"
+          >
+            <Maximize2 size={12} />
+          </button>
+        </div>
       </div>
     );
   }
@@ -512,6 +628,19 @@ export const App: React.FC = () => {
         </div>
 
         <div className="titlebar-actions">
+          <button
+            className="icon-btn"
+            disabled={savingBug}
+            onClick={() => void handleCreateBugReport()}
+            title="一鍵記錄 Bug 快照（即時雙截圖＋去敏診斷 Log，快捷鍵 Alt+B）"
+            style={{
+              borderColor: savingBug ? 'rgba(251, 146, 60, 0.8)' : 'rgba(251, 146, 60, 0.45)',
+              color: '#fdba74',
+            }}
+          >
+            <Bug size={12} color="#fb923c" />
+            <span>{savingBug ? '存檔中' : 'Bug'}</span>
+          </button>
           <button
             className={`icon-btn ${activeTab === 'settings' ? 'active' : ''}`}
             onClick={() => setActiveTab(activeTab === 'settings' ? 'live' : 'settings')}
@@ -549,6 +678,78 @@ export const App: React.FC = () => {
       {clickThrough && (
         <div className="passthrough-banner">
           面板滑鼠穿透中（點擊直接作用於遊戲）· 按 Alt+T 恢復互動
+        </div>
+      )}
+
+      {(bugToast || bugError) && (
+        <div
+          style={{
+            background: bugError ? 'rgba(244, 63, 94, 0.16)' : 'rgba(251, 146, 60, 0.14)',
+            borderBottom: `1px solid ${bugError ? 'rgba(244, 63, 94, 0.45)' : 'rgba(251, 146, 60, 0.45)'}`,
+            padding: '7px 10px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 6,
+            fontSize: 11,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+            <span style={{ color: bugError ? '#fda4af' : '#fed7aa', fontWeight: 700, lineHeight: 1.35 }}>
+              {bugError
+                ? `⚠️ ${bugError}`
+                : `📸 已保存 Bug 快照（${bugToast?.result.screenshotPaths.length ?? 0} 張截圖＋診斷 Log）`}
+            </span>
+            <button
+              className="icon-btn"
+              style={{ padding: '2px 5px' }}
+              onClick={() => {
+                setBugToast(null);
+                setBugError(null);
+              }}
+              title="關閉提示"
+            >
+              <X size={11} />
+            </button>
+          </div>
+
+          {bugToast && (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 10, color: '#cbd5e1' }}>快速標記：</span>
+                {BUG_QUICK_TAGS.map((tag) => {
+                  const selected = bugToast.taggedCategory === tag;
+                  return (
+                    <button
+                      key={tag}
+                      className={`chip ${selected ? 'selected' : ''}`}
+                      style={{
+                        fontSize: 10,
+                        padding: '2px 7px',
+                        borderColor: selected ? '#fb923c' : 'rgba(251, 146, 60, 0.35)',
+                        background: selected ? 'rgba(251, 146, 60, 0.28)' : 'rgba(15, 23, 42, 0.65)',
+                        color: selected ? '#fff7ed' : '#fed7aa',
+                      }}
+                      onClick={() => void handleTagBugReport(tag)}
+                    >
+                      {selected ? `✓ ${tag}` : tag}
+                    </button>
+                  );
+                })}
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                <span style={{ fontSize: 10, color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {bugToast.result.id}
+                </span>
+                <button
+                  className="icon-btn"
+                  style={{ fontSize: 10.5, borderColor: 'rgba(251, 146, 60, 0.5)', color: '#fde68a' }}
+                  onClick={() => void api.openBugReportsFolder(bugToast.result.reportDir)}
+                >
+                  <FolderOpen size={11} /> 開啟資料夾
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 
