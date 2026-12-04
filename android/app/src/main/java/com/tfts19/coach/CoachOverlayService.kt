@@ -471,7 +471,6 @@ class CoachOverlayService : Service() {
             setBackgroundColor(Color.TRANSPARENT)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            settings.databaseEnabled = true
             settings.cacheMode = WebSettings.LOAD_DEFAULT
             settings.allowFileAccess = false
             settings.allowContentAccess = false
@@ -619,6 +618,11 @@ class CoachOverlayService : Service() {
                 override fun onStop() {
                     BugReportManager.appendLog("warn", "MediaProjection stopped by system")
                     stopCaptureResources()
+                    mainHandler.post {
+                        hudView?.visibility = View.GONE
+                        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                        nm.notify(NOTIF_ID, buildNotification(false))
+                    }
                 }
             }, cbHandler)
 

@@ -12,12 +12,12 @@ val sharedVersionCode = (System.getenv("ANDROID_VERSION_CODE")
 
 android {
     namespace = "com.tfts19.coach"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.tfts19.coach"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = sharedVersionCode
         versionName = sharedVersionName
     }
@@ -66,9 +66,9 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("androidx.webkit:webkit:1.11.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("androidx.webkit:webkit:1.12.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }
