@@ -37,6 +37,7 @@ const api = {
   setAutoScan: (enabled: boolean) => ipcRenderer.invoke('vision:setAutoScan', enabled),
   setShowHud: (visible: boolean) => ipcRenderer.invoke('hud:setVisible', visible),
   setPinnedComp: (compId: string | null) => ipcRenderer.invoke('hud:setPinnedComp', compId),
+  setTransitionUnits: (unitIds: string[]) => ipcRenderer.invoke('hud:setTransitionUnits', unitIds),
   updateCalibration: (cal: Partial<HudCalibration>) => ipcRenderer.invoke('hud:updateCalibration', cal),
   // Optional on-demand LLM Q&A
   testConnection: () => ipcRenderer.invoke('ai:test'),

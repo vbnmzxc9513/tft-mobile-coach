@@ -15,8 +15,12 @@ import {
 import type { LiveCompStat, LiveDetectionFrame, S19DataBundle } from '../types';
 import type { CompRecommendation, StageRecommendationResult } from '../lib/compEngine';
 import type { GoldPrEvaluation } from '../lib/economyEngine';
+import type { RagRetrievalResult } from '../lib/ragRetriever';
 import { getOverlayApi } from '../lib/bridge';
+import { FlexRouteTreeCard } from './FlexRouteTreeCard';
 import { GoldPrCard } from './GoldPrCard';
+import { NextPickPanel } from './NextPickPanel';
+import { RagEvidenceDrawer } from './RagEvidenceDrawer';
 
 interface CompAdvisorTabProps {
   s19: S19DataBundle;
@@ -24,15 +28,20 @@ interface CompAdvisorTabProps {
   currentLevel: number;
   goldEvaluation: GoldPrEvaluation;
   selectedComponentIds: string[];
+  boardUnitIds: string[];
   poolUnitIds: string[];
   detection: LiveDetectionFrame | null;
   recommendationResult: StageRecommendationResult;
+  ragResult: RagRetrievalResult | null;
   onChangeStage: (stageNum: number) => void;
   onChangeLevel: (level: number) => void;
   onChangeRound: (round: string) => void;
   onChangeGold: (gold: number) => void;
   onToggleComponent: (id: string) => void;
   onClearComponents: () => void;
+  onAddBoardUnit: (id: string) => void;
+  onRemoveBoardUnit: (id: string) => void;
+  onClearBoardUnits: () => void;
   onResetPool: () => void;
   onSelectComp: (comp: LiveCompStat) => Promise<void>;
   onAskAiDirection: (extraNote: string, withScreenshot: boolean) => Promise<void>;
@@ -53,15 +62,20 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
   currentLevel,
   goldEvaluation,
   selectedComponentIds,
+  boardUnitIds,
   poolUnitIds,
   detection,
   recommendationResult,
+  ragResult,
   onChangeStage,
   onChangeLevel,
   onChangeRound,
   onChangeGold,
   onToggleComponent,
   onClearComponents,
+  onAddBoardUnit,
+  onRemoveBoardUnit,
+  onClearBoardUnits,
   onResetPool,
   onSelectComp,
   onAskAiDirection,
@@ -114,7 +128,7 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
   const renderCompCard = (rec: CompRecommendation, rankIndex: number) => {
     const { comp } = rec;
     const isTop = rankIndex === 0 && rec.windowStatus !== 'too_late';
-    const isExpanded = expandedId === comp.id || (expandedId === null && isTop);
+    const isExpanded = expandedId === comp.id;
     const isTooLate = rec.windowStatus === 'too_late';
 
     return (
@@ -129,13 +143,13 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
         {/* Header */}
         <div
           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6, cursor: 'pointer' }}
-          onClick={() => setExpandedId(isExpanded ? '__none__' : comp.id)}
+          onClick={() => setExpandedId(isExpanded ? null : comp.id)}
         >
-          <div style={{ minWidth: 0 }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
               {isTop && (
                 <span className="patch-badge" style={{ background: 'rgba(245,196,81,0.28)', color: '#fef08a' }}>
-                  🏆 本階段最推薦
+                  🏆 最推
                 </span>
               )}
               <span className={`tier-pill tier-${comp.tier}`}>{comp.tier}</span>
@@ -156,7 +170,9 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
               >
                 {rec.windowBadge}
               </span>
-              <span style={{ color: '#94a3b8' }}>· {comp.activationLabel}</span>
+              <span style={{ color: '#94a3b8' }}>
+                · 總分 <strong style={{ color: '#fde68a' }}>{rec.score}</strong>（過渡 {rec.transitionScore} / 終陣 {rec.endgameScore}）
+              </span>
             </div>
           </div>
         </div>
@@ -404,6 +420,29 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
           onChangeRound={onChangeRound}
           onChangeGold={onChangeGold}
         />
+
+        {/* Hybrid Hero: Version A Flex Route Tree + Version C Vertical 4-Stage Roadmap */}
+        {recommendationResult.routeTree && (
+          <FlexRouteTreeCard routeTree={recommendationResult.routeTree} onSelectComp={onSelectComp} />
+        )}
+
+        {/* Next-Pick Board Data Advisor & Flexible Slam Items */}
+        {recommendationResult.routeTree && (
+          <NextPickPanel
+            s19={s19}
+            currentLevel={currentLevel}
+            boardUnitIds={boardUnitIds}
+            detection={detection}
+            nextPicks={recommendationResult.routeTree.nextPicks}
+            recommendedItems={recommendationResult.routeTree.recommendedItems}
+            onAddBoardUnit={onAddBoardUnit}
+            onRemoveBoardUnit={onRemoveBoardUnit}
+            onClearBoardUnits={onClearBoardUnits}
+          />
+        )}
+
+        {/* Expandable Local RAG Evidence Preview */}
+        {ragResult && <RagEvidenceDrawer rag={ragResult} />}
 
         {/* Pivot Decision Prompt */}
         {showPivotBanner && pivot && (

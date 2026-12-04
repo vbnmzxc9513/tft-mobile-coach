@@ -345,6 +345,7 @@ export interface DetectedShopSlot {
   winRate: number | null;
   top4Rate: number | null;
   inPinnedComp: boolean;
+  inTransitionPick?: boolean;
   unlockable: boolean;
 }
 
@@ -406,6 +407,7 @@ export interface AskCoachPayload {
   selectedComponents?: string[];
   detectedSummary?: string;
   pinnedCompSummary?: string;
+  ragContext?: string;
   mode?: 'chat' | 'comp_direction';
 }
 
@@ -473,6 +475,7 @@ export interface TftOverlayApi {
   setAutoScan: (enabled: boolean) => Promise<OverlayConfig>;
   setShowHud: (visible: boolean) => Promise<OverlayConfig>;
   setPinnedComp: (compId: string | null) => Promise<OverlayConfig>;
+  setTransitionUnits: (unitIds: string[]) => Promise<boolean>;
   updateCalibration: (cal: Partial<HudCalibration>) => Promise<OverlayConfig>;
   testConnection: () => Promise<string>;
   askCoach: (payload: AskCoachPayload) => Promise<string>;

@@ -14,6 +14,7 @@ export interface AskCoachPayload {
   selectedComponents?: string[];
   detectedSummary?: string;
   pinnedCompSummary?: string;
+  ragContext?: string;
   mode?: 'chat' | 'comp_direction';
 }
 
@@ -46,10 +47,10 @@ function buildSystemPrompt(s19: S19Bundle, liveStats: LiveStatsBundle): string {
     .map(([id, desc]) => `- ${id.replace(/^DA_/, '')}: ${desc}`)
     .join('\n');
 
-  return `你是《聯盟戰棋》（TFT）台服繁體中文（TW2）按需問答教練，目前版本為 **S19「稜鏡巡演」Patch ${liveStats.patch}**。
-平常的英雄／裝備 Tier 與勝率已由本機自動偵測引擎直接顯示在螢幕上；使用者現在主動向你發問，請直接針對問題給出精簡、實戰可執行的繁中建議。
+  return `你是《聯盟戰棋》（TFT）台服繁體中文（TW2）按需問答教練，目前版本為 **Set ${liveStats.set}「${s19.current.title_zh_tw}」Patch ${liveStats.patch}**。
+平常的英雄／裝備 Tier、雙視角評分（過渡分 vs 終陣分）與進牌數據已由本機零 LLM 引擎直接算出；使用者現在主動向你發問，請優先引用 [本機評分引擎 RAG 檢索依據] 中的實際分數與數據，給出精簡、實戰可執行的繁中建議。
 
-## S19 19.1 核心規則
+## 當前版本核心規則
 - 7 升 8 經驗值在 19.1 已調回 **60 XP**；無神火機制。
 - 5 費與 7 費皆屬傳說單位（共享池各 9 張）。
 - 32 位解鎖英雄完成任務後，下一抽必出在商店最右格。
@@ -64,9 +65,9 @@ ${topLiveComps}
 ${unlockSummary}
 
 ## 回覆格式（適合透明側欄快速掃讀）
-- **🎯 核心結論**：直接回答問題或當回合最優先動作
-- **🧭 定陣／裝備取捨**：必要時給 2 個方向與關鍵理由（優先引用即時排位數據與解鎖條件）
-- **👀 下步觀察**：進什麼牌或裝備就鎖定／轉陣
+- **🎯 核心結論**：直接回答問題或當回合最優先動作（引用雙視角評分／進牌分）
+- **🧭 彈性過渡 → 終陣路線**：給出 2 條可行路線、啟動點與強度對比
+- **👀 下步進牌／合裝觀察**：進什麼牌或合什麼泛用裝就鎖定／轉陣
 若附截圖，看不清的欄位明確寫「看不清」，絕不瞎猜。`;
 }
 
@@ -82,8 +83,13 @@ function buildAugmentedUserText(text: string, payload: AskCoachPayload): string 
   if (payload.selectedComponents?.length) extras.push(`手上散件：${payload.selectedComponents.join('、')}`);
   if (payload.pinnedCompSummary) extras.push(`釘選目標陣容：${payload.pinnedCompSummary}`);
   if (payload.detectedSummary) extras.push(`本機自動偵測盤面：${payload.detectedSummary}`);
-  if (extras.length === 0) return text;
-  return `[當前狀態]\n${extras.join('\n')}\n\n[提問]\n${text}`;
+  const sections: string[] = [];
+  if (extras.length > 0) sections.push(`[當前狀態]\n${extras.join('\n')}`);
+  if (payload.ragContext?.trim()) {
+    sections.push(`[本機評分引擎 RAG 檢索依據]\n${payload.ragContext.trim()}`);
+  }
+  if (sections.length === 0) return text;
+  return `${sections.join('\n\n')}\n\n[提問]\n${text}`;
 }
 
 async function callGemini(

@@ -639,6 +639,12 @@ body,
   box-shadow: 0 0 16px rgba(245, 196, 81, 0.6);
 }
 
+.hud-shop-badge.transition {
+  border: 2px solid #22d3ee;
+  background: rgba(6, 22, 32, 0.92);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.45);
+}
+
 .hud-shop-badge-top {
   display: flex;
   align-items: center;
@@ -660,6 +666,13 @@ body,
   font-size: 10px;
   font-weight: 800;
   color: #fde047;
+}
+
+.hud-trans-tag {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 800;
+  color: #67e8f9;
 }
 
 .hud-shop-metrics {

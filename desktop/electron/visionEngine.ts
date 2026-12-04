@@ -23,6 +23,7 @@ export interface DetectedShopSlot {
   winRate: number | null;
   top4Rate: number | null;
   inPinnedComp: boolean;
+  inTransitionPick?: boolean;
   unlockable: boolean;
 }
 
@@ -226,7 +227,8 @@ class LocalVisionMatcher {
     tftWindowFound: boolean,
     stats: LiveStatsBundle,
     pinnedUnitIds: Set<string>,
-    calibration: HudCalibration
+    calibration: HudCalibration,
+    transitionUnitIds: Set<string> = new Set()
   ): LiveDetectionFrame {
     const started = Date.now();
     const ready = this.ensureLoaded();
@@ -255,6 +257,7 @@ class LocalVisionMatcher {
           winRate: null,
           top4Rate: null,
           inPinnedComp: false,
+          inTransitionPick: false,
           unlockable: false,
         };
       }
@@ -274,6 +277,7 @@ class LocalVisionMatcher {
           winRate: null,
           top4Rate: null,
           inPinnedComp: false,
+          inTransitionPick: false,
           unlockable: false,
         };
       }
@@ -292,6 +296,7 @@ class LocalVisionMatcher {
           winRate: null,
           top4Rate: null,
           inPinnedComp: false,
+          inTransitionPick: false,
           unlockable: false,
         };
       }
@@ -309,6 +314,7 @@ class LocalVisionMatcher {
         winRate: stat?.winRate ?? null,
         top4Rate: stat?.top4Rate ?? null,
         inPinnedComp: pinnedUnitIds.has(best.id),
+        inTransitionPick: transitionUnitIds.has(best.id),
         unlockable: Boolean(stat?.unlockable),
       };
     });
@@ -391,7 +397,8 @@ export async function runLiveScreenDetection(
   stats: LiveStatsBundle,
   pinnedUnitIds: Set<string>,
   calibration: HudCalibration,
-  lowSpecMode = true
+  lowSpecMode = true,
+  transitionUnitIds: Set<string> = new Set()
 ): Promise<LiveDetectionFrame> {
   const display = screen.getPrimaryDisplay();
   const maxW = lowSpecMode ? 960 : 1280;
@@ -421,6 +428,7 @@ export async function runLiveScreenDetection(
     Boolean(tftWindow),
     stats,
     pinnedUnitIds,
-    calibration
+    calibration,
+    transitionUnitIds
   );
 }

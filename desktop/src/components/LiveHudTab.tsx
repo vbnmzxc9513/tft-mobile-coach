@@ -10,6 +10,7 @@ import {
   EyeOff,
   Pin,
   PinOff,
+  Plus,
   Radar,
   RefreshCw,
   SlidersHorizontal,
@@ -20,6 +21,7 @@ import type { StageRecommendationResult } from '../lib/compEngine';
 import type { GoldPrEvaluation } from '../lib/economyEngine';
 import { getOverlayApi } from '../lib/bridge';
 import { GoldPrCard } from './GoldPrCard';
+import { NextPickPanel } from './NextPickPanel';
 
 interface LiveHudTabProps {
   s19: S19DataBundle;
@@ -29,11 +31,15 @@ interface LiveHudTabProps {
   stageNum: number;
   currentLevel: number;
   goldEvaluation: GoldPrEvaluation;
+  boardUnitIds: string[];
   recommendationResult: StageRecommendationResult;
   onChangeStage: (stageNum: number) => void;
   onChangeLevel: (level: number) => void;
   onChangeRound: (round: string) => void;
   onChangeGold: (gold: number) => void;
+  onAddBoardUnit: (id: string) => void;
+  onRemoveBoardUnit: (id: string) => void;
+  onClearBoardUnits: () => void;
   onToggleAutoScan: (enabled: boolean) => Promise<void>;
   onToggleShowHud: (visible: boolean) => Promise<void>;
   onScanOnce: () => Promise<void>;
@@ -53,11 +59,15 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
   stageNum,
   currentLevel,
   goldEvaluation,
+  boardUnitIds,
   recommendationResult,
   onChangeStage,
   onChangeLevel,
   onChangeRound,
   onChangeGold,
+  onAddBoardUnit,
+  onRemoveBoardUnit,
+  onClearBoardUnits,
   onToggleAutoScan,
   onToggleShowHud,
   onScanOnce,
@@ -249,6 +259,22 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
           onChangeGold={onChangeGold}
         />
 
+        {/* Compact Next-Pick Data Card */}
+        {recommendationResult.routeTree && (
+          <NextPickPanel
+            s19={s19}
+            currentLevel={currentLevel}
+            boardUnitIds={boardUnitIds}
+            detection={detection}
+            nextPicks={recommendationResult.routeTree.nextPicks}
+            recommendedItems={recommendationResult.routeTree.recommendedItems}
+            compact
+            onAddBoardUnit={onAddBoardUnit}
+            onRemoveBoardUnit={onRemoveBoardUnit}
+            onClearBoardUnits={onClearBoardUnits}
+          />
+        )}
+
         {/* Calibration Drawer */}
         {showCalibration && (
           <div className="card" style={{ borderColor: 'rgba(34,211,238,0.4)' }}>
@@ -401,17 +427,34 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
                       border: slot.inPinnedComp ? '1px solid rgba(245, 196, 81, 0.55)' : '1px solid rgba(148,163,184,0.16)',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
                         {slot.tier && <span className={`tier-pill tier-${slot.tier}`}>{slot.tier}</span>}
                         <span className={`cost-${slot.cost || 1}`} style={{ fontWeight: 700, fontSize: 12.5 }}>
                           {slot.cost}費 {slot.name}
                         </span>
                         {slot.inPinnedComp && <span className="patch-badge">★ 目標</span>}
+                        {!slot.inPinnedComp && slot.inTransitionPick && (
+                          <span className="patch-badge" style={{ background: 'rgba(34,211,238,0.18)', color: '#67e8f9' }}>
+                            ⚡ 過渡
+                          </span>
+                        )}
                       </div>
-                      <span style={{ fontSize: 11, color: '#e2e8f0' }}>
-                        均 <strong style={{ color: '#fde68a' }}>#{slot.avgPlace?.toFixed(2)}</strong> · 勝 {slot.winRate}% · 前四 {slot.top4Rate}%
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                        <span style={{ fontSize: 11, color: '#e2e8f0' }}>
+                          均 <strong style={{ color: '#fde68a' }}>#{slot.avgPlace?.toFixed(2)}</strong> · 勝 {slot.winRate}%
+                        </span>
+                        {slot.championId && !boardUnitIds.includes(slot.championId) && (
+                          <button
+                            className="icon-btn"
+                            style={{ fontSize: 9.5, padding: '1px 5px' }}
+                            onClick={() => slot.championId && onAddBoardUnit(slot.championId)}
+                            title="加入我的盤面（即時重算過渡與進牌分數）"
+                          >
+                            <Plus size={9} /> 盤面
+                          </button>
+                        )}
+                      </div>
                     </div>
                     {stat && (
                       <div style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 3 }}>

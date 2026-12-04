@@ -56,7 +56,7 @@ export const HudOverlay: React.FC = () => {
 
             {slot.championId && slot.tier && (
               <div
-                className={`hud-shop-badge ${slot.inPinnedComp ? 'pinned' : ''}`}
+                className={`hud-shop-badge ${slot.inPinnedComp ? 'pinned' : slot.inTransitionPick ? 'transition' : ''}`}
                 style={{
                   left: `${leftPct}%`,
                   top: `${Math.max(1, topPct - 4.4)}%`,
@@ -66,7 +66,11 @@ export const HudOverlay: React.FC = () => {
                 <div className="hud-shop-badge-top">
                   <span className={`tier-pill tier-${slot.tier}`}>{slot.tier}</span>
                   <span className="hud-shop-name">{slot.name}</span>
-                  {slot.inPinnedComp && <span className="hud-pin-star">★ 目標</span>}
+                  {slot.inPinnedComp ? (
+                    <span className="hud-pin-star">★ 目標</span>
+                  ) : slot.inTransitionPick ? (
+                    <span className="hud-trans-tag">⚡ 過渡</span>
+                  ) : null}
                 </div>
                 <div className="hud-shop-metrics">
                   <span>均 #{slot.avgPlace?.toFixed(2)}</span>

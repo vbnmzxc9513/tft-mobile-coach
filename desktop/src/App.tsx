@@ -28,6 +28,7 @@ import type {
 import { getOverlayApi, isElectronRuntime } from './lib/bridge';
 import { computeStageCompRecommendations } from './lib/compEngine';
 import { DEFAULT_ROUND_BY_STAGE, evaluateGoldPr, getDefaultRoundForStage } from './lib/economyEngine';
+import { RagRetrievalResult, retrieveLocalRagContext } from './lib/ragRetriever';
 import { LiveHudTab } from './components/LiveHudTab';
 import { StatsTab } from './components/StatsTab';
 import { CompAdvisorTab } from './components/CompAdvisorTab';
@@ -71,7 +72,9 @@ export const App: React.FC = () => {
   const [currentRound, setCurrentRound] = useState<string>(DEFAULT_ROUND_BY_STAGE[2]);
   const [currentGold, setCurrentGold] = useState<number>(18);
   const [selectedComponentIds, setSelectedComponentIds] = useState<string[]>([]);
+  const [boardUnitIds, setBoardUnitIds] = useState<string[]>([]);
   const [poolUnitIds, setPoolUnitIds] = useState<string[]>([]);
+  const [lastQueryRag, setLastQueryRag] = useState<RagRetrievalResult | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const goldEvaluation = useMemo(
@@ -94,6 +97,14 @@ export const App: React.FC = () => {
   stageRef.current = stageContextFull;
   const compIdsRef = useRef(selectedComponentIds);
   compIdsRef.current = selectedComponentIds;
+  const boardUnitIdsRef = useRef(boardUnitIds);
+  boardUnitIdsRef.current = boardUnitIds;
+  const goldEvalRef = useRef(goldEvaluation);
+  goldEvalRef.current = goldEvaluation;
+  const stageNumRef = useRef(stageNum);
+  stageNumRef.current = stageNum;
+  const levelRef = useRef(currentLevel);
+  levelRef.current = currentLevel;
   const s19Ref = useRef<S19DataBundle | null>(s19);
   s19Ref.current = s19;
   const liveStatsRef = useRef<LiveStatsBundle | null>(liveStats);
@@ -149,6 +160,14 @@ export const App: React.FC = () => {
     setCurrentRound(getDefaultRoundForStage(nextStage, s19Ref.current?.rules.economy_benchmarks));
   }, []);
 
+  const handleAddBoardUnit = useCallback((id: string) => {
+    setBoardUnitIds((prev) => (prev.includes(id) ? prev : [...prev, id].slice(-12)));
+  }, []);
+
+  const handleRemoveBoardUnit = useCallback((id: string) => {
+    setBoardUnitIds((prev) => prev.filter((x) => x !== id));
+  }, []);
+
   const selectedComponentNames = useMemo(() => {
     if (!s19) return [];
     const nameMap = new Map(s19.catalog.components.map((c) => [c.id, c.short_name]));
@@ -162,14 +181,16 @@ export const App: React.FC = () => {
         viableRecommendations: [],
         topPick: null,
         pivotSuggestion: null,
+        routeTree: null,
       };
     }
     return computeStageCompRecommendations({
-      liveComps: liveStats.liveComps,
-      craftableItems: s19.catalog.craftable_items,
+      s19,
+      liveStats,
       currentStageNum: stageNum,
       currentLevel,
       selectedComponentIds,
+      boardUnitIds,
       poolChampionIds: poolUnitIds,
       detection,
       pinnedCompId: config?.pinnedCompId || null,
@@ -181,10 +202,47 @@ export const App: React.FC = () => {
     stageNum,
     currentLevel,
     selectedComponentIds,
+    boardUnitIds,
     poolUnitIds,
     detection,
     config?.pinnedCompId,
     goldEvaluation.pr,
+  ]);
+
+  const routeTreeRef = useRef(recommendationResult.routeTree);
+  routeTreeRef.current = recommendationResult.routeTree;
+
+  // Sync recommended transition / item-holder units to Electron floating HUD
+  useEffect(() => {
+    const ids = recommendationResult.routeTree?.transitionHighlightIds || [];
+    void api.setTransitionUnits(ids);
+  }, [api, recommendationResult.routeTree]);
+
+  // Live local structured RAG snapshot (used in CompAdvisorTab & ChatTab preview)
+  const liveRagResult = useMemo<RagRetrievalResult | null>(() => {
+    if (!s19 || !liveStats) return null;
+    return retrieveLocalRagContext({
+      query: `${stageLabel} 過渡 進牌 路線 裝備`,
+      s19,
+      liveStats,
+      stageNum,
+      currentLevel,
+      goldEvaluation,
+      boardUnitIds,
+      selectedComponentNames,
+      routeTree: recommendationResult.routeTree,
+      topK: 5,
+    });
+  }, [
+    s19,
+    liveStats,
+    stageLabel,
+    stageNum,
+    currentLevel,
+    goldEvaluation,
+    boardUnitIds,
+    selectedComponentNames,
+    recommendationResult.routeTree,
   ]);
 
   const buildDetectedSummary = useCallback((): string | undefined => {
@@ -244,6 +302,24 @@ export const App: React.FC = () => {
         );
         const compNames = compIdsRef.current.map((id) => compNameMap.get(id) || id);
 
+        let ragContext: string | undefined;
+        if (s19Ref.current && liveStatsRef.current) {
+          const retrieved = retrieveLocalRagContext({
+            query: text,
+            s19: s19Ref.current,
+            liveStats: liveStatsRef.current,
+            stageNum: stageNumRef.current,
+            currentLevel: levelRef.current,
+            goldEvaluation: goldEvalRef.current,
+            boardUnitIds: boardUnitIdsRef.current,
+            selectedComponentNames: compNames,
+            routeTree: routeTreeRef.current,
+            topK: 6,
+          });
+          setLastQueryRag(retrieved);
+          ragContext = retrieved.promptBlock;
+        }
+
         const reply = await api.askCoach({
           messages: nextHistory.slice(-8).map((m) => ({
             role: m.role,
@@ -254,6 +330,7 @@ export const App: React.FC = () => {
           selectedComponents: compNames,
           detectedSummary: buildDetectedSummary(),
           pinnedCompSummary: buildPinnedCompSummary(),
+          ragContext,
           mode,
         });
 
@@ -522,11 +599,15 @@ export const App: React.FC = () => {
           stageNum={stageNum}
           currentLevel={currentLevel}
           goldEvaluation={goldEvaluation}
+          boardUnitIds={boardUnitIds}
           recommendationResult={recommendationResult}
           onChangeStage={handleStageChange}
           onChangeLevel={setCurrentLevel}
           onChangeRound={setCurrentRound}
           onChangeGold={setCurrentGold}
+          onAddBoardUnit={handleAddBoardUnit}
+          onRemoveBoardUnit={handleRemoveBoardUnit}
+          onClearBoardUnits={() => setBoardUnitIds([])}
           onToggleAutoScan={async (enabled) => {
             const updated = await api.setAutoScan(enabled);
             setConfig(updated);
@@ -564,9 +645,11 @@ export const App: React.FC = () => {
           currentLevel={currentLevel}
           goldEvaluation={goldEvaluation}
           selectedComponentIds={selectedComponentIds}
+          boardUnitIds={boardUnitIds}
           poolUnitIds={poolUnitIds}
           detection={detection}
           recommendationResult={recommendationResult}
+          ragResult={liveRagResult}
           onChangeStage={handleStageChange}
           onChangeLevel={setCurrentLevel}
           onChangeRound={setCurrentRound}
@@ -577,6 +660,9 @@ export const App: React.FC = () => {
             )
           }
           onClearComponents={() => setSelectedComponentIds([])}
+          onAddBoardUnit={handleAddBoardUnit}
+          onRemoveBoardUnit={handleRemoveBoardUnit}
+          onClearBoardUnits={() => setBoardUnitIds([])}
           onResetPool={() => setPoolUnitIds([])}
           onSelectComp={handleSelectComp}
           onAskAiDirection={handleAskAiDirection}
@@ -609,6 +695,7 @@ export const App: React.FC = () => {
           config={config}
           selectedStage={stageContextFull}
           selectedComponentNames={selectedComponentNames}
+          ragResult={lastQueryRag || liveRagResult}
           onSetPendingImage={setPendingImage}
           onCaptureScreen={handleManualCapture}
           onSendMessage={(text, mode) => sendToCoach(text, mode)}

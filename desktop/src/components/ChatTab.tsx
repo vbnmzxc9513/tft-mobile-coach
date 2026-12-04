@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Compass, Mic, MicOff, Send, Sparkles, Trash2, X } from 'lucide-react';
 import type { ChatMessage, OverlayConfig } from '../types';
+import type { RagRetrievalResult } from '../lib/ragRetriever';
 import { useVoiceInput } from '../hooks/useVoiceInput';
+import { RagEvidenceDrawer } from './RagEvidenceDrawer';
 
 interface ChatTabProps {
   messages: ChatMessage[];
@@ -10,6 +12,7 @@ interface ChatTabProps {
   config: OverlayConfig;
   selectedStage: string;
   selectedComponentNames: string[];
+  ragResult: RagRetrievalResult | null;
   onSetPendingImage: (img: { dataUrl: string; label: string } | null) => void;
   onCaptureScreen: (mode: 'chat' | 'comp_direction') => Promise<void>;
   onSendMessage: (text: string, mode?: 'chat' | 'comp_direction') => Promise<void>;
@@ -45,6 +48,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
   config,
   selectedStage,
   selectedComponentNames,
+  ragResult,
   onSetPendingImage,
   onCaptureScreen,
   onSendMessage,
@@ -104,6 +108,13 @@ export const ChatTab: React.FC<ChatTabProps> = ({
               去設定
             </button>
           </div>
+        )}
+
+        {ragResult && (
+          <RagEvidenceDrawer
+            rag={ragResult}
+            label="檢視本次 RAG 檢索依據（自動帶入 AI 問答）"
+          />
         )}
 
         <div className="chip-row">

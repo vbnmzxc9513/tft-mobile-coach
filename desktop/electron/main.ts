@@ -40,6 +40,7 @@ let expandedBounds: { width: number; height: number } = { width: 420, height: 70
 let scanTimer: NodeJS.Timeout | null = null;
 let isScanning = false;
 let lastDetection: LiveDetectionFrame | null = null;
+let transitionUnitIds: Set<string> = new Set();
 
 const IS_DEV =
   !app.isPackaged &&
@@ -89,7 +90,13 @@ async function performAutoScan(): Promise<LiveDetectionFrame | null> {
     const cfg = loadConfig();
     const stats = loadLiveStats();
     const pinned = getPinnedUnitIds(cfg);
-    const frame = await runLiveScreenDetection(stats, pinned, cfg.calibration, cfg.lowSpecMode);
+    const frame = await runLiveScreenDetection(
+      stats,
+      pinned,
+      cfg.calibration,
+      cfg.lowSpecMode,
+      transitionUnitIds
+    );
     lastDetection = frame;
     broadcast('vision:detection', frame);
     return frame;
@@ -492,6 +499,10 @@ function registerIpc(): void {
     broadcast('config:changed', updated);
     void performAutoScan();
     return updated;
+  });
+  ipcMain.handle('hud:setTransitionUnits', (_event, unitIds: string[]) => {
+    transitionUnitIds = new Set(Array.isArray(unitIds) ? unitIds : []);
+    return true;
   });
   ipcMain.handle('hud:updateCalibration', (_event, cal: Partial<HudCalibration>) => {
     const prev = loadConfig();

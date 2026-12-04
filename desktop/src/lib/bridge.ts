@@ -290,6 +290,7 @@ function createWebFallbackApi(): TftOverlayApi {
     setAutoScan: async (enabled) => saveWeb({ autoScanEnabled: enabled }),
     setShowHud: async (visible) => saveWeb({ showOnScreenHud: visible }),
     setPinnedComp: async (compId) => saveWeb({ pinnedCompId: compId }),
+    setTransitionUnits: async () => true,
     updateCalibration: async (cal: Partial<HudCalibration>) => {
       const prev = loadWebConfig();
       return saveWeb({ calibration: { ...prev.calibration, ...cal } });
