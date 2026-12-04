@@ -15,12 +15,14 @@ import {
 import type {
   ChatMessage,
   HudCalibration,
+  LiveCompStat,
   LiveDetectionFrame,
   LiveStatsBundle,
   OverlayConfig,
   S19DataBundle,
 } from './types';
 import { getOverlayApi, isElectronRuntime } from './lib/bridge';
+import { computeStageCompRecommendations } from './lib/compEngine';
 import { LiveHudTab } from './components/LiveHudTab';
 import { StatsTab } from './components/StatsTab';
 import { CompAdvisorTab } from './components/CompAdvisorTab';
@@ -35,6 +37,13 @@ function formatTime(): string {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
+const DEFAULT_LEVEL_BY_STAGE: Record<number, number> = {
+  2: 4,
+  3: 6,
+  4: 8,
+  5: 9,
+};
+
 export const App: React.FC = () => {
   const api = useMemo(() => getOverlayApi(), []);
 
@@ -48,14 +57,17 @@ export const App: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pendingImage, setPendingImage] = useState<{ dataUrl: string; label: string } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedStage, setSelectedStage] = useState('階段 2（開局）');
+  const [stageNum, setStageNum] = useState<number>(2);
+  const [currentLevel, setCurrentLevel] = useState<number>(4);
   const [selectedComponentIds, setSelectedComponentIds] = useState<string[]>([]);
+  const [poolUnitIds, setPoolUnitIds] = useState<string[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const messagesRef = useRef<ChatMessage[]>(messages);
   messagesRef.current = messages;
-  const stageRef = useRef(selectedStage);
-  stageRef.current = selectedStage;
+  const stageLabel = `階段 ${stageNum}${stageNum >= 5 ? '+' : ''} · Lv${currentLevel}`;
+  const stageRef = useRef(stageLabel);
+  stageRef.current = stageLabel;
   const compIdsRef = useRef(selectedComponentIds);
   compIdsRef.current = selectedComponentIds;
   const s19Ref = useRef<S19DataBundle | null>(s19);
@@ -67,6 +79,23 @@ export const App: React.FC = () => {
   const configRef = useRef<OverlayConfig | null>(config);
   configRef.current = config;
 
+  const accumulatePoolFromFrame = useCallback((frame: LiveDetectionFrame | null) => {
+    if (!frame?.shop) return;
+    const found = frame.shop.map((s) => s.championId).filter((id): id is string => Boolean(id));
+    if (found.length === 0) return;
+    setPoolUnitIds((prev) => {
+      const merged = new Set(prev);
+      let changed = false;
+      for (const id of found) {
+        if (!merged.has(id)) {
+          merged.add(id);
+          changed = true;
+        }
+      }
+      return changed ? [...merged].slice(-28) : prev;
+    });
+  }, []);
+
   useEffect(() => {
     Promise.all([api.getS19Data(), api.getLiveStats(), api.getConfig(), api.getLastDetection()])
       .then(([bundle, stats, cfg, lastDet]) => {
@@ -74,17 +103,44 @@ export const App: React.FC = () => {
         setLiveStats(stats);
         setConfig(cfg);
         setDetection(lastDet);
+        accumulatePoolFromFrame(lastDet);
       })
       .catch((err) => {
         setLoadError(err instanceof Error ? err.message : '無法載入 S19 資料');
       });
-  }, [api]);
+  }, [api, accumulatePoolFromFrame]);
+
+  const handleStageChange = useCallback((nextStage: number) => {
+    setStageNum(nextStage);
+    setCurrentLevel(DEFAULT_LEVEL_BY_STAGE[nextStage] ?? 6);
+  }, []);
 
   const selectedComponentNames = useMemo(() => {
     if (!s19) return [];
     const nameMap = new Map(s19.catalog.components.map((c) => [c.id, c.short_name]));
     return selectedComponentIds.map((id) => nameMap.get(id) || id);
   }, [s19, selectedComponentIds]);
+
+  const recommendationResult = useMemo(() => {
+    if (!s19 || !liveStats) {
+      return {
+        recommendations: [],
+        viableRecommendations: [],
+        topPick: null,
+        pivotSuggestion: null,
+      };
+    }
+    return computeStageCompRecommendations({
+      liveComps: liveStats.liveComps,
+      craftableItems: s19.catalog.craftable_items,
+      currentStageNum: stageNum,
+      currentLevel,
+      selectedComponentIds,
+      poolChampionIds: poolUnitIds,
+      detection,
+      pinnedCompId: config?.pinnedCompId || null,
+    });
+  }, [s19, liveStats, stageNum, currentLevel, selectedComponentIds, poolUnitIds, detection, config?.pinnedCompId]);
 
   const buildDetectedSummary = useCallback((): string | undefined => {
     const det = detectionRef.current;
@@ -109,7 +165,7 @@ export const App: React.FC = () => {
     if (!pinnedId) return undefined;
     const liveComp = liveStatsRef.current?.liveComps.find((c) => c.id === pinnedId);
     if (liveComp) {
-      return `[${liveComp.tier}] ${liveComp.name}（均 #${liveComp.avgPlace}，棋子：${liveComp.unitNames.join('、')}）`;
+      return `[${liveComp.tier}] ${liveComp.name}（${liveComp.activationLabel}，勝 ${liveComp.winRate}%，均 #${liveComp.avgPlace}）`;
     }
     const curated = s19Ref.current?.comps.comps.find((c) => c.id === pinnedId);
     return curated ? `${curated.name}（${curated.traits_summary}）` : undefined;
@@ -179,7 +235,10 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const unsubPass = api.onClickThroughChanged((enabled) => setClickThrough(enabled));
-    const unsubDet = api.onLiveDetection((frame) => setDetection(frame));
+    const unsubDet = api.onLiveDetection((frame) => {
+      setDetection(frame);
+      accumulatePoolFromFrame(frame);
+    });
     const unsubStats = api.onLiveStatsUpdated((stats) => setLiveStats(stats));
     const unsubCfg = api.onConfigChanged((cfg) => setConfig(cfg));
     const unsubShot = api.onHotkeyCapture((ev) => {
@@ -189,7 +248,7 @@ export const App: React.FC = () => {
       if (ev.autoSend) {
         const prompt =
           ev.mode === 'comp_direction'
-            ? '請讀取這張 S19 盤面截圖的階段、血量、裝備散件與場上棋子，結合即時排位數據給我 2～3 套定陣方向與需解鎖英雄。'
+            ? '請讀取這張 S19 盤面截圖的階段、血量、裝備散件與場上棋子，結合即時排位數據與各陣容啟動等級（5/6/7/8/9等），給我 2～3 套還來得及啟動的定陣或轉陣方案。'
             : '請判讀這張 TFT S19 畫面，告訴我這回合最優先動作、定陣取捨與下回合觀察點。';
         void sendToCoach(prompt, ev.mode, img);
       } else {
@@ -203,7 +262,7 @@ export const App: React.FC = () => {
       unsubCfg();
       unsubShot();
     };
-  }, [api, sendToCoach]);
+  }, [api, sendToCoach, accumulatePoolFromFrame]);
 
   const handleManualCapture = async (mode: 'chat' | 'comp_direction') => {
     try {
@@ -212,7 +271,7 @@ export const App: React.FC = () => {
       if (config?.autoSendOnHotkey) {
         const prompt =
           mode === 'comp_direction'
-            ? '請讀取這張 S19 盤面截圖的階段、血量、裝備散件與場上棋子，結合即時排位數據給我 2～3 套定陣方向與需解鎖英雄。'
+            ? '請讀取這張 S19 盤面截圖的階段、血量、裝備散件與場上棋子，結合即時排位數據與各陣容啟動等級（5/6/7/8/9等），給我 2～3 套還來得及啟動的定陣或轉陣方案。'
             : '請判讀這張 TFT S19 畫面，告訴我這回合最優先動作、定陣取捨與下回合觀察點。';
         await sendToCoach(prompt, mode, img);
       } else {
@@ -233,9 +292,9 @@ export const App: React.FC = () => {
 
   const handleAskAiDirection = async (extraNote: string, withScreenshot: boolean) => {
     const notePart = extraNote.trim() ? `\n補充盤面與來牌：${extraNote.trim()}` : '';
-    const prompt = `請根據我的目前階段（${selectedStage}）、手上散件（${
-      selectedComponentNames.length ? selectedComponentNames.join('、') : '未特別指定'
-    }）${withScreenshot ? '以及這張即時盤面截圖' : ''}，推薦 2～3 個 S19 定陣方向、合裝順序與需解鎖英雄條件。${notePart}`;
+    const prompt = `我目前在 ${stageLabel}，手上散件：${
+      selectedComponentNames.length ? selectedComponentNames.join('、') : '未指定'
+    }。請考量各陣容的啟動等級（5/6/7/8/9等），告訴我現在最推薦的陣容或是否需要轉陣、核心主C與副角分配及現在該怎麼操作。${notePart}`;
 
     if (withScreenshot) {
       try {
@@ -260,6 +319,14 @@ export const App: React.FC = () => {
       await sendToCoach(prompt, 'comp_direction', null);
     }
   };
+
+  const handleSelectComp = useCallback(
+    async (comp: LiveCompStat) => {
+      const updated = await api.setPinnedComp(comp.id);
+      setConfig(updated);
+    },
+    [api]
+  );
 
   if (loadError) {
     return (
@@ -353,11 +420,11 @@ export const App: React.FC = () => {
         <button className={`nav-tab ${activeTab === 'live' ? 'active' : ''}`} onClick={() => setActiveTab('live')}>
           <Radar size={12} /> 自動
         </button>
-        <button className={`nav-tab ${activeTab === 'stats' ? 'active' : ''}`} onClick={() => setActiveTab('stats')}>
-          <BarChart3 size={12} /> 數據
-        </button>
         <button className={`nav-tab ${activeTab === 'advisor' ? 'active' : ''}`} onClick={() => setActiveTab('advisor')}>
           <Compass size={12} /> 定陣
+        </button>
+        <button className={`nav-tab ${activeTab === 'stats' ? 'active' : ''}`} onClick={() => setActiveTab('stats')}>
+          <BarChart3 size={12} /> 數據
         </button>
         <button className={`nav-tab ${activeTab === 'reference' ? 'active' : ''}`} onClick={() => setActiveTab('reference')}>
           <BookOpen size={12} /> 速查
@@ -373,6 +440,11 @@ export const App: React.FC = () => {
           liveStats={liveStats}
           config={config}
           detection={detection}
+          stageNum={stageNum}
+          currentLevel={currentLevel}
+          recommendationResult={recommendationResult}
+          onChangeStage={handleStageChange}
+          onChangeLevel={setCurrentLevel}
           onToggleAutoScan={async (enabled) => {
             const updated = await api.setAutoScan(enabled);
             setConfig(updated);
@@ -383,8 +455,12 @@ export const App: React.FC = () => {
           }}
           onScanOnce={async () => {
             const frame = await api.runScanOnce();
-            if (frame) setDetection(frame);
+            if (frame) {
+              setDetection(frame);
+              accumulatePoolFromFrame(frame);
+            }
           }}
+          onSelectComp={handleSelectComp}
           onSetPinnedComp={async (compId) => {
             const updated = await api.setPinnedComp(compId);
             setConfig(updated);
@@ -393,8 +469,32 @@ export const App: React.FC = () => {
             const updated = await api.updateCalibration(cal);
             setConfig(updated);
           }}
+          onOpenAdvisorTab={() => setActiveTab('advisor')}
           onOpenStatsTab={() => setActiveTab('stats')}
           onAskAiWithContext={() => setActiveTab('chat')}
+        />
+      )}
+
+      {activeTab === 'advisor' && (
+        <CompAdvisorTab
+          s19={s19}
+          stageNum={stageNum}
+          currentLevel={currentLevel}
+          selectedComponentIds={selectedComponentIds}
+          poolUnitIds={poolUnitIds}
+          detection={detection}
+          recommendationResult={recommendationResult}
+          onChangeStage={handleStageChange}
+          onChangeLevel={setCurrentLevel}
+          onToggleComponent={(id) =>
+            setSelectedComponentIds((prev) =>
+              prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+            )
+          }
+          onClearComponents={() => setSelectedComponentIds([])}
+          onResetPool={() => setPoolUnitIds([])}
+          onSelectComp={handleSelectComp}
+          onAskAiDirection={handleAskAiDirection}
         />
       )}
 
@@ -414,22 +514,6 @@ export const App: React.FC = () => {
         />
       )}
 
-      {activeTab === 'advisor' && (
-        <CompAdvisorTab
-          s19={s19}
-          selectedStage={selectedStage}
-          selectedComponentIds={selectedComponentIds}
-          onChangeStage={setSelectedStage}
-          onToggleComponent={(id) =>
-            setSelectedComponentIds((prev) =>
-              prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-            )
-          }
-          onClearComponents={() => setSelectedComponentIds([])}
-          onAskAiDirection={handleAskAiDirection}
-        />
-      )}
-
       {activeTab === 'reference' && <ReferenceTab s19={s19} />}
 
       {activeTab === 'chat' && (
@@ -438,7 +522,7 @@ export const App: React.FC = () => {
           pendingImage={pendingImage}
           isLoading={isLoading}
           config={config}
-          selectedStage={selectedStage}
+          selectedStage={stageLabel}
           selectedComponentNames={selectedComponentNames}
           onSetPendingImage={setPendingImage}
           onCaptureScreen={handleManualCapture}
@@ -462,7 +546,7 @@ export const App: React.FC = () => {
       <footer className="status-bar">
         <span>
           {isElectronRuntime() ? (config.autoScanEnabled ? '🟢 自動偵測中' : '⚪ 偵測已暫停') : '網頁預覽'} ·{' '}
-          {liveStats.patch}
+          {stageLabel}
         </span>
         <span>
           <span className="hotkey-kbd">Alt+A</span> 偵測 · <span className="hotkey-kbd">Alt+T</span> 穿透 ·{' '}

@@ -17,6 +17,8 @@ export interface LiveChampionStat extends RankedMetrics {
   name: string;
   cost: number;
   unlockable: boolean;
+  plannerCode?: string;
+  role?: string;
   traits: string[];
   recommendItems: string[];
   imageUrl: string;
@@ -47,18 +49,45 @@ export interface LiveAugmentStat {
   editorialTier: string | null;
 }
 
+export interface CompBuildUnit {
+  championId: string;
+  championName: string;
+  cost: number;
+  roleLabel: string;
+  itemIds: string[];
+  items: string[];
+  avgPlace: number;
+}
+
+export interface CompSupportUnit {
+  championId: string;
+  name: string;
+  cost: number;
+  unlockable: boolean;
+}
+
+export interface CompHowToPlay {
+  early: string;
+  spike: string;
+  late: string;
+  missed: string;
+}
+
 export interface LiveCompStat extends RankedMetrics {
   id: string;
   name: string;
   levelling: string;
+  teamCode: string;
+  activationLevel: number;
+  maxViableLevel: number;
+  activationLabel: string;
+  activationStage: string;
+  howToPlay: CompHowToPlay;
+  keyComponents: string[];
   units: string[];
   unitNames: string[];
-  builds: Array<{
-    championId: string;
-    championName: string;
-    items: string[];
-    avgPlace: number;
-  }>;
+  builds: CompBuildUnit[];
+  supportUnits: CompSupportUnit[];
 }
 
 export interface LiveStatsBundle {
@@ -69,8 +98,10 @@ export interface LiveStatsBundle {
   sources: {
     rankedStats: string;
     zhTwMetadata: string;
+    teamPlannerCodes?: string;
     augmentStatsNote: string;
   };
+  teamPlannerCodes?: Record<string, string>;
   champions: Record<string, LiveChampionStat>;
   items: Record<string, LiveItemStat>;
   traits: Record<string, LiveTraitStat>;
@@ -86,7 +117,7 @@ const HEADERS = {
 let cachedStats: LiveStatsBundle | null = null;
 
 function getCachePath(): string {
-  return path.join(app.getPath('userData'), 's19-live-stats-cache.json');
+  return path.join(app.getPath('userData'), 's19-live-stats-cache-v2.json');
 }
 
 function computePlaceMetrics(places: number[], totalBoards: number): Omit<RankedMetrics, 'tier'> {
@@ -125,13 +156,100 @@ function assignTiers<T extends RankedMetrics>(records: Record<string, T>, minGam
   }
 }
 
+function inferActivationProfile(levelling: string): {
+  activationLevel: number;
+  maxViableLevel: number;
+  activationLabel: string;
+  activationStage: string;
+  howToPlay: CompHowToPlay;
+} {
+  const lv = (levelling || '').toLowerCase();
+  if (lv.includes('5')) {
+    return {
+      activationLevel: 5,
+      maxViableLevel: 5,
+      activationLabel: '5等啟動（1費低費賭狗）',
+      activationStage: '階段 2～3-1',
+      howToPlay: {
+        early: '2 階段絕不主動升等、留所有體系 1 費牌，3-1 前存滿 40–50 金。',
+        spike: '現在正是 5 等啟動期！卡 40–50 金慢刷追核心 1 費三星，三星後再拉人口補羈絆。',
+        late: '核心三星已成型，優先拉 7～8 等補齊高費輔助與功能減抗／減療裝。',
+        missed: '你已超過 5 等（1 費機率大幅下降），強追 1 費三星易卡死經濟，建議立即轉 7/8 等營運陣！',
+      },
+    };
+  }
+  if (lv.includes('6')) {
+    return {
+      activationLevel: 6,
+      maxViableLevel: 6,
+      activationLabel: '6等啟動（2費慢刷重抽）',
+      activationStage: '階段 3-2',
+      howToPlay: {
+        early: '2 階段正常走連勝或存錢，先合主C通用裝打工，3-2 拉 6 等開始啟動。',
+        spike: '現在正是 6 等啟動期！3-2 起卡 50 金慢刷追 2 費主C／主坦三星，血量低於 40 則小抽鎖血。',
+        late: '核心 2 費三星後存錢拉 7～8 等補齊大羈絆與高費解鎖上限。',
+        missed: '你已超過 6 等（2 費機率下滑），若尚未持有 6 張以上主C，建議直接轉 8 等營運陣！',
+      },
+    };
+  }
+  if (lv.includes('7')) {
+    return {
+      activationLevel: 7,
+      maxViableLevel: 7,
+      activationLabel: '7等啟動（3費慢刷重抽）',
+      activationStage: '階段 3-5～4-1',
+      howToPlay: {
+        early: '前中期用過渡前排＋打工輸出保血，不要在 5～6 等亂刷，目標 3-5／4-1 拉 7 等。',
+        spike: '現在正是 7 等啟動期！40% 機率出 3 費，卡 30–50 金慢刷追核心 3 費三星，血危時直接抽二星穩血。',
+        late: '核心 3 費三星後再補 60 XP 拉 8 等補齊完整羈絆與高費副角。',
+        missed: '你已上 8 等以上，除非手上已有 6+ 張核心 3 費，否則直接轉 4 費 84 營運收益更高。',
+      },
+    };
+  }
+  if (lv.includes('9')) {
+    return {
+      activationLevel: 9,
+      maxViableLevel: 9,
+      activationLabel: '9等啟動（高上限速9）',
+      activationStage: '階段 4-7～5-1',
+      howToPlay: {
+        early: '需靠連勝保血（80血以上）或經濟／升級增幅支撐，前期只合即戰力裝不亂刷牌。',
+        spike: '現在正是 9 等啟動期！大抽找出核心 5／7 費二星與解鎖上限卡完成大成。',
+        late: '維持雙核二星、補齊對位與功能裝（減療／破甲／魔穿）衝吃雞。',
+        missed: '血量不足或經濟不夠時切勿硬衝 9 等，先在 8 等轉 4 費營運鎖血保前四！',
+      },
+    };
+  }
+  return {
+    activationLevel: 8,
+    maxViableLevel: 8,
+    activationLabel: '8等啟動（4費營運）',
+    activationStage: '階段 4-1～4-2',
+    howToPlay: {
+      early: '2～3 階段用低費二星打工帶主C裝保血存錢；記得 19.1 升 8 需 60 XP，4-2 至少預留 30+ 金刷牌。',
+      spike: '現在正是 8 等啟動期！4-1／4-2 拉 8 大抽找到核心 4 費主C＋主坦二星即停手回存經濟。',
+      late: '8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。',
+      missed: '若血量低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。',
+    },
+  };
+}
+
+function generateTeamCode(unitIds: string[], codeMap: Record<string, string>): string {
+  const codes = unitIds.map((u) => codeMap[u]).filter(Boolean).slice(0, 10);
+  while (codes.length < 10) codes.push('000');
+  return `02${codes.join('')}TFTSet19`;
+}
+
 export function loadLiveStats(): LiveStatsBundle {
   if (cachedStats) return cachedStats;
   const cachePath = getCachePath();
   if (fs.existsSync(cachePath)) {
     try {
-      cachedStats = JSON.parse(fs.readFileSync(cachePath, 'utf-8')) as LiveStatsBundle;
-      return cachedStats;
+      const parsed = JSON.parse(fs.readFileSync(cachePath, 'utf-8')) as LiveStatsBundle;
+      if (parsed.liveComps?.[0]?.teamCode && parsed.liveComps?.[0]?.activationLevel) {
+        cachedStats = parsed;
+        return cachedStats;
+      }
     } catch {
       // Fall through to bundled snapshot
     }
@@ -153,6 +271,10 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
   const champById = new Map(s19.catalog.champions.map((c) => [c.id, c]));
   const itemById = new Map(s19.catalog.items.map((i) => [i.id, i]));
   const traitById = new Map(s19.catalog.traits.map((t) => [t.id, t]));
+  const craftableComponentsByItem = new Map(
+    s19.catalog.craftable_items.map((i) => [i.id, i.components])
+  );
+  const codeMap = base.teamPlannerCodes || {};
 
   const [mtUnitsRes, mtItemsRes, mtTraitsRes, mtCompsDataRes, mtCompsStatsRes] = await Promise.all([
     fetchJson<{ results: Array<{ unit: string; places: number[] }> }>(
@@ -186,6 +308,8 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
       name: meta.name,
       cost: meta.cost,
       unlockable: meta.unlockable,
+      plannerCode: prev?.plannerCode || codeMap[row.unit] || '',
+      role: prev?.role || '',
       traits: prev?.traits || [],
       recommendItems: prev?.recommendItems || [],
       imageUrl: prev?.imageUrl || '',
@@ -244,8 +368,8 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
     const unitIds = String(details.units_string || '')
       .split(',')
       .map((x) => x.trim())
-      .filter(Boolean);
-    const unitNames = unitIds.map((u) => champById.get(u)?.name).filter(Boolean) as string[];
+      .filter((u) => champById.has(u));
+    const unitNames = unitIds.map((u) => champById.get(u)!.name);
 
     const nameTokens = Array.isArray(details.name)
       ? (details.name as Array<{ name: string; type: string }>)
@@ -259,23 +383,62 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
     const rawBuilds = Array.isArray(details.builds)
       ? (details.builds as Array<{ unit?: string; buildName?: string[]; avg?: number }>)
       : [];
-    const builds = rawBuilds
-      .slice(0, 3)
-      .filter((b) => b.unit && champById.has(b.unit) && Array.isArray(b.buildName) && b.buildName.length > 0)
-      .map((b) => ({
-        championId: b.unit!,
-        championName: champById.get(b.unit!)!.name,
-        items: b.buildName!.map((iid) => itemById.get(iid)?.name || iid),
+    const builds: CompBuildUnit[] = [];
+    const compCounts = new Map<string, number>();
+    const seenUnits = new Set<string>();
+    for (const b of rawBuilds.slice(0, 5)) {
+      if (!b.unit || !champById.has(b.unit) || seenUnits.has(b.unit) || !Array.isArray(b.buildName)) continue;
+      const itemIds = b.buildName.filter((iid) => itemById.has(iid));
+      if (itemIds.length === 0) continue;
+      seenUnits.add(b.unit);
+      for (const iid of itemIds) {
+        for (const compId of craftableComponentsByItem.get(iid) || []) {
+          compCounts.set(compId, (compCounts.get(compId) || 0) + 1);
+        }
+      }
+      const role = (champions[b.unit]?.role || '').toLowerCase();
+      const isTank = role.includes('tank');
+      builds.push({
+        championId: b.unit,
+        championName: champById.get(b.unit)!.name,
+        cost: champById.get(b.unit)!.cost,
+        roleLabel: isTank ? '核心主坦' : builds.length === 0 ? '核心主C' : '副C／核心',
+        itemIds,
+        items: itemIds.map((iid) => itemById.get(iid)!.name),
         avgPlace: Math.round(Number(b.avg || 4.5) * 100) / 100,
-      }));
+      });
+    }
+    if (builds.length > 0 && builds[0].roleLabel === '核心主坦') {
+      const firstCarry = builds.slice(1).find((b) => b.roleLabel !== '核心主坦');
+      if (firstCarry) firstCarry.roleLabel = '核心主C';
+    }
+
+    const coreIds = new Set(builds.slice(0, 3).map((b) => b.championId));
+    const supportUnits: CompSupportUnit[] = unitIds
+      .filter((u) => !coreIds.has(u))
+      .map((u) => {
+        const meta = champById.get(u)!;
+        return { championId: u, name: meta.name, cost: meta.cost, unlockable: meta.unlockable };
+      });
+    const keyComponents = [...compCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([k]) => k);
+
+    const levelling = String(details.levelling || 'Standard');
+    const activation = inferActivationProfile(levelling);
 
     liveComps.push({
       id: `cluster_${cid}`,
       name: nameParts.join(' ') || unitNames.slice(0, 2).join(' / '),
-      levelling: String(details.levelling || 'Standard'),
+      levelling,
+      teamCode: generateTeamCode(unitIds, codeMap),
+      keyComponents,
       units: unitIds,
       unitNames,
-      builds,
+      builds: builds.slice(0, 3),
+      supportUnits,
+      ...activation,
       ...metrics,
       tier: 'B',
     });
@@ -304,7 +467,7 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
     fs.mkdirSync(path.dirname(cachePath), { recursive: true });
     fs.writeFileSync(cachePath, JSON.stringify(nextBundle), 'utf-8');
   } catch {
-    // Non-fatal if cache write fails
+    // Non-fatal
   }
   return nextBundle;
 }

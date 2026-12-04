@@ -1,17 +1,41 @@
 import React, { useState } from 'react';
-import { Activity, Crosshair, Eye, EyeOff, Pin, PinOff, Radar, RefreshCw, SlidersHorizontal, Sparkles } from 'lucide-react';
-import type { HudCalibration, LiveDetectionFrame, LiveStatsBundle, OverlayConfig, S19DataBundle } from '../types';
+import {
+  Activity,
+  AlertTriangle,
+  Check,
+  Compass,
+  Copy,
+  Crosshair,
+  Eye,
+  EyeOff,
+  Pin,
+  PinOff,
+  Radar,
+  RefreshCw,
+  SlidersHorizontal,
+  Sparkles,
+} from 'lucide-react';
+import type { HudCalibration, LiveCompStat, LiveDetectionFrame, LiveStatsBundle, OverlayConfig, S19DataBundle } from '../types';
+import type { StageRecommendationResult } from '../lib/compEngine';
+import { getOverlayApi } from '../lib/bridge';
 
 interface LiveHudTabProps {
   s19: S19DataBundle;
   liveStats: LiveStatsBundle;
   config: OverlayConfig;
   detection: LiveDetectionFrame | null;
+  stageNum: number;
+  currentLevel: number;
+  recommendationResult: StageRecommendationResult;
+  onChangeStage: (stageNum: number) => void;
+  onChangeLevel: (level: number) => void;
   onToggleAutoScan: (enabled: boolean) => Promise<void>;
   onToggleShowHud: (visible: boolean) => Promise<void>;
   onScanOnce: () => Promise<void>;
+  onSelectComp: (comp: LiveCompStat) => Promise<void>;
   onSetPinnedComp: (compId: string | null) => Promise<void>;
   onUpdateCalibration: (cal: Partial<HudCalibration>) => Promise<void>;
+  onOpenAdvisorTab: () => void;
   onOpenStatsTab: () => void;
   onAskAiWithContext: () => void;
 }
@@ -21,19 +45,29 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
   liveStats,
   config,
   detection,
+  stageNum,
+  currentLevel,
+  recommendationResult,
+  onChangeStage,
+  onChangeLevel,
   onToggleAutoScan,
   onToggleShowHud,
   onScanOnce,
+  onSelectComp,
   onSetPinnedComp,
   onUpdateCalibration,
+  onOpenAdvisorTab,
   onOpenStatsTab,
   onAskAiWithContext,
 }) => {
   const [showCalibration, setShowCalibration] = useState(false);
   const [scanningNow, setScanningNow] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const pinnedLiveComp = liveStats.liveComps.find((c) => c.id === config.pinnedCompId) || null;
   const pinnedCurated = s19.comps.comps.find((c) => c.id === config.pinnedCompId) || null;
+  const topPick = recommendationResult.topPick;
+  const pivot = recommendationResult.pivotSuggestion;
 
   const handleManualScan = async () => {
     setScanningNow(true);
@@ -42,6 +76,13 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
     } finally {
       setScanningNow(false);
     }
+  };
+
+  const handleSelectAndCopy = async (comp: LiveCompStat) => {
+    await getOverlayApi().copyText(comp.teamCode);
+    await onSelectComp(comp);
+    setCopiedId(comp.id);
+    setTimeout(() => setCopiedId((prev) => (prev === comp.id ? null : prev)), 2400);
   };
 
   return (
@@ -79,7 +120,7 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
               {config.showOnScreenHud ? '螢幕浮動標籤：開' : '螢幕浮動標籤：關'}
             </button>
             <button className="chip" onClick={() => void handleManualScan()} disabled={scanningNow}>
-              <RefreshCw size={11} /> {scanningNow ? '掃描中…' : '立即掃描一次'}
+              <RefreshCw size={11} /> {scanningNow ? '掃描中…' : '立即掃描'}
             </button>
             <button
               className={`chip ${showCalibration ? 'selected' : ''}`}
@@ -98,6 +139,97 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
             </div>
           )}
         </div>
+
+        {/* Instant Stage/Level Comp Recommendation & Pivot Card */}
+        {topPick && (
+          <div
+            className="card"
+            style={{
+              borderColor: pivot?.severity === 'urgent' ? '#fb7185' : 'rgba(245,196,81,0.45)',
+              background:
+                pivot?.severity === 'urgent'
+                  ? 'linear-gradient(180deg, rgba(251,113,133,0.14), rgba(21,28,46,0.9))'
+                  : undefined,
+            }}
+          >
+            <div className="section-label">
+              <span style={{ display: 'flex', alignItems: 'center', gap: 5, color: pivot?.severity === 'urgent' ? '#fda4af' : '#fde68a' }}>
+                {pivot?.severity === 'urgent' ? <AlertTriangle size={12} /> : <Compass size={12} />}
+                {pivot?.severity === 'urgent'
+                  ? '⚠️ 原陣已過啟動點！建議轉陣'
+                  : `本階段最推薦（階段 ${stageNum} · Lv${currentLevel}）`}
+              </span>
+              <button
+                onClick={onOpenAdvisorTab}
+                style={{ background: 'none', border: 'none', color: '#22d3ee', cursor: 'pointer', fontSize: 11 }}
+              >
+                看全部轉陣選項 →
+              </button>
+            </div>
+
+            <div className="chip-row" style={{ marginBottom: 7 }}>
+              {[2, 3, 4, 5].map((st) => (
+                <button
+                  key={st}
+                  className={`chip ${stageNum === st ? 'selected' : ''}`}
+                  style={{ padding: '2px 7px', fontSize: 10.5 }}
+                  onClick={() => onChangeStage(st)}
+                >
+                  階段{st}
+                </button>
+              ))}
+              {[4, 5, 6, 7, 8, 9].map((lv) => (
+                <button
+                  key={lv}
+                  className={`chip ${currentLevel === lv ? 'cyan' : ''}`}
+                  style={{ padding: '2px 6px', fontSize: 10.5 }}
+                  onClick={() => onChangeLevel(lv)}
+                >
+                  Lv{lv}
+                </button>
+              ))}
+            </div>
+
+            {(() => {
+              const featured = pivot?.severity === 'urgent' && pivot.alternatives[0] ? pivot.alternatives[0] : topPick;
+              const c = featured.comp;
+              const mainCarry = c.builds[0];
+              return (
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <span className={`tier-pill tier-${c.tier}`}>{c.tier}</span>
+                    <strong style={{ fontSize: 13 }}>{c.name}</strong>
+                    <span style={{ fontSize: 10.5, color: '#34d399', fontWeight: 700 }}>{featured.windowBadge}</span>
+                  </div>
+                  <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 3 }}>
+                    吃雞 <strong style={{ color: '#22d3ee' }}>{c.winRate}%</strong> · 前四{' '}
+                    <strong style={{ color: '#34d399' }}>{c.top4Rate}%</strong> · 均{' '}
+                    <strong style={{ color: '#fde68a' }}>#{c.avgPlace}</strong>
+                    {mainCarry && ` · 主核：${mainCarry.championName}（${mainCarry.items.slice(0, 2).join('+')}）`}
+                  </div>
+                  <div style={{ fontSize: 11, color: '#fde68a', marginTop: 4 }}>
+                    操作：{featured.actionNow}
+                  </div>
+                  <button
+                    className="btn-primary"
+                    style={{ width: '100%', marginTop: 7, padding: '6px 10px' }}
+                    onClick={() => void handleSelectAndCopy(c)}
+                  >
+                    {copiedId === c.id ? (
+                      <>
+                        <Check size={13} /> 已複製組建代碼並釘選（回遊戲 Ctrl+V 貼上！）
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={13} /> 選定「{c.name}」（複製組建代碼＋商店高亮）
+                      </>
+                    )}
+                  </button>
+                </div>
+              );
+            })()}
+          </div>
+        )}
 
         {/* Calibration Drawer */}
         {showCalibration && (
@@ -152,35 +284,47 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
         <div className="card">
           <div className="section-label">
             <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <Pin size={12} color="#f5c451" /> 釘選目標陣容（商店出現自動金框高亮）
+              <Pin size={12} color="#f5c451" /> 目前鎖定陣容（商店出現自動亮金框）
             </span>
             {config.pinnedCompId ? (
               <button
                 onClick={() => void onSetPinnedComp(null)}
                 style={{ background: 'none', border: 'none', color: '#fb7185', cursor: 'pointer', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 3 }}
               >
-                <PinOff size={11} /> 取消釘選
+                <PinOff size={11} /> 取消
               </button>
             ) : (
               <button
                 onClick={onOpenStatsTab}
                 style={{ background: 'none', border: 'none', color: '#22d3ee', cursor: 'pointer', fontSize: 11 }}
               >
-                去陣容榜釘選 →
+                去數據榜挑選 →
               </button>
             )}
           </div>
 
           {pinnedLiveComp ? (
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                <span className={`tier-pill tier-${pinnedLiveComp.tier}`}>{pinnedLiveComp.tier}</span>
-                <strong style={{ fontSize: 12.5 }}>{pinnedLiveComp.name}</strong>
-                <span style={{ fontSize: 11, color: '#94a3b8' }}>
-                  均 #{pinnedLiveComp.avgPlace} · 前四 {pinnedLiveComp.top4Rate}% · 勝 {pinnedLiveComp.winRate}%
-                </span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span className={`tier-pill tier-${pinnedLiveComp.tier}`}>{pinnedLiveComp.tier}</span>
+                  <strong style={{ fontSize: 12.5 }}>{pinnedLiveComp.name}</strong>
+                  <span className="patch-badge">{pinnedLiveComp.activationLevel}等啟動</span>
+                </div>
+                <button
+                  className="icon-btn"
+                  onClick={() => void handleSelectAndCopy(pinnedLiveComp)}
+                  title="複製組建陣容代碼"
+                >
+                  <Copy size={11} /> 代碼
+                </button>
               </div>
-              <div style={{ fontSize: 11.5, color: '#cbd5e1' }}>核心：{pinnedLiveComp.unitNames.join('、')}</div>
+              <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 3 }}>
+                核心：{pinnedLiveComp.builds.map((b) => `${b.championName}(${b.roleLabel})`).join('、')}
+              </div>
+              <div style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 2 }}>
+                副角：{pinnedLiveComp.supportUnits.map((u) => u.name).join('、')}
+              </div>
             </div>
           ) : pinnedCurated ? (
             <div>
@@ -189,7 +333,7 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
             </div>
           ) : (
             <div style={{ fontSize: 11.5, color: '#94a3b8' }}>
-              尚未釘選目標陣容。到「數據榜單」點任一陣容的「釘選」，進商店時該陣容棋子會在遊戲螢幕上直接發光提示！
+              尚未鎖定陣容。點上方推薦陣容的「選定」，就會自動複製隊伍代碼並在商店高亮其角色！
             </div>
           )}
         </div>
@@ -266,7 +410,7 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
           )}
         </div>
 
-        {/* Detected Augments (only when modal detected) */}
+        {/* Detected Augments */}
         {detection?.augmentModalActive && (
           <div className="card" style={{ borderColor: 'rgba(167, 139, 250, 0.5)' }}>
             <div className="section-label">

@@ -1,101 +1,335 @@
 import React, { useMemo, useState } from 'react';
-import { Camera, Check, Copy, Sparkles, Unlock } from 'lucide-react';
-import type { CompGuide, S19DataBundle } from '../types';
+import {
+  AlertTriangle,
+  ArrowRightLeft,
+  Camera,
+  Check,
+  Copy,
+  Crown,
+  RotateCcw,
+  Shield,
+  Sparkles,
+  Unlock,
+  Users,
+} from 'lucide-react';
+import type { LiveCompStat, LiveDetectionFrame, S19DataBundle } from '../types';
+import type { CompRecommendation, StageRecommendationResult } from '../lib/compEngine';
 import { getOverlayApi } from '../lib/bridge';
 
 interface CompAdvisorTabProps {
   s19: S19DataBundle;
-  selectedStage: string;
+  stageNum: number;
+  currentLevel: number;
   selectedComponentIds: string[];
-  onChangeStage: (stage: string) => void;
+  poolUnitIds: string[];
+  detection: LiveDetectionFrame | null;
+  recommendationResult: StageRecommendationResult;
+  onChangeStage: (stageNum: number) => void;
+  onChangeLevel: (level: number) => void;
   onToggleComponent: (id: string) => void;
   onClearComponents: () => void;
+  onResetPool: () => void;
+  onSelectComp: (comp: LiveCompStat) => Promise<void>;
   onAskAiDirection: (extraNote: string, withScreenshot: boolean) => Promise<void>;
 }
 
 const STAGES = [
-  { key: '2', label: '階段 2（開局）' },
-  { key: '3', label: '階段 3（中期）' },
-  { key: '4', label: '階段 4（定陣）' },
-  { key: '5', label: '階段 5+（上限）' },
+  { num: 2, label: '階段 2' },
+  { num: 3, label: '階段 3' },
+  { num: 4, label: '階段 4' },
+  { num: 5, label: '階段 5+' },
 ];
+
+const LEVELS = [4, 5, 6, 7, 8, 9];
 
 export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
   s19,
-  selectedStage,
+  stageNum,
+  currentLevel,
   selectedComponentIds,
+  poolUnitIds,
+  detection,
+  recommendationResult,
   onChangeStage,
+  onChangeLevel,
   onToggleComponent,
   onClearComponents,
+  onResetPool,
+  onSelectComp,
   onAskAiDirection,
 }) => {
   const [boardNote, setBoardNote] = useState('');
+  const [hideTooLate, setHideTooLate] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [expandedId, setExpandedId] = useState<string | null>(s19.comps.comps[0]?.id ?? null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [dismissedPivotId, setDismissedPivotId] = useState<string | null>(null);
 
-  const champMap = useMemo(() => {
-    const map = new Map(s19.catalog.champions.map((c) => [c.id, c]));
-    return map;
-  }, [s19.catalog.champions]);
+  const champMap = useMemo(
+    () => new Map(s19.catalog.champions.map((c) => [c.id, c])),
+    [s19.catalog.champions]
+  );
 
-  const stageKey = selectedStage.replace(/\D/g, '') || '2';
-
-  const rankedComps = useMemo(() => {
-    const selectedSet = new Set(selectedComponentIds);
+  const visibleList = useMemo(() => {
     const keyword = boardNote.trim().toLowerCase();
+    const base = hideTooLate
+      ? recommendationResult.viableRecommendations
+      : recommendationResult.recommendations;
+    if (!keyword) return base;
+    const tokens = keyword.split(/[\s,，、/]+/).filter(Boolean);
+    return base.filter((rec) => {
+      const hay = `${rec.comp.name} ${rec.comp.unitNames.join(' ')} ${rec.comp.activationLabel} ${rec.comp.builds
+        .map((b) => b.items.join(' '))
+        .join(' ')}`.toLowerCase();
+      return tokens.some((t) => hay.includes(t));
+    });
+  }, [hideTooLate, recommendationResult, boardNote]);
 
-    return s19.comps.comps
-      .map((comp) => {
-        const matchedComps = comp.key_components.filter((id) => selectedSet.has(id)).length;
-        const unitNames = comp.core_units.map((id) => champMap.get(id)?.name || id);
-        let keywordBonus = 0;
-        if (keyword) {
-          const hay = `${comp.name} ${comp.traits_summary} ${comp.style} ${comp.damage_type} ${unitNames.join(' ')}`.toLowerCase();
-          const tokens = keyword.split(/[\s,，、/]+/).filter(Boolean);
-          keywordBonus = tokens.filter((t) => hay.includes(t)).length * 2;
-        }
-        // Subtle stage guidance bonus (reroll favored early if stage 2; fast 9 if stage 4-5)
-        let stageBonus = 0;
-        if (stageKey === '2' && comp.style === '低費重抽') stageBonus = 0.5;
-        if (stageKey === '5' && comp.style === '速9高上限') stageBonus = 0.5;
-
-        const score = matchedComps * 2 + keywordBonus + stageBonus;
-        const matchPct =
-          selectedSet.size > 0
-            ? Math.min(99, Math.round((matchedComps / Math.min(selectedSet.size, comp.key_components.length)) * 100))
-            : null;
-        return { comp, score, matchedComps, matchPct, unitNames };
-      })
-      .sort((a, b) => b.score - a.score);
-  }, [s19.comps.comps, selectedComponentIds, boardNote, champMap, stageKey]);
-
-  const handleCopyCode = async (comp: CompGuide) => {
-    await getOverlayApi().copyText(comp.team_code);
+  const handleSelectAndCopy = async (comp: LiveCompStat) => {
+    await getOverlayApi().copyText(comp.teamCode);
+    await onSelectComp(comp);
     setCopiedId(comp.id);
-    setTimeout(() => setCopiedId((prev) => (prev === comp.id ? null : prev)), 1800);
+    setTimeout(() => setCopiedId((prev) => (prev === comp.id ? null : prev)), 2500);
+  };
+
+  const detectedShopNames = useMemo(() => {
+    const ids = new Set<string>(poolUnitIds);
+    detection?.shop.forEach((s) => {
+      if (s.championId) ids.add(s.championId);
+    });
+    return [...ids].map((id) => champMap.get(id)?.name || id);
+  }, [poolUnitIds, detection, champMap]);
+
+  const pivot = recommendationResult.pivotSuggestion;
+  const showPivotBanner =
+    pivot && dismissedPivotId !== `${pivot.currentComp.comp.id}-${pivot.alternatives[0]?.comp.id}-${currentLevel}`;
+
+  const renderCompCard = (rec: CompRecommendation, rankIndex: number) => {
+    const { comp } = rec;
+    const isTop = rankIndex === 0 && rec.windowStatus !== 'too_late';
+    const isExpanded = expandedId === comp.id || (expandedId === null && isTop);
+    const isTooLate = rec.windowStatus === 'too_late';
+
+    return (
+      <div
+        key={comp.id}
+        className={`card ${rec.isPinned || isTop ? 'card-gold' : ''}`}
+        style={{
+          opacity: isTooLate ? 0.68 : 1,
+          borderColor: isTooLate ? 'rgba(251, 113, 133, 0.45)' : undefined,
+        }}
+      >
+        {/* Header */}
+        <div
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6, cursor: 'pointer' }}
+          onClick={() => setExpandedId(isExpanded ? '__none__' : comp.id)}
+        >
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+              {isTop && (
+                <span className="patch-badge" style={{ background: 'rgba(245,196,81,0.28)', color: '#fef08a' }}>
+                  🏆 本階段最推薦
+                </span>
+              )}
+              <span className={`tier-pill tier-${comp.tier}`}>{comp.tier}</span>
+              <strong style={{ fontSize: 13, color: '#f8fafc' }}>{comp.name}</strong>
+              {rec.isPinned && <span className="patch-badge">★ 目前目標</span>}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4, fontSize: 11 }}>
+              <span
+                style={{
+                  color:
+                    rec.windowStatus === 'spike_now'
+                      ? '#34d399'
+                      : rec.windowStatus === 'too_late'
+                      ? '#fb7185'
+                      : '#fde68a',
+                  fontWeight: 700,
+                }}
+              >
+                {rec.windowBadge}
+              </span>
+              <span style={{ color: '#94a3b8' }}>· {comp.activationLabel}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Live Win Rate / Top4 / Avg Place */}
+        <div className="stat-grid-row" style={{ marginTop: 7 }}>
+          <span>
+            吃雞 <strong style={{ color: '#22d3ee' }}>{comp.winRate}%</strong>
+          </span>
+          <span>
+            前四 <strong style={{ color: '#34d399' }}>{comp.top4Rate}%</strong>
+          </span>
+          <span>
+            均名 <strong style={{ color: '#fde68a' }}>#{comp.avgPlace.toFixed(2)}</strong>
+          </span>
+          <span style={{ color: '#94a3b8' }}>{comp.games.toLocaleString()}場</span>
+        </div>
+
+        {/* Match Badges (Pool + Components) */}
+        {(rec.matchedUnitNames.length > 0 || rec.matchedComponentCount > 0) && (
+          <div style={{ marginTop: 5, fontSize: 11, color: '#cbd5e1', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {rec.matchedUnitNames.length > 0 && (
+              <span>
+                卡池命中：<strong style={{ color: '#34d399' }}>{rec.matchedUnitNames.slice(0, 5).join('、')}</strong>
+              </span>
+            )}
+            {rec.matchedComponentCount > 0 && (
+              <span>
+                散件契合：<strong style={{ color: '#22d3ee' }}>{rec.matchedComponentCount} 件</strong>
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Current Level Action Guide */}
+        <div
+          style={{
+            marginTop: 7,
+            padding: '6px 8px',
+            borderRadius: 8,
+            background: isTooLate ? 'rgba(251, 113, 133, 0.12)' : 'rgba(15, 23, 42, 0.75)',
+            borderLeft: `2px solid ${isTooLate ? '#fb7185' : '#f5c451'}`,
+            fontSize: 11.5,
+            color: '#e2e8f0',
+          }}
+        >
+          <strong style={{ color: isTooLate ? '#fda4af' : '#f5c451' }}>
+            Lv{currentLevel} 怎麼操作：
+          </strong>
+          {rec.actionNow}
+        </div>
+
+        {/* Expanded Details: Core Carries vs Support Units + Unlockables */}
+        {isExpanded && (
+          <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 11.5 }}>
+            {/* Core Carries & Tank */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: '#fde68a', display: 'flex', alignItems: 'center', gap: 4 }}>
+                <Crown size={12} /> 核心角色（主C／主坦與推薦裝）
+              </div>
+              {comp.builds.map((b) => (
+                <div
+                  key={b.championId}
+                  style={{
+                    padding: '5px 7px',
+                    borderRadius: 7,
+                    background: 'rgba(15, 23, 42, 0.65)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 2,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>
+                      <strong style={{ color: b.roleLabel === '核心主坦' ? '#34d399' : '#fde68a' }}>
+                        [{b.roleLabel}]
+                      </strong>{' '}
+                      <span className={`cost-${b.cost}`} style={{ fontWeight: 700 }}>
+                        {b.cost}費 {b.championName}
+                      </span>
+                    </span>
+                    <span style={{ fontSize: 10.5, color: '#94a3b8' }}>神裝均 #{b.avgPlace}</span>
+                  </div>
+                  <div style={{ fontSize: 11, color: '#cbd5e1' }}>裝備：{b.items.join(' ＋ ')}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Support / Synergy Units */}
+            {comp.supportUnits.length > 0 && (
+              <div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 3 }}>
+                  <Users size={12} /> 副角／羈絆拼圖
+                </div>
+                <div className="chip-row">
+                  {comp.supportUnits.map((u) => (
+                    <span key={u.championId} className="chip" style={{ cursor: 'default', fontSize: 10.5 }}>
+                      <span className={`cost-${u.cost}`}>{u.cost}費</span> {u.name}
+                      {u.unlockable && <Unlock size={10} color="#a78bfa" />}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Unlockable Reminders if any unit in comp is unlockable */}
+            {comp.units.some((u) => champMap.get(u)?.unlockable) && (
+              <div style={{ background: 'rgba(167, 139, 250, 0.1)', border: '1px solid rgba(167, 139, 250, 0.28)', borderRadius: 8, padding: '6px 8px' }}>
+                <div style={{ fontWeight: 700, color: '#ddd6fe', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 3, fontSize: 11 }}>
+                  <Shield size={11} /> 此陣容需解鎖英雄
+                </div>
+                {comp.units
+                  .map((u) => champMap.get(u))
+                  .filter((u): u is NonNullable<typeof u> => Boolean(u && u.unlockable))
+                  .map((u) => (
+                    <div key={u.id} style={{ fontSize: 10.5, color: '#e2e8f0' }}>
+                      • <strong>{u.name}</strong>：
+                      {u.unlock?.required_level ? `Lv${u.unlock.required_level}+ · ` : ''}
+                      {u.unlock?.conditions.map((c) => c.description).join('；')}
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Primary CTA: Select Comp + Copy Riot Team Planner Code + Pin to Shop HUD */}
+        <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+          <button
+            className={isTop || rec.isPinned ? 'btn-primary' : 'btn-secondary'}
+            style={{ flex: 1 }}
+            onClick={() => void handleSelectAndCopy(comp)}
+          >
+            {copiedId === comp.id ? (
+              <>
+                <Check size={13} /> 已複製代碼並釘選（可直接到遊戲貼上！）
+              </>
+            ) : (
+              <>
+                <Copy size={13} /> 選定此陣容（複製組建代碼＋商店亮金框）
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    );
   };
 
   return (
     <div className="tab-body">
       <div className="scroll-pane">
+        {/* Stage & Level & Component Control Card */}
         <div className="card">
           <div className="section-label">
-            <span>1. 目前階段</span>
+            <span>1. 當前階段與等級（自動判斷 5／6／7／8／9 等啟動點）</span>
           </div>
-          <div className="chip-row">
+          <div className="chip-row" style={{ marginBottom: 6 }}>
             {STAGES.map((st) => (
               <button
-                key={st.key}
-                className={`chip ${selectedStage === st.label ? 'selected' : ''}`}
-                onClick={() => onChangeStage(st.label)}
+                key={st.num}
+                className={`chip ${stageNum === st.num ? 'selected' : ''}`}
+                onClick={() => onChangeStage(st.num)}
               >
                 {st.label}
               </button>
             ))}
           </div>
+          <div className="chip-row">
+            {LEVELS.map((lv) => (
+              <button
+                key={lv}
+                className={`chip ${currentLevel === lv ? 'cyan' : ''}`}
+                onClick={() => onChangeLevel(lv)}
+              >
+                Lv{lv}
+              </button>
+            ))}
+          </div>
 
-          <div className="section-label" style={{ marginTop: 10 }}>
-            <span>2. 手上散件（點選即時篩選定陣）</span>
+          <div className="section-label" style={{ marginTop: 9 }}>
+            <span>2. 手上散件（自動併入本機偵測裝備）</span>
             {selectedComponentIds.length > 0 && (
               <button
                 onClick={onClearComponents}
@@ -106,158 +340,121 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
             )}
           </div>
           <div className="chip-row">
-            {s19.catalog.components.map((comp) => {
-              const active = selectedComponentIds.includes(comp.id);
-              return (
-                <button
-                  key={comp.id}
-                  className={`chip ${active ? 'selected' : ''}`}
-                  onClick={() => onToggleComponent(comp.id)}
-                >
-                  {comp.short_name}
-                </button>
-              );
-            })}
+            {s19.catalog.components.map((comp) => (
+              <button
+                key={comp.id}
+                className={`chip ${selectedComponentIds.includes(comp.id) ? 'selected' : ''}`}
+                onClick={() => onToggleComponent(comp.id)}
+              >
+                {comp.short_name}
+              </button>
+            ))}
           </div>
 
-          <div className="section-label" style={{ marginTop: 10 }}>
-            <span>3. 補充目前盤面／來牌（選填）</span>
-          </div>
-          <input
-            className="input-field"
-            value={boardNote}
-            onChange={(e) => setBoardNote(e.target.value)}
-            placeholder="例如：妮可 2 星、開 3 K/DA、連勝 85 血、古典開局…"
-          />
+          {detectedShopNames.length > 0 && (
+            <div style={{ marginTop: 8, fontSize: 11, color: '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                本局已偵測卡池：<strong style={{ color: '#34d399' }}>{detectedShopNames.slice(0, 8).join('、')}</strong>
+                {detectedShopNames.length > 8 ? ` 等 ${detectedShopNames.length} 隻` : ''}
+              </span>
+              <button className="icon-btn" onClick={onResetPool} title="開新局時清空本局累積卡池">
+                <RotateCcw size={10} /> 新局
+              </button>
+            </div>
+          )}
 
           <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
-            <button
-              className="btn-primary"
-              style={{ flex: 1 }}
-              onClick={() => void onAskAiDirection(boardNote, true)}
-            >
-              <Camera size={13} /> 截圖＋AI 定陣
-            </button>
-            <button
-              className="btn-secondary"
-              style={{ flex: 1 }}
-              onClick={() => void onAskAiDirection(boardNote, false)}
-            >
-              <Sparkles size={13} /> 文字問 AI 定陣
-            </button>
+            <input
+              className="input-field"
+              value={boardNote}
+              onChange={(e) => setBoardNote(e.target.value)}
+              placeholder="篩選英雄／陣容或補充盤面（如：阿璃、燼、5等）…"
+            />
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 7 }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#cbd5e1', cursor: 'pointer' }}>
+              <input type="checkbox" checked={hideTooLate} onChange={(e) => setHideTooLate(e.target.checked)} />
+              <span>隱藏已過啟動點的陣容（Lv{currentLevel} 過濾）</span>
+            </label>
+            <div style={{ display: 'flex', gap: 5 }}>
+              <button className="icon-btn" onClick={() => void onAskAiDirection(boardNote, true)} title="按需截圖問 AI">
+                <Camera size={11} /> 問AI
+              </button>
+              <button className="icon-btn" onClick={() => void onAskAiDirection(boardNote, false)} title="文字問 AI 轉陣">
+                <Sparkles size={11} /> AI分析
+              </button>
+            </div>
           </div>
         </div>
 
+        {/* Pivot Decision Prompt */}
+        {showPivotBanner && pivot && (
+          <div
+            className="card"
+            style={{
+              borderColor: pivot.severity === 'urgent' ? '#fb7185' : '#22d3ee',
+              background:
+                pivot.severity === 'urgent'
+                  ? 'linear-gradient(180deg, rgba(251,113,133,0.16), rgba(21,28,46,0.92))'
+                  : 'linear-gradient(180deg, rgba(34,211,238,0.14), rgba(21,28,46,0.92))',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 12.5, color: pivot.severity === 'urgent' ? '#fda4af' : '#67e8f9' }}>
+              {pivot.severity === 'urgent' ? <AlertTriangle size={14} /> : <ArrowRightLeft size={14} />}
+              <span>{pivot.severity === 'urgent' ? '⚠️ 已過啟動點！建議立刻轉陣' : '🔄 要維持原陣，還是轉陣？'}</span>
+            </div>
+            <div style={{ fontSize: 11.5, color: '#e2e8f0', marginTop: 4 }}>{pivot.reason}</div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 7 }}>
+              {pivot.alternatives.map((alt) => (
+                <div
+                  key={alt.comp.id}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '6px 8px',
+                    borderRadius: 8,
+                    background: 'rgba(15, 23, 42, 0.78)',
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                      <span className={`tier-pill tier-${alt.comp.tier}`}>{alt.comp.tier}</span>
+                      <strong style={{ fontSize: 12 }}>{alt.comp.name}</strong>
+                      <span style={{ fontSize: 10.5, color: '#34d399' }}>{alt.comp.activationLevel}等啟動</span>
+                    </div>
+                    <div style={{ fontSize: 10.5, color: '#94a3b8' }}>
+                      勝 {alt.comp.winRate}% · 前四 {alt.comp.top4Rate}% · 均 #{alt.comp.avgPlace}
+                    </div>
+                  </div>
+                  <button className="btn-primary" style={{ padding: '5px 8px', fontSize: 11 }} onClick={() => void handleSelectAndCopy(alt.comp)}>
+                    轉這套＋複製
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <button
+              className="btn-secondary"
+              style={{ width: '100%', marginTop: 6, fontSize: 11 }}
+              onClick={() =>
+                setDismissedPivotId(`${pivot.currentComp.comp.id}-${pivot.alternatives[0]?.comp.id}-${currentLevel}`)
+              }
+            >
+              維持原陣（{pivot.currentComp.comp.name}）
+            </button>
+          </div>
+        )}
+
+        {/* Ranked Recommendations List */}
         <div className="section-label" style={{ marginBottom: 0 }}>
-          <span>S19 19.1 推薦定陣選項（依條件排序）</span>
-          <span style={{ color: '#64748b', fontWeight: 500 }}>開季參考</span>
+          <span>即時排位定陣推薦（共 {visibleList.length} 套可選 · 點選展開核心／副角）</span>
         </div>
 
-        {rankedComps.map(({ comp, matchPct, unitNames }) => {
-          const isOpen = expandedId === comp.id;
-          const stageAdvice = comp.stage_plan[stageKey] || comp.stage_plan['2'];
-          return (
-            <div key={comp.id} className={`card ${matchPct && matchPct >= 60 ? 'card-gold' : ''}`}>
-              <div
-                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6, cursor: 'pointer' }}
-                onClick={() => setExpandedId(isOpen ? null : comp.id)}
-              >
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 13, color: '#f8fafc' }}>{comp.name}</div>
-                  <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
-                    {comp.style} · {comp.damage_type} · 難度：{comp.difficulty}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                  {matchPct !== null && (
-                    <span className="patch-badge" style={{ color: '#22d3ee', borderColor: 'rgba(34,211,238,0.45)', background: 'rgba(34,211,238,0.12)' }}>
-                      散件匹配 {matchPct}%
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  marginTop: 7,
-                  padding: '6px 8px',
-                  borderRadius: 8,
-                  background: 'rgba(15, 23, 42, 0.72)',
-                  borderLeft: '2px solid #f5c451',
-                  fontSize: 11.5,
-                  color: '#e2e8f0',
-                }}
-              >
-                <strong style={{ color: '#f5c451' }}>{selectedStage} 重點：</strong>
-                {stageAdvice}
-              </div>
-
-              {isOpen && (
-                <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 7, fontSize: 11.5 }}>
-                  <div style={{ color: '#cbd5e1' }}>
-                    <strong style={{ color: '#94a3b8' }}>羈絆：</strong>
-                    {comp.traits_summary}
-                  </div>
-                  <div style={{ color: '#cbd5e1' }}>
-                    <strong style={{ color: '#94a3b8' }}>核心英雄：</strong>
-                    {unitNames.join('、')}
-                  </div>
-
-                  {comp.carries.map((c) => (
-                    <div key={c.champion_id} style={{ color: '#e2e8f0' }}>
-                      <strong style={{ color: '#fde68a' }}>
-                        {champMap.get(c.champion_id)?.name || c.champion_id}（{c.role}）：
-                      </strong>
-                      {c.bis_items.join(' + ')}
-                    </div>
-                  ))}
-                  {comp.tanks.map((t) => (
-                    <div key={t.champion_id} style={{ color: '#e2e8f0' }}>
-                      <strong style={{ color: '#34d399' }}>
-                        {champMap.get(t.champion_id)?.name || t.champion_id}（{t.role}）：
-                      </strong>
-                      {t.bis_items.join(' + ')}
-                    </div>
-                  ))}
-
-                  {comp.unlock_targets.length > 0 && (
-                    <div style={{ background: 'rgba(167, 139, 250, 0.1)', border: '1px solid rgba(167, 139, 250, 0.28)', borderRadius: 8, padding: '6px 8px' }}>
-                      <div style={{ fontWeight: 700, color: '#ddd6fe', display: 'flex', alignItems: 'center', gap: 4, marginBottom: 4 }}>
-                        <Unlock size={12} /> 關鍵解鎖英雄條件
-                      </div>
-                      {comp.unlock_targets.map((uid) => {
-                        const unit = champMap.get(uid);
-                        const conds = unit?.unlock?.conditions.map((x) => x.description).join('；') || '見局內任務';
-                        const lv = unit?.unlock?.required_level ? `Lv${unit.unlock.required_level}+ · ` : '';
-                        return (
-                          <div key={uid} style={{ fontSize: 11, color: '#e2e8f0', marginBottom: 2 }}>
-                            • <strong>{unit?.name || uid}</strong>：{lv}{conds}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  <div style={{ display: 'flex', gap: 6, marginTop: 2 }}>
-                    <button className="btn-secondary" style={{ flex: 1 }} onClick={() => void handleCopyCode(comp)}>
-                      {copiedId === comp.id ? (
-                        <>
-                          <Check size={12} color="#34d399" /> 已複製隊伍代碼
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={12} /> 複製隊伍規劃器代碼
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
-
-        <div style={{ fontSize: 10.5, color: '#64748b', lineHeight: 1.4 }}>{s19.comps.note}</div>
+        {visibleList.map((rec, idx) => renderCompCard(rec, idx))}
       </div>
     </div>
   );

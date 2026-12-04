@@ -168,45 +168,57 @@ export const StatsTab: React.FC<StatsTabProps> = ({
             return (
               <div key={comp.id} className={`card ${isPinned ? 'card-gold' : ''}`}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
                     <span className={`tier-pill tier-${comp.tier}`}>{comp.tier}</span>
                     <strong style={{ fontSize: 12.5 }}>{comp.name}</strong>
-                    <span className="patch-badge">{comp.levelling}</span>
+                    <span className="patch-badge">{comp.activationLevel}等啟動</span>
                   </div>
-                  <button
-                    className={`icon-btn ${isPinned ? 'active' : ''}`}
-                    onClick={() => void onSetPinnedComp(isPinned ? null : comp.id)}
-                    title="釘選後，商店出現該陣容英雄會自動金框高亮"
-                  >
-                    {isPinned ? <PinOff size={11} /> : <Pin size={11} />}
-                    <span>{isPinned ? '已釘選' : '釘選'}</span>
-                  </button>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    <button
+                      className="icon-btn"
+                      onClick={() => void navigator.clipboard?.writeText(comp.teamCode).catch(() => {})}
+                      title="複製 TFT 組建陣容代碼"
+                    >
+                      <span>代碼</span>
+                    </button>
+                    <button
+                      className={`icon-btn ${isPinned ? 'active' : ''}`}
+                      onClick={() => void onSetPinnedComp(isPinned ? null : comp.id)}
+                      title="釘選後，商店出現該陣容英雄會自動金框高亮"
+                    >
+                      {isPinned ? <PinOff size={11} /> : <Pin size={11} />}
+                      <span>{isPinned ? '已釘選' : '釘選'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="stat-grid-row" style={{ marginTop: 6 }}>
                   <span>
-                    均名 <strong style={{ color: '#fde68a' }}>#{comp.avgPlace.toFixed(2)}</strong>
+                    吃雞 <strong style={{ color: '#22d3ee' }}>{comp.winRate}%</strong>
                   </span>
                   <span>
                     前四 <strong style={{ color: '#34d399' }}>{comp.top4Rate}%</strong>
                   </span>
                   <span>
-                    吃雞 <strong style={{ color: '#22d3ee' }}>{comp.winRate}%</strong>
+                    均名 <strong style={{ color: '#fde68a' }}>#{comp.avgPlace.toFixed(2)}</strong>
                   </span>
-                  <span style={{ color: '#94a3b8' }}>{comp.games.toLocaleString()} 場</span>
-                </div>
-
-                <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 5 }}>
-                  棋子：{comp.unitNames.join('、')}
+                  <span style={{ color: '#94a3b8' }}>{comp.games.toLocaleString()}場</span>
                 </div>
 
                 {comp.builds.length > 0 && (
                   <div style={{ marginTop: 5, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {comp.builds.slice(0, 2).map((b, idx) => (
-                      <div key={idx} style={{ fontSize: 10.5, color: '#94a3b8' }}>
-                        • <strong style={{ color: '#e2e8f0' }}>{b.championName}</strong>：{b.items.join(' + ')}（均 #{b.avgPlace}）
+                    {comp.builds.slice(0, 3).map((b, idx) => (
+                      <div key={idx} style={{ fontSize: 10.5, color: '#cbd5e1' }}>
+                        • <strong style={{ color: b.roleLabel === '核心主坦' ? '#34d399' : '#fde68a' }}>[{b.roleLabel}]</strong>{' '}
+                        <strong>{b.championName}</strong>：{b.items.join(' + ')}
                       </div>
                     ))}
+                  </div>
+                )}
+
+                {comp.supportUnits.length > 0 && (
+                  <div style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 4 }}>
+                    副角：{comp.supportUnits.map((u) => u.name).join('、')}
                   </div>
                 )}
               </div>

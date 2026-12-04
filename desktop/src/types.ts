@@ -184,6 +184,8 @@ export interface LiveChampionStat extends RankedMetrics {
   name: string;
   cost: number;
   unlockable: boolean;
+  plannerCode?: string;
+  role?: string;
   traits: string[];
   recommendItems: string[];
   imageUrl: string;
@@ -214,18 +216,45 @@ export interface LiveAugmentStat {
   editorialTier: string | null;
 }
 
+export interface CompBuildUnit {
+  championId: string;
+  championName: string;
+  cost: number;
+  roleLabel: string;
+  itemIds: string[];
+  items: string[];
+  avgPlace: number;
+}
+
+export interface CompSupportUnit {
+  championId: string;
+  name: string;
+  cost: number;
+  unlockable: boolean;
+}
+
+export interface CompHowToPlay {
+  early: string;
+  spike: string;
+  late: string;
+  missed: string;
+}
+
 export interface LiveCompStat extends RankedMetrics {
   id: string;
   name: string;
   levelling: string;
+  teamCode: string;
+  activationLevel: number;
+  maxViableLevel: number;
+  activationLabel: string;
+  activationStage: string;
+  howToPlay: CompHowToPlay;
+  keyComponents: string[];
   units: string[];
   unitNames: string[];
-  builds: Array<{
-    championId: string;
-    championName: string;
-    items: string[];
-    avgPlace: number;
-  }>;
+  builds: CompBuildUnit[];
+  supportUnits: CompSupportUnit[];
 }
 
 export interface LiveStatsBundle {
@@ -236,8 +265,10 @@ export interface LiveStatsBundle {
   sources: {
     rankedStats: string;
     zhTwMetadata: string;
+    teamPlannerCodes?: string;
     augmentStatsNote: string;
   };
+  teamPlannerCodes?: Record<string, string>;
   champions: Record<string, LiveChampionStat>;
   items: Record<string, LiveItemStat>;
   traits: Record<string, LiveTraitStat>;

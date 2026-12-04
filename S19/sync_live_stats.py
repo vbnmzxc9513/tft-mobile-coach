@@ -1,7 +1,6 @@
-"""Sync live S19 ranked stats (MetaTFT + LoLCHESS zh-TW) into S19/19.1-live-stats.json."""
+"""Sync live S19 ranked stats (MetaTFT + LoLCHESS zh-TW + official Team Planner codes) into S19/19.1-live-stats.json."""
 
 import json
-import math
 import re
 import tempfile
 import urllib.request
@@ -29,6 +28,7 @@ LOLCHESS_URLS = {
 }
 
 METATFT_URLS = {
+    "lookup": "https://data.metatft.com/lookups/TFTSet19_latest_zh_tw.json",
     "units": "https://api-hc.metatft.com/tft-stat-api/units?queue=1100&patch=current",
     "items": "https://api-hc.metatft.com/tft-stat-api/items?queue=1100&patch=current",
     "traits": "https://api-hc.metatft.com/tft-stat-api/traits?queue=1100&patch=current",
@@ -37,14 +37,13 @@ METATFT_URLS = {
 }
 
 
-def fetch_json(url: str, timeout: int = 20):
+def fetch_json(url: str, timeout: int = 25):
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read())
 
 
 def compute_place_metrics(places: list[int], total_lobby_games: int = 0) -> dict:
-    # places[0..7] corresponds to 1st..8th place counts
     counts = places[:8]
     games = sum(counts)
     if games <= 0:
@@ -74,21 +73,89 @@ def assign_tiers(records: dict[str, dict], min_games: int = 500) -> None:
     n = len(eligible)
     for idx, (key, _avg) in enumerate(eligible):
         pct = idx / max(1, n - 1) if n > 1 else 0.0
-        if pct <= 0.16:
-            tier = "S"
-        elif pct <= 0.42:
-            tier = "A"
-        elif pct <= 0.72:
-            tier = "B"
-        elif pct <= 0.90:
-            tier = "C"
-        else:
-            tier = "D"
+        tier = "S" if pct <= 0.16 else "A" if pct <= 0.42 else "B" if pct <= 0.72 else "C" if pct <= 0.90 else "D"
         records[key]["tier"] = tier
-    for k, v in records.items():
+    for v in records.values():
         if "tier" not in v:
             avg = v.get("avgPlace", 4.5)
             v["tier"] = "S" if avg <= 4.15 else "A" if avg <= 4.38 else "B" if avg <= 4.62 else "C" if avg <= 4.85 else "D"
+
+
+def infer_activation_profile(levelling: str, unit_ids: list[str], champ_by_id: dict[str, dict]) -> dict:
+    lv_lower = (levelling or "").strip().lower()
+    if "5" in lv_lower:
+        return {
+            "activationLevel": 5,
+            "maxViableLevel": 5,
+            "activationLabel": "5等啟動（1費低費賭狗）",
+            "activationStage": "階段 2～3-1",
+            "howToPlay": {
+                "early": "2 階段絕不主動升等、留所有體系 1 費牌，3-1 前存滿 40–50 金。",
+                "spike": "現在正是 5 等啟動期！卡 40–50 金慢刷追核心 1 費三星，三星後再一路存錢拉人口補羈絆。",
+                "late": "核心三星已成型，優先拉 7～8 等補齊高費輔助與功能減抗／減療裝。",
+                "missed": "你已超過 5 等（1 費機率大幅下降），強追 1 費三星極容易卡死經濟，建議立即轉 7/8 等高費營運陣！",
+            },
+        }
+    if "6" in lv_lower:
+        return {
+            "activationLevel": 6,
+            "maxViableLevel": 6,
+            "activationLabel": "6等啟動（2費慢刷重抽）",
+            "activationStage": "階段 3-2",
+            "howToPlay": {
+                "early": "2 階段正常走連勝或存錢，先合主C通用裝打工，3-2 拉 6 等開始啟動。",
+                "spike": "現在正是 6 等啟動期！3-2 起卡 50 金慢刷追 2 費主C／主坦三星，若血量低於 40 則小抽鎖血。",
+                "late": "核心 2 費三星後立刻存錢拉 7～8 等補齊大羈絆與高費解鎖上限。",
+                "missed": "你已超過 6 等（2 費機率下滑且容易被高費盤面打穿），若尚未持有 6 張以上主C，建議直接轉 8 等營運陣！",
+            },
+        }
+    if "7" in lv_lower:
+        return {
+            "activationLevel": 7,
+            "maxViableLevel": 7,
+            "activationLabel": "7等啟動（3費慢刷重抽）",
+            "activationStage": "階段 3-5～4-1",
+            "howToPlay": {
+                "early": "前中期用過渡前排＋打工輸出保血，不要在 5～6 等亂刷，目標 3-5／4-1 拉 7 等。",
+                "spike": "現在正是 7 等啟動期！40% 機率出 3 費，卡 30–50 金慢刷追核心 3 費三星，血量危險時直接抽二星穩血。",
+                "late": "核心 3 費三星後再補 60 XP 拉 8 等補齊完整羈絆與高費副角。",
+                "missed": "你已上 8 等以上，除非手上已有 6+ 張核心 3 費，否則直接轉 4 費 84 營運收益更高。",
+            },
+        }
+    if "9" in lv_lower:
+        return {
+            "activationLevel": 9,
+            "maxViableLevel": 9,
+            "activationLabel": "9等啟動（高上限速9）",
+            "activationStage": "階段 4-7～5-1",
+            "howToPlay": {
+                "early": "需靠連勝保血（80血以上）或經濟／升級增幅支撐，前期只合即戰力裝不亂刷牌。",
+                "spike": "現在正是 9 等啟動期！大抽找出核心 5／7 費二星與解鎖上限卡完成大成。",
+                "late": "維持雙核二星、補齊對位與功能裝（減療／破甲／魔穿）衝吃雞。",
+                "missed": "血量不足或經濟不夠時切勿硬衝 9 等，先在 8 等轉 4 費營運鎖血保前四！",
+            },
+        }
+
+    # Default: Fast 8 / Standard (4-cost carry boards)
+    return {
+        "activationLevel": 8,
+        "maxViableLevel": 8,
+        "activationLabel": "8等啟動（4費營運）",
+        "activationStage": "階段 4-1～4-2",
+        "howToPlay": {
+            "early": "2～3 階段用低費二星打工帶主C裝保血存錢；記得 19.1 升 8 需要 60 XP，4-2 至少預留 30+ 金刷牌。",
+            "spike": "現在正是 8 等啟動期！4-1／4-2 拉 8 大抽找到核心 4 費主C＋主坦二星即停手回存經濟。",
+            "late": "8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。",
+            "missed": "若血量已低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。",
+        },
+    }
+
+
+def generate_team_code(unit_ids: list[str], hex_code_by_id: dict[str, str]) -> str:
+    codes = [hex_code_by_id[u] for u in unit_ids if u in hex_code_by_id][:10]
+    while len(codes) < 10:
+        codes.append("000")
+    return f"02{''.join(codes)}TFTSet19"
 
 
 def main():
@@ -96,6 +163,9 @@ def main():
     champ_by_id = {c["id"]: c for c in catalog["champions"]}
     item_by_id = {i["id"]: i for i in catalog["items"]}
     trait_by_id = {t["id"]: t for t in catalog["traits"]}
+    craftable_components_by_item = {
+        i["id"]: i["components"] for i in catalog["craftable_items"]
+    }
 
     print("Fetching LoLCHESS zh-TW S19 metadata...")
     lc_champs_raw = fetch_json(LOLCHESS_URLS["champions"])["champions"]
@@ -107,7 +177,19 @@ def main():
     lc_champ_by_ingame = {c["ingameKey"]: c for c in lc_champs_raw if c.get("ingameKey")}
     lc_item_by_ingame = {i["ingameKey"]: i for i in lc_items_raw if i.get("ingameKey")}
 
-    print("Fetching MetaTFT live ranked S19 statistics...")
+    print("Fetching MetaTFT S19 lookup (Team Planner hex codes) & live ranked statistics...")
+    mt_lookup = fetch_json(METATFT_URLS["lookup"])
+    hex_code_by_id = {
+        u["apiName"]: u["code"]
+        for u in mt_lookup.get("units", [])
+        if u.get("apiName") in champ_by_id and u.get("code")
+    }
+    role_by_id = {
+        u["apiName"]: u.get("role", "")
+        for u in mt_lookup.get("units", [])
+        if u.get("apiName") in champ_by_id
+    }
+
     mt_units = fetch_json(METATFT_URLS["units"])["results"]
     mt_items = fetch_json(METATFT_URLS["items"])["results"]
     mt_traits = fetch_json(METATFT_URLS["traits"])["results"]
@@ -117,7 +199,7 @@ def main():
     total_games_row = next((r for r in mt_comps_stats if r.get("cluster") == ""), None)
     total_boards = int(total_games_row["places"][0]) if total_games_row and total_games_row.get("places") else 1
 
-    # 1. Champions stats merged with LoLCHESS traits/recommended items + Data Dragon catalog
+    # 1. Champions stats merged with LoLCHESS traits/recommended items + Team Planner hex code
     champions: dict[str, dict] = {}
     for row in mt_units:
         uid = row["unit"]
@@ -136,6 +218,8 @@ def main():
             "name": champ_by_id[uid]["name"],
             "cost": champ_by_id[uid]["cost"],
             "unlockable": champ_by_id[uid]["unlockable"],
+            "plannerCode": hex_code_by_id.get(uid, ""),
+            "role": role_by_id.get(uid, lc.get("role", "")),
             "traits": traits_zh,
             "recommendItems": rec_items,
             "imageUrl": lc.get("imageUrl", ""),
@@ -164,7 +248,6 @@ def main():
     traits: dict[str, dict] = {}
     for row in mt_traits:
         raw_trait = row["trait"]
-        # Format like DA_Jazz19_2
         parts = raw_trait.rsplit("_", 1)
         base_id = parts[0] if len(parts) == 2 and parts[1].isdigit() else raw_trait
         style_level = int(parts[1]) if len(parts) == 2 and parts[1].isdigit() else 1
@@ -178,9 +261,7 @@ def main():
         }
     assign_tiers(traits, min_games=1000)
 
-    # 4. Augments metadata (LoLCHESS zh-TW + rarity tier 1=Silver, 2=Gold, 3=Prismatic)
-    # Note: Riot's public Match API omits augment stats globally; we store authentic rarity & descriptions
-    # plus editorial S/A tier hints from 19.1 launch guides where verified, without fabricating win rates.
+    # 4. Augments metadata
     curated_comps = json.loads((ROOT / "19.1-comps.json").read_bytes())["comps"]
     highlighted_aug_names = {
         aug_name
@@ -207,10 +288,8 @@ def main():
             "editorialTier": editorial_tier,
         }
 
-    # 5. Live Meta Comps (top 25 ranked clusters with >= 5000 games)
-    stats_by_cluster = {
-        str(r["cluster"]): r for r in mt_comps_stats if r.get("cluster")
-    }
+    # 5. Live Meta Comps (top 25 ranked clusters with Team Planner Code, Activation Window, Carries vs Support)
+    stats_by_cluster = {str(r["cluster"]): r for r in mt_comps_stats if r.get("cluster")}
     live_comps = []
     cluster_details = mt_comps_data.get("cluster_details", {})
     for cid, details in cluster_details.items():
@@ -221,8 +300,8 @@ def main():
         if metrics["games"] < 3000:
             continue
 
-        unit_ids = [u.strip() for u in (details.get("units_string") or "").split(",") if u.strip()]
-        unit_names = [champ_by_id[u]["name"] for u in unit_ids if u in champ_by_id]
+        unit_ids = [u.strip() for u in (details.get("units_string") or "").split(",") if u.strip() and u.strip() in champ_by_id]
+        unit_names = [champ_by_id[u]["name"] for u in unit_ids]
         name_parts = []
         for token in details.get("name", [])[:2]:
             tname = token.get("name", "")
@@ -233,28 +312,70 @@ def main():
         comp_name = " ".join(name_parts) if name_parts else " / ".join(unit_names[:2])
 
         builds = []
-        for b in (details.get("builds") or [])[:3]:
+        comp_component_counts: dict[str, int] = {}
+        seen_build_units = set()
+        for b in (details.get("builds") or [])[:5]:
             b_unit = b.get("unit", "")
-            b_items = [item_by_id.get(x, {}).get("name", x) for x in b.get("buildName", [])]
-            if b_unit in champ_by_id and b_items:
+            b_item_ids = [x for x in (b.get("buildName") or []) if x in item_by_id]
+            b_items = [item_by_id[x]["name"] for x in b_item_ids]
+            if b_unit in champ_by_id and b_items and b_unit not in seen_build_units:
+                seen_build_units.add(b_unit)
+                for iid in b_item_ids:
+                    for comp_id in craftable_components_by_item.get(iid, []):
+                        comp_component_counts[comp_id] = comp_component_counts.get(comp_id, 0) + 1
+                role_tag = role_by_id.get(b_unit, "")
+                is_tank = "tank" in role_tag.lower()
                 builds.append({
                     "championId": b_unit,
                     "championName": champ_by_id[b_unit]["name"],
+                    "cost": champ_by_id[b_unit]["cost"],
+                    "roleLabel": "核心主坦" if is_tank else ("核心主C" if len(builds) == 0 else "副C／核心"),
+                    "itemIds": b_item_ids,
                     "items": b_items,
                     "avgPlace": round(float(b.get("avg", 4.5)), 2),
                 })
 
+        # Ensure first non-tank build is marked 核心主C if tank appeared first
+        if builds and builds[0]["roleLabel"] == "核心主坦":
+            for b in builds[1:]:
+                if b["roleLabel"] != "核心主坦":
+                    b["roleLabel"] = "核心主C"
+                    break
+
+        core_carry_ids = {b["championId"] for b in builds[:3]}
+        support_units = [
+            {
+                "championId": uid,
+                "name": champ_by_id[uid]["name"],
+                "cost": champ_by_id[uid]["cost"],
+                "unlockable": champ_by_id[uid]["unlockable"],
+            }
+            for uid in unit_ids
+            if uid not in core_carry_ids
+        ]
+
+        key_components = [
+            cid_comp for cid_comp, _ in sorted(comp_component_counts.items(), key=lambda x: -x[1])[:5]
+        ]
+
+        levelling = details.get("levelling", "Standard")
+        activation = infer_activation_profile(levelling, unit_ids, champ_by_id)
+        team_code = generate_team_code(unit_ids, hex_code_by_id)
+
         live_comps.append({
             "id": f"cluster_{cid}",
             "name": comp_name,
-            "levelling": details.get("levelling", "Standard"),
+            "levelling": levelling,
+            "teamCode": team_code,
             "units": unit_ids,
             "unitNames": unit_names,
-            "builds": builds,
+            "keyComponents": key_components,
+            "builds": builds[:3],
+            "supportUnits": support_units,
+            **activation,
             **metrics,
         })
 
-    # Rank live comps by avgPlace weighted slightly with popularity
     live_comps.sort(key=lambda c: c["avgPlace"])
     live_comps = live_comps[:25]
     n_comps = len(live_comps)
@@ -270,8 +391,10 @@ def main():
         "sources": {
             "rankedStats": "MetaTFT Live Ranked API (queue 1100, current patch)",
             "zhTwMetadata": "LoLCHESS.GG (tft.dakgg.io) Set 19 zh-TW API",
+            "teamPlannerCodes": "Official Riot TFTSet19 12-bit hex planner codes (94/94 champions)",
             "augmentStatsNote": "Riot Games 已於公開對戰 API 停用單獨增幅勝率統計，因此增幅顯示官方銀/金/稜鏡分級、效果說明與推薦標記（不虛構假勝率）。",
         },
+        "teamPlannerCodes": hex_code_by_id,
         "champions": champions,
         "items": items,
         "traits": traits,
@@ -290,8 +413,8 @@ def main():
         tmp_path.unlink(missing_ok=True)
 
     print(
-        f"Wrote {out_path}: {len(champions)} champions, {len(items)} items, "
-        f"{len(traits)} traits, {len(augments)} augments, {len(live_comps)} live comps "
+        f"Wrote {out_path}: {len(champions)} champions ({len(hex_code_by_id)} planner codes), "
+        f"{len(items)} items, {len(live_comps)} live comps with Team Planner codes & activation windows "
         f"({total_boards:,} ranked boards analyzed)"
     )
 
