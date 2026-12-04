@@ -154,7 +154,13 @@ class CoachOverlayService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_TOGGLE_PANEL -> {
-                mainHandler.post { setPanelExpanded(!isPanelExpanded) }
+                mainHandler.post {
+                    if (isClickThrough) {
+                        setPanelClickThrough(false)
+                    } else {
+                        setPanelExpanded(!isPanelExpanded)
+                    }
+                }
                 return START_STICKY
             }
             ACTION_BUG_SNAPSHOT -> {
@@ -252,15 +258,29 @@ class CoachOverlayService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val contentText = when {
+            isClickThrough -> "半透明手指穿透中：點浮動「🔓 解除穿透」或此處按鈕恢復互動"
+            withCapture -> "畫面自動辨識＋點擊穿透 HUD 已啟動"
+            else -> "免抓圖懸浮模式（點浮球展開面板）"
+        }
+        val primaryLabel = if (isClickThrough) "🔓 解除穿透" else "展開/收合"
+
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .setContentTitle("TFT S19 透明教練執行中")
-            .setContentText(if (withCapture) "畫面自動辨識＋點擊穿透 HUD 已啟動" else "免抓圖懸浮模式（點浮球展開面板）")
+            .setContentText(contentText)
             .setOngoing(true)
-            .addAction(0, "展開/收合", toggleIntent)
+            .addAction(0, primaryLabel, toggleIntent)
             .addAction(0, "記錄 Bug", bugIntent)
             .addAction(0, "停止", stopIntent)
             .build()
+    }
+
+    private fun refreshNotification() {
+        runCatching {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.notify(NOTIF_ID, buildNotification(mediaProjection != null))
+        }
     }
 
     private fun ensureHudOverlay() {
@@ -350,11 +370,14 @@ class CoachOverlayService : Service() {
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
+                    val dm = resources.displayMetrics
+                    val maxX = maxOf(0, dm.widthPixels - (110 * d).toInt())
+                    val maxY = maxOf(0, dm.heightPixels - (52 * d).toInt())
                     val dx = (ev.rawX - downX).toInt()
                     val dy = (ev.rawY - downY).toInt()
                     if (abs(dx) > 10 || abs(dy) > 10) moved = true
-                    params.x = startX + dx
-                    params.y = startY + dy
+                    params.x = (startX + dx).coerceIn(0, maxX)
+                    params.y = (startY + dy).coerceIn((16 * d).toInt(), maxY)
                     runCatching { windowManager.updateViewLayout(pill, params) }
                     true
                 }
@@ -377,6 +400,25 @@ class CoachOverlayService : Service() {
         bubbleLabelView = label
         bubbleBg = bg
         bubbleParams = params
+    }
+
+    private fun bringBubbleToFrontAndClamp(forceSafeTopLeft: Boolean = false) {
+        val pill = bubbleView ?: return
+        val params = bubbleParams ?: return
+        val dm = resources.displayMetrics
+        val d = dm.density
+        val maxX = maxOf(0, dm.widthPixels - (130 * d).toInt())
+        val maxY = maxOf(0, dm.heightPixels - (64 * d).toInt())
+        if (forceSafeTopLeft) {
+            params.x = (14 * d).toInt().coerceIn(0, maxX)
+            params.y = (44 * d).toInt().coerceIn((16 * d).toInt(), maxY)
+        } else {
+            params.x = params.x.coerceIn(0, maxX)
+            params.y = params.y.coerceIn((16 * d).toInt(), maxY)
+        }
+        // Re-add bubbleView so Android WindowManager places it strictly ABOVE panelContainer (WebView)
+        runCatching { windowManager.removeViewImmediate(pill) }
+        runCatching { windowManager.addView(pill, params) }
     }
 
     private fun triggerBugSnapshot() {
@@ -419,12 +461,16 @@ class CoachOverlayService : Service() {
     private fun updateBubbleAppearance() {
         val d = resources.displayMetrics.density
         if (isClickThrough) {
-            bubbleLabelView?.text = "🔓 互動"
-            bubbleLabelView?.setTextColor(Color.rgb(34, 211, 238))
-            bubbleBg?.setStroke((1.5f * d).toInt(), Color.rgb(34, 211, 238))
+            bubbleLabelView?.text = "🔓 解除穿透"
+            bubbleLabelView?.setTextColor(Color.WHITE)
+            bubbleLabelView?.textSize = 13f
+            bubbleBg?.setColor(Color.argb(242, 8, 145, 178))
+            bubbleBg?.setStroke((2f * d).toInt(), Color.WHITE)
         } else {
             bubbleLabelView?.text = "◆ TFT"
             bubbleLabelView?.setTextColor(Color.rgb(245, 196, 81))
+            bubbleLabelView?.textSize = 12f
+            bubbleBg?.setColor(Color.argb(228, 11, 15, 27))
             bubbleBg?.setStroke((1.5f * d).toInt(), Color.rgb(245, 196, 81))
         }
     }
@@ -509,6 +555,8 @@ class CoachOverlayService : Service() {
         webView = wv
         panelContainer = wv
         panelParams = params
+        // Ensure floating bubble always stays on top of panelContainer in WindowManager Z-order
+        bringBubbleToFrontAndClamp(forceSafeTopLeft = false)
     }
 
     private fun setPanelFocusable(focusable: Boolean) {
@@ -528,6 +576,7 @@ class CoachOverlayService : Service() {
             if (isClickThrough) {
                 isClickThrough = false
                 pushEventToWeb("overlay:clickThroughChanged", "false")
+                refreshNotification()
             }
         } else {
             ensureCoachWebViewPanel()
@@ -535,6 +584,9 @@ class CoachOverlayService : Service() {
         updateBubbleAppearance()
         panelContainer?.visibility = if (expanded) View.VISIBLE else View.GONE
         bubbleView?.visibility = if (expanded && !isClickThrough) View.GONE else View.VISIBLE
+        if (!expanded || isClickThrough) {
+            bringBubbleToFrontAndClamp(forceSafeTopLeft = isClickThrough)
+        }
         if (expanded) {
             webView?.onResume()
             val cfg = configStore.load()
@@ -587,10 +639,13 @@ class CoachOverlayService : Service() {
             p.alpha = if (enabled) (baseAlpha * 0.80f).coerceIn(0.25f, 0.85f) else baseAlpha
             panelContainer?.let { v -> runCatching { windowManager.updateViewLayout(v, p) } }
         }
-        pushEventToWeb("overlay:clickThroughChanged", enabled.toString())
         if (enabled) {
-            Toast.makeText(this, "已開啟半透明手指穿透：可直接操作底下棋盤，點「🔓 互動」恢復", Toast.LENGTH_SHORT).show()
+            // Guarantee unlock pill sits ABOVE the transparent panel at a prominent top-left spot
+            bringBubbleToFrontAndClamp(forceSafeTopLeft = true)
+            Toast.makeText(this, "已開啟手指穿透：點左上亮藍色「🔓 解除穿透」（或下拉通知列）恢復互動", Toast.LENGTH_LONG).show()
         }
+        refreshNotification()
+        pushEventToWeb("overlay:clickThroughChanged", enabled.toString())
     }
 
     private fun computeCaptureDims(): Pair<Int, Int> {
@@ -1099,6 +1154,8 @@ class CoachOverlayService : Service() {
         }
         if (isPanelExpanded) {
             setPanelExpanded(true)
+        } else {
+            bringBubbleToFrontAndClamp(forceSafeTopLeft = false)
         }
     }
 
