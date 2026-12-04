@@ -1,0 +1,8 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+app/src/main/assets/web/
+app/src/main/assets/S19/
+app/src/main/assets/build-info.json

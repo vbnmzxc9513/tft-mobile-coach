@@ -1,0 +1,93 @@
+package com.tfts19.coach
+
+import android.content.Context
+import org.json.JSONObject
+
+class ConfigStore(context: Context) {
+    private val prefs = context.getSharedPreferences("tft_s19_coach_config", Context.MODE_PRIVATE)
+
+    companion object {
+        private const val KEY_JSON = "overlay_config_json"
+        const val DEFAULT_DATA_PACK_BASE_URL =
+            "https://raw.githubusercontent.com/vbnmzxc9513/tft-mobile-coach/main/S19"
+    }
+
+    private fun defaultJson(): JSONObject = JSONObject().apply {
+        put("provider", "gemini")
+        put("geminiApiKey", "")
+        put("geminiModel", "gemini-2.5-flash")
+        put("openaiApiKey", "")
+        put("openaiBaseUrl", "https://api.openai.com/v1")
+        put("openaiModel", "gpt-4o-mini")
+        put("opacity", 0.90)
+        put("autoSendOnHotkey", true)
+        put("alwaysOnTop", true)
+        put("autoScanEnabled", true)
+        put("scanIntervalMs", 1600)
+        put("showOnScreenHud", true)
+        put("lowSpecMode", true)
+        put("pinnedCompId", JSONObject.NULL)
+        put("calibration", JSONObject().apply {
+            put("shopYOffset", 0.0)
+            put("augmentYOffset", 0.0)
+            put("showBoxes", false)
+        })
+        put("autoUpdateDataPack", true)
+        put("dataPackBaseUrl", DEFAULT_DATA_PACK_BASE_URL)
+        put("autoCheckAppUpdate", true)
+    }
+
+    @Synchronized
+    fun load(): JSONObject {
+        val base = defaultJson()
+        val raw = prefs.getString(KEY_JSON, null) ?: return base
+        return try {
+            val saved = JSONObject(raw)
+            mergeInto(base, saved)
+        } catch (_: Exception) {
+            base
+        }
+    }
+
+    @Synchronized
+    fun savePartial(partial: JSONObject): JSONObject {
+        val current = load()
+        val merged = mergeInto(current, partial)
+        prefs.edit().putString(KEY_JSON, merged.toString()).apply()
+        return merged
+    }
+
+    @Synchronized
+    fun updateCalibration(calPartial: JSONObject): JSONObject {
+        val current = load()
+        val cal = current.optJSONObject("calibration") ?: JSONObject()
+        val keys = calPartial.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            cal.put(k, calPartial.get(k))
+        }
+        current.put("calibration", cal)
+        prefs.edit().putString(KEY_JSON, current.toString()).apply()
+        return current
+    }
+
+    private fun mergeInto(target: JSONObject, source: JSONObject): JSONObject {
+        val keys = source.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            if (k == "calibration" && source.optJSONObject(k) != null) {
+                val targetCal = target.optJSONObject(k) ?: JSONObject()
+                val srcCal = source.getJSONObject(k)
+                val ck = srcCal.keys()
+                while (ck.hasNext()) {
+                    val sub = ck.next()
+                    targetCal.put(sub, srcCal.get(sub))
+                }
+                target.put(k, targetCal)
+            } else {
+                target.put(k, source.get(k))
+            }
+        }
+        return target
+    }
+}

@@ -1,0 +1,151 @@
+package com.tfts19.coach
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.view.View
+import org.json.JSONObject
+
+/**
+ * Permanently click-through transparent Canvas HUD mounted above TFT Mobile.
+ * Draws floating Tier / Core / Transition badges over recognized shop cards and augment choices,
+ * plus optional red calibration rectangles when showBoxes is toggled on.
+ */
+class HudOverlayView(context: Context) : View(context) {
+    private var latestFrame: JSONObject? = null
+    private var showBoxes = false
+    private val density = context.resources.displayMetrics.density
+
+    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.6f * density
+    }
+    private val guideBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.argb(215, 251, 113, 133)
+        strokeWidth = 2f * density
+    }
+    private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textSize = 11.5f * density
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(203, 213, 225)
+        textSize = 9.5f * density
+    }
+
+    fun updateFrame(frame: JSONObject?, showCalibrationBoxes: Boolean) {
+        latestFrame = frame
+        showBoxes = showCalibrationBoxes
+        postInvalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val frame = latestFrame ?: return
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+
+        val shop = frame.optJSONArray("shop")
+        if (shop != null) {
+            for (i in 0 until shop.length()) {
+                val slot = shop.optJSONObject(i) ?: continue
+                val box = slot.optJSONObject("box") ?: continue
+                val bx = box.optDouble("x", 0.0).toFloat() * w
+                val by = box.optDouble("y", 0.0).toFloat() * h
+                val bw = box.optDouble("w", 0.0).toFloat() * w
+                val bh = box.optDouble("h", 0.0).toFloat() * h
+
+                if (showBoxes) {
+                    canvas.drawRect(bx, by, bx + bw, by + bh, guideBoxPaint)
+                }
+
+                if (slot.isNull("championId")) continue
+                val tier = slot.optString("tier", "B")
+                val inPinned = slot.optBoolean("inPinnedComp", false)
+                val inTransition = slot.optBoolean("inTransitionPick", false)
+                val unlockable = slot.optBoolean("unlockable", false)
+                val avgPlace = slot.optDouble("avgPlace", 4.5)
+                val winRate = slot.optDouble("winRate", 12.5)
+
+                val accentColor = when {
+                    inPinned -> Color.rgb(245, 196, 81)      // Gold: pinned comp core
+                    inTransition -> Color.rgb(34, 211, 238)  // Cyan: transition / item holder
+                    tier == "S" -> Color.rgb(245, 196, 81)
+                    tier == "A" -> Color.rgb(52, 211, 153)
+                    else -> Color.rgb(148, 163, 184)
+                }
+
+                val tagText = when {
+                    inPinned -> "$tier ★核心"
+                    inTransition -> "$tier ⚡過渡"
+                    unlockable -> "$tier 🔓"
+                    else -> "$tier 級"
+                }
+                val subText = "#${"%.2f".format(avgPlace)} · 勝${"%.0f".format(winRate)}%"
+
+                val pillH = 30f * density
+                val pillTop = (by - pillH - 4f * density).coerceAtLeast(4f * density)
+                val pillRect = RectF(bx, pillTop, bx + bw, pillTop + pillH)
+
+                bgPaint.color = when {
+                    inPinned -> Color.argb(228, 38, 29, 10)
+                    inTransition -> Color.argb(224, 8, 32, 46)
+                    else -> Color.argb(214, 11, 15, 27)
+                }
+                borderPaint.color = accentColor
+                canvas.drawRoundRect(pillRect, 8f * density, 8f * density, bgPaint)
+                canvas.drawRoundRect(pillRect, 8f * density, 8f * density, borderPaint)
+
+                titlePaint.color = accentColor
+                canvas.drawText(tagText, pillRect.left + 6f * density, pillRect.top + 13f * density, titlePaint)
+                canvas.drawText(subText, pillRect.left + 6f * density, pillRect.top + 25f * density, subPaint)
+            }
+        }
+
+        val augActive = frame.optBoolean("augmentModalActive", false)
+        val augments = frame.optJSONArray("augments")
+        if (augActive && augments != null) {
+            for (i in 0 until augments.length()) {
+                val aug = augments.optJSONObject(i) ?: continue
+                val box = aug.optJSONObject("box") ?: continue
+                val bx = box.optDouble("x", 0.0).toFloat() * w
+                val by = box.optDouble("y", 0.0).toFloat() * h
+                val bw = box.optDouble("w", 0.0).toFloat() * w
+                val bh = box.optDouble("h", 0.0).toFloat() * h
+
+                if (showBoxes) {
+                    canvas.drawRect(bx, by, bx + bw, by + bh, guideBoxPaint)
+                }
+                if (aug.isNull("augmentId")) continue
+
+                val name = aug.optString("name", "")
+                val tier = if (aug.isNull("editorialTier")) "—" else aug.optString("editorialTier", "—")
+                val rarity = aug.optString("rarityLabel", "")
+
+                val pillW = maxOf(bw * 1.9f, 118f * density)
+                val cx = bx + bw / 2f
+                val pillH = 30f * density
+                val pillTop = (by - pillH - 6f * density).coerceAtLeast(4f * density)
+                val pillRect = RectF(cx - pillW / 2f, pillTop, cx + pillW / 2f, pillTop + pillH)
+
+                bgPaint.color = Color.argb(228, 17, 14, 38)
+                borderPaint.color = Color.rgb(167, 139, 250)
+                canvas.drawRoundRect(pillRect, 8f * density, 8f * density, bgPaint)
+                canvas.drawRoundRect(pillRect, 8f * density, 8f * density, borderPaint)
+
+                titlePaint.color = Color.rgb(245, 196, 81)
+                canvas.drawText("$tier 級 · $rarity", pillRect.left + 7f * density, pillRect.top + 13f * density, titlePaint)
+                canvas.drawText(name.take(10), pillRect.left + 7f * density, pillRect.top + 25f * density, subPaint)
+            }
+        }
+    }
+}

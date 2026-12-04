@@ -63,6 +63,20 @@ body,
   box-shadow: none;
 }
 
+.hud-shell.android-mode {
+  border-radius: 12px;
+  touch-action: manipulation;
+}
+
+.hud-shell.android-mode .scroll-pane {
+  -webkit-overflow-scrolling: touch;
+}
+
+.hud-shell.android-mode .icon-btn,
+.hud-shell.android-mode .nav-tab {
+  min-height: 28px;
+}
+
 /* Compact Pill */
 .hud-pill {
   width: 100%;

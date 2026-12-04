@@ -341,14 +341,139 @@ function createWebFallbackApi(): TftOverlayApi {
   };
 }
 
+type EventListener = (payload: unknown) => void;
+
+function createAndroidNativeApi(): TftOverlayApi {
+  const pending = new Map<string, { resolve: (val: unknown) => void; reject: (err: Error) => void }>();
+  const listeners = new Map<string, Set<EventListener>>();
+  let seq = 0;
+
+  window.__tftAndroidResolve = (reqId: string, ok: boolean, payloadJson: string) => {
+    const entry = pending.get(reqId);
+    if (!entry) return;
+    pending.delete(reqId);
+    try {
+      const parsed = payloadJson ? JSON.parse(payloadJson) : null;
+      if (ok) {
+        entry.resolve(parsed);
+      } else {
+        entry.reject(new Error(typeof parsed === 'string' ? parsed : parsed?.message || 'Android 呼叫失敗'));
+      }
+    } catch {
+      if (ok) entry.resolve(payloadJson);
+      else entry.reject(new Error(payloadJson || 'Android 回傳解析失敗'));
+    }
+  };
+
+  window.__tftAndroidEvent = (channel: string, payloadJson: string) => {
+    const set = listeners.get(channel);
+    if (!set || set.size === 0) return;
+    let parsed: unknown = null;
+    try {
+      parsed = payloadJson ? JSON.parse(payloadJson) : null;
+    } catch {
+      parsed = payloadJson;
+    }
+    for (const cb of set) {
+      try {
+        cb(parsed);
+      } catch {
+        // Ignore subscriber error
+      }
+    }
+  };
+
+  const rpc = <T>(method: string, args: unknown = {}): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      const reqId = `a_${++seq}_${Date.now()}`;
+      pending.set(reqId, {
+        resolve: (v) => resolve(v as T),
+        reject,
+      });
+      try {
+        window.tftAndroid!.invoke(reqId, method, JSON.stringify(args));
+      } catch (err) {
+        pending.delete(reqId);
+        reject(err instanceof Error ? err : new Error(String(err)));
+      }
+    });
+
+  const subscribe = <T>(channel: string, cb: (payload: T) => void): (() => void) => {
+    let set = listeners.get(channel);
+    if (!set) {
+      set = new Set<EventListener>();
+      listeners.set(channel, set);
+    }
+    const wrapped: EventListener = (payload) => cb(payload as T);
+    set.add(wrapped);
+    return () => {
+      set?.delete(wrapped);
+    };
+  };
+
+  return {
+    getS19Data: () => rpc('s19:getData'),
+    getLiveStats: () => rpc('stats:get'),
+    refreshLiveStats: () => rpc('stats:refresh'),
+    getDataPackStatus: () => rpc('datapack:getStatus'),
+    checkDataPackUpdate: (force = false) => rpc('datapack:checkUpdate', { force }),
+    getAppBuildInfo: () => rpc('appUpdate:getBuildInfo'),
+    checkAppUpdate: () => rpc('appUpdate:check'),
+    downloadAndApplyAppUpdate: () => rpc('appUpdate:downloadAndApply'),
+    openReleasePage: () => rpc('appUpdate:openReleasePage'),
+    createBugReport: (uiState) => rpc('bugReport:create', { uiState }),
+    tagBugReport: (reportDir, category, note) => rpc('bugReport:tag', { reportDir, category, note }),
+    openBugReportsFolder: (specificDir) => rpc('bugReport:openFolder', { specificDir }),
+    getConfig: () => rpc('config:get'),
+    saveConfig: (partial) => rpc('config:save', { partial }),
+    getLastDetection: () => rpc('vision:getLast'),
+    runScanOnce: () => rpc('vision:scanOnce'),
+    setAutoScan: (enabled) => rpc('vision:setAutoScan', { enabled }),
+    setShowHud: (visible) => rpc('hud:setVisible', { visible }),
+    setPinnedComp: (compId) => rpc('hud:setPinnedComp', { compId }),
+    setTransitionUnits: (unitIds) => rpc('hud:setTransitionUnits', { unitIds }),
+    updateCalibration: (cal: Partial<HudCalibration>) => rpc('hud:updateCalibration', { cal }),
+    testConnection: () => rpc('ai:test'),
+    askCoach: (payload: AskCoachPayload) => rpc('ai:ask', { payload }),
+    transcribeAudio: async () => {
+      throw new Error('Android 版請直接使用輸入法語音輸入或文字提問。');
+    },
+    captureScreen: () => rpc('screen:capture'),
+    setClickThrough: (enabled) => rpc('window:setClickThrough', { enabled }),
+    setOpacity: (opacity) => rpc('window:setOpacity', { opacity }),
+    setCompactMode: (compact) => rpc('window:setCompactMode', { compact }),
+    hideWindow: () => rpc('window:hide'),
+    quitApp: () => rpc('app:quit'),
+    copyText: (text) => rpc('clipboard:writeText', { text }),
+    onClickThroughChanged: (cb) => subscribe<boolean>('overlay:clickThroughChanged', cb),
+    onHotkeyCapture: (cb) => subscribe<OverlayHotkeyCaptureEvent>('overlay:hotkeyCapture', cb),
+    onHotkeyBugReport: (cb) => subscribe<void>('overlay:hotkeyBugReport', () => cb()),
+    onLiveDetection: (cb) => subscribe<LiveDetectionFrame>('vision:detection', cb),
+    onLiveStatsUpdated: (cb) => subscribe<LiveStatsBundle>('stats:updated', cb),
+    onConfigChanged: (cb) => subscribe<OverlayConfig>('config:changed', cb),
+    onDataPackUpdated: (cb) => subscribe<DataPackUpdatedEvent>('datapack:updated', cb),
+    onAppUpdateChecked: (cb) => subscribe<AppUpdateCheckResult>('appUpdate:checked', cb),
+    onAppUpdateProgress: (cb) => subscribe<AppUpdateDownloadProgress>('appUpdate:progress', cb),
+  };
+}
+
 let cachedFallback: TftOverlayApi | null = null;
+let cachedAndroid: TftOverlayApi | null = null;
+
+export function isAndroidRuntime(): boolean {
+  return Boolean(window.tftAndroid);
+}
 
 export function isElectronRuntime(): boolean {
-  return Boolean(window.tftOverlay);
+  return Boolean(window.tftOverlay || window.tftAndroid);
 }
 
 export function getOverlayApi(): TftOverlayApi {
   if (window.tftOverlay) return window.tftOverlay;
+  if (window.tftAndroid) {
+    if (!cachedAndroid) cachedAndroid = createAndroidNativeApi();
+    return cachedAndroid;
+  }
   if (!cachedFallback) cachedFallback = createWebFallbackApi();
   return cachedFallback;
 }

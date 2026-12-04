@@ -29,7 +29,7 @@ import type {
   OverlayConfig,
   S19DataBundle,
 } from './types';
-import { getOverlayApi, isElectronRuntime } from './lib/bridge';
+import { getOverlayApi, isAndroidRuntime, isElectronRuntime } from './lib/bridge';
 import { computeStageCompRecommendations } from './lib/compEngine';
 import { DEFAULT_ROUND_BY_STAGE, evaluateGoldPr, getDefaultRoundForStage } from './lib/economyEngine';
 import { RagRetrievalResult, retrieveLocalRagContext } from './lib/ragRetriever';
@@ -618,8 +618,14 @@ export const App: React.FC = () => {
     );
   }
 
+  const isAndroid = isAndroidRuntime();
+
   return (
-    <div className={`hud-shell ${clickThrough ? 'click-through' : ''} ${config.lowSpecMode ? 'low-spec' : ''}`}>
+    <div
+      className={`hud-shell ${clickThrough ? 'click-through' : ''} ${config.lowSpecMode ? 'low-spec' : ''} ${
+        isAndroid ? 'android-mode' : ''
+      }`}
+    >
       <header className="titlebar">
         <div className="titlebar-left">
           <span className="brand-dot" />
@@ -632,7 +638,7 @@ export const App: React.FC = () => {
             className="icon-btn"
             disabled={savingBug}
             onClick={() => void handleCreateBugReport()}
-            title="一鍵記錄 Bug 快照（即時雙截圖＋去敏診斷 Log，快捷鍵 Alt+B）"
+            title={isAndroid ? '一鍵記錄 Bug 快照（截圖＋去敏 Log）' : '一鍵記錄 Bug 快照（即時雙截圖＋去敏診斷 Log，快捷鍵 Alt+B）'}
             style={{
               borderColor: savingBug ? 'rgba(251, 146, 60, 0.8)' : 'rgba(251, 146, 60, 0.45)',
               color: '#fdba74',
@@ -648,34 +654,47 @@ export const App: React.FC = () => {
           >
             <Settings size={12} />
           </button>
-          <button
-            className={`icon-btn ${clickThrough ? 'active' : ''}`}
-            onClick={() => void api.setClickThrough(!clickThrough).then(setClickThrough)}
-            title="切換滑鼠點擊穿透 (Alt+T)"
-          >
-            <MousePointerClick size={12} />
-            <span>穿透</span>
-          </button>
-          <button
-            className="icon-btn"
-            onClick={() => {
-              setCompact(true);
-              void api.setCompactMode(true);
-            }}
-            title="收合為小浮條"
-          >
-            <Minimize2 size={12} />
-          </button>
-          <button className="icon-btn" onClick={() => void api.hideWindow()} title="隱藏到系統匣 (Alt+H)">
-            <EyeOff size={12} />
-          </button>
+          {isAndroid ? (
+            <button
+              className="icon-btn active"
+              onClick={() => void api.hideWindow()}
+              title="縮回懸浮小圓球（遊戲畫面不被遮擋）"
+            >
+              <Minimize2 size={12} />
+              <span>浮球</span>
+            </button>
+          ) : (
+            <>
+              <button
+                className={`icon-btn ${clickThrough ? 'active' : ''}`}
+                onClick={() => void api.setClickThrough(!clickThrough).then(setClickThrough)}
+                title="切換滑鼠點擊穿透 (Alt+T)"
+              >
+                <MousePointerClick size={12} />
+                <span>穿透</span>
+              </button>
+              <button
+                className="icon-btn"
+                onClick={() => {
+                  setCompact(true);
+                  void api.setCompactMode(true);
+                }}
+                title="收合為小浮條"
+              >
+                <Minimize2 size={12} />
+              </button>
+              <button className="icon-btn" onClick={() => void api.hideWindow()} title="隱藏到系統匣 (Alt+H)">
+                <EyeOff size={12} />
+              </button>
+            </>
+          )}
           <button className="icon-btn danger" onClick={() => void api.quitApp()} title="結束掛件">
             <X size={12} />
           </button>
         </div>
       </header>
 
-      {clickThrough && (
+      {clickThrough && !isAndroid && (
         <div className="passthrough-banner">
           面板滑鼠穿透中（點擊直接作用於遊戲）· 按 Alt+T 恢復互動
         </div>
@@ -745,7 +764,7 @@ export const App: React.FC = () => {
                   style={{ fontSize: 10.5, borderColor: 'rgba(251, 146, 60, 0.5)', color: '#fde68a' }}
                   onClick={() => void api.openBugReportsFolder(bugToast.result.reportDir)}
                 >
-                  <FolderOpen size={11} /> 開啟資料夾
+                  <FolderOpen size={11} /> {isAndroid ? '分享記錄' : '開啟資料夾'}
                 </button>
               </div>
             </>
@@ -952,10 +971,14 @@ export const App: React.FC = () => {
             {currentGold}金 PR{goldEvaluation.pr}
           </strong>
         </span>
-        <span>
-          <span className="hotkey-kbd">Alt+A</span> 偵測 · <span className="hotkey-kbd">Alt+T</span> 穿透 ·{' '}
-          <span className="hotkey-kbd">Alt+S</span> 問AI
-        </span>
+        {isAndroid ? (
+          <span>📱 懸浮球模式 · 點「浮球」收合</span>
+        ) : (
+          <span>
+            <span className="hotkey-kbd">Alt+A</span> 偵測 · <span className="hotkey-kbd">Alt+T</span> 穿透 ·{' '}
+            <span className="hotkey-kbd">Alt+S</span> 問AI
+          </span>
+        )}
       </footer>
     </div>
   );

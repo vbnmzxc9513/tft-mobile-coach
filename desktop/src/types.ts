@@ -545,8 +545,15 @@ export interface TftOverlayApi {
   onAppUpdateProgress: (cb: (progress: AppUpdateDownloadProgress) => void) => () => void;
 }
 
+export interface AndroidNativeBridge {
+  invoke: (reqId: string, method: string, argsJson: string) => void;
+}
+
 declare global {
   interface Window {
     tftOverlay?: TftOverlayApi;
+    tftAndroid?: AndroidNativeBridge;
+    __tftAndroidResolve?: (reqId: string, ok: boolean, payloadJson: string) => void;
+    __tftAndroidEvent?: (channel: string, payloadJson: string) => void;
   }
 }
