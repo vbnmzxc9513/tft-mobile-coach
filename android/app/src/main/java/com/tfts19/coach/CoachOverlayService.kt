@@ -654,6 +654,7 @@ class CoachOverlayService : Service() {
         try {
             val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             val proj = mgr.getMediaProjection(resultCode, data) ?: return
+            if (mediaProjection != null) stopCaptureResources()
             mediaProjection = proj
 
             val dm = resources.displayMetrics
@@ -664,9 +665,10 @@ class CoachOverlayService : Service() {
             val cbHandler = captureHandler ?: mainHandler
             proj.registerCallback(object : MediaProjection.Callback() {
                 override fun onStop() {
-                    BugReportManager.appendLog("warn", "MediaProjection stopped by system")
-                    stopCaptureResources()
                     mainHandler.post {
+                        if (mediaProjection !== proj) return@post
+                        BugReportManager.appendLog("warn", "MediaProjection stopped by system")
+                        stopCaptureResources()
                         hudView?.visibility = View.GONE
                         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                         nm.notify(NOTIF_ID, buildNotification(false))
@@ -674,9 +676,7 @@ class CoachOverlayService : Service() {
                 }
             }, cbHandler)
 
-            cbHandler.post {
-                setupVirtualDisplayLocked(proj, captureWidth, captureHeight, dm.densityDpi)
-            }
+            configureCaptureDisplay(proj, cw, ch, dm.densityDpi)
             startScanLoop()
             BugReportManager.appendLog(
                 "info",
@@ -684,6 +684,23 @@ class CoachOverlayService : Service() {
             )
         } catch (e: Exception) {
             BugReportManager.appendLog("error", "MediaProjection 啟動失敗: ${e.message}")
+        }
+    }
+
+    private fun configureCaptureDisplay(proj: MediaProjection, w: Int, h: Int, dpi: Int) {
+        (captureHandler ?: mainHandler).post {
+            if (mediaProjection !== proj) return@post
+            try {
+                setupVirtualDisplayLocked(proj, w, h, dpi)
+            } catch (e: RuntimeException) {
+                BugReportManager.appendLog("error", "畫面擷取尺寸設定失敗: ${e.message}")
+                mainHandler.post {
+                    if (mediaProjection === proj) {
+                        stopCaptureResources()
+                        hudView?.visibility = View.GONE
+                    }
+                }
+            }
         }
     }
 
@@ -695,8 +712,8 @@ class CoachOverlayService : Service() {
         pendingCaptureDeferred = null
 
         runCatching { virtualDisplay?.setSurface(null) }
-        runCatching { virtualDisplay?.release() }
-        runCatching { imageReader?.close() }
+        imageReader?.close()
+        synchronized(captureLock) { capturePixels = null }
 
         val handler = captureHandler ?: mainHandler
         val reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3)
@@ -704,6 +721,11 @@ class CoachOverlayService : Service() {
         imageReader = reader
 
         // Start detached (surface = null) so SurfaceFlinger does ZERO continuous 60/120Hz GPU mirroring
+        val display = virtualDisplay
+        if (display != null) {
+            display.resize(w, h, dpi)
+            return
+        }
         virtualDisplay = proj.createVirtualDisplay(
             "TFT_S19_Coach_Capture",
             w, h, dpi,
@@ -779,12 +801,12 @@ class CoachOverlayService : Service() {
 
     private suspend fun captureSingleFrameSuspend(timeoutMs: Long = 350L): Boolean {
         val handler = captureHandler ?: return false
-        val vd = virtualDisplay ?: return false
-        val reader = imageReader ?: return false
         val deferred = CompletableDeferred<Boolean>()
 
         handler.post {
-            if (virtualDisplay == null || imageReader == null) {
+            val vd = virtualDisplay
+            val reader = imageReader
+            if (vd == null || reader == null) {
                 deferred.complete(false)
                 return@post
             }
@@ -1056,8 +1078,8 @@ class CoachOverlayService : Service() {
                     BugReportManager.shareReport(this@CoachOverlayService, dir)
                 }
             }
-            "ai:test" -> aiClient.testConnection(configStore.load())
-            "ai:ask" -> aiClient.askCoach(configStore.load(), args.optJSONObject("payload") ?: JSONObject())
+            "ai:test" -> aiClient.testConnection(configStore.loadForAi())
+            "ai:ask" -> aiClient.askCoach(configStore.loadForAi(), args.optJSONObject("payload") ?: JSONObject())
             "screen:capture" -> {
                 if (mediaProjection != null) captureSingleFrameSuspend(350L)
                 val bmp = createLatestBitmapSnapshot()
@@ -1139,10 +1161,7 @@ class CoachOverlayService : Service() {
         if (proj != null && (nextW != captureWidth || nextH != captureHeight)) {
             captureWidth = nextW
             captureHeight = nextH
-            (captureHandler ?: mainHandler).post {
-                val p = mediaProjection ?: return@post
-                setupVirtualDisplayLocked(p, captureWidth, captureHeight, dpi)
-            }
+            configureCaptureDisplay(proj, nextW, nextH, dpi)
             BugReportManager.appendLog("info", "螢幕旋轉切換，已重建擷取尺寸：${captureWidth}x${captureHeight}")
         }
         if (isPanelExpanded) {

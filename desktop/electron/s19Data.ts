@@ -137,10 +137,13 @@ function isValidDataPackDir(dir: string): boolean {
 
 export function resolveS19Dir(): string {
   const hotDir = getHotDataPackDir();
+  const bundledDir = resolveBundledS19Dir();
   if (isValidDataPackDir(hotDir)) {
-    return hotDir;
+    const bundled = JSON.parse(fs.readFileSync(path.join(bundledDir, 'current.json'), 'utf-8')) as DataPackManifest;
+    const hot = JSON.parse(fs.readFileSync(path.join(hotDir, 'current.json'), 'utf-8')) as DataPackManifest;
+    if ((hot.updated_at || hot.checked_on) >= (bundled.updated_at || bundled.checked_on)) return hotDir;
   }
-  return resolveBundledS19Dir();
+  return bundledDir;
 }
 
 export interface SharedVisionBox {

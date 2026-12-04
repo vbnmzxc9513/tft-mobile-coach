@@ -424,6 +424,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 Gemini API Key
                 <input
                   type="password"
+                  onFocus={(event) => event.currentTarget.select()}
                   className="input-field"
                   style={{ marginTop: 4 }}
                   value={draft.geminiApiKey}
@@ -459,6 +460,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 API Key
                 <input
                   type="password"
+                  onFocus={(event) => event.currentTarget.select()}
                   className="input-field"
                   style={{ marginTop: 4 }}
                   value={draft.openaiApiKey}

@@ -4,10 +4,13 @@ import android.content.Context
 import org.json.JSONObject
 
 class ConfigStore(context: Context) {
+    private val secrets = CoachSecrets(context)
     private val prefs = context.getSharedPreferences("tft_s19_coach_config", Context.MODE_PRIVATE)
     private var cached: JSONObject? = null
 
     companion object {
+        private val keyFields = listOf("geminiApiKey", "openaiApiKey")
+        private const val SAVED_KEY = "••••••••"
         private const val KEY_JSON = "overlay_config_json"
         const val DEFAULT_DATA_PACK_BASE_URL =
             "https://raw.githubusercontent.com/vbnmzxc9513/tft-mobile-coach/main/S19"
@@ -52,14 +55,37 @@ class ConfigStore(context: Context) {
                 base
             }
         }
+        var migrated = false
+        for (field in keyFields) {
+            val legacy = loaded.optString(field)
+            if (legacy.isNotEmpty() && legacy != SAVED_KEY) {
+                secrets.write(field, legacy)
+                migrated = true
+            }
+            loaded.put(field, if (secrets.contains(field)) SAVED_KEY else "")
+        }
+        if (migrated) check(prefs.edit().putString(KEY_JSON, loaded.toString()).commit())
         cached = loaded
         return JSONObject(loaded.toString())
     }
 
     @Synchronized
+    fun loadForAi(): JSONObject = load().apply {
+        val field = if (optString("provider") == "openai") "openaiApiKey" else "geminiApiKey"
+        put(field, secrets.read(field))
+    }
+
+    @Synchronized
     fun savePartial(partial: JSONObject): JSONObject {
         val current = load()
-        val merged = mergeInto(current, partial)
+        val changes = JSONObject(partial.toString())
+        for (field in keyFields) {
+            if (!changes.has(field)) continue
+            val value = changes.getString(field)
+            if (value != SAVED_KEY) secrets.write(field, value)
+            changes.put(field, if (secrets.contains(field)) SAVED_KEY else "")
+        }
+        val merged = mergeInto(current, changes)
         cached = JSONObject(merged.toString())
         prefs.edit().putString(KEY_JSON, merged.toString()).apply()
         return merged

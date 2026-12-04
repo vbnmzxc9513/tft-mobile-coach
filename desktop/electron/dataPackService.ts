@@ -1,4 +1,5 @@
 import { app } from 'electron';
+import { isDeepStrictEqual } from 'node:util';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,6 +11,7 @@ import {
   DataPackStatus,
   getActiveDataPackStatus,
   getHotDataPackDir,
+  loadS19Bundle,
 } from './s19Data';
 import { localVisionMatcher } from './visionEngine';
 
@@ -62,10 +64,12 @@ export async function checkAndUpdateDataPack(options?: {
     const remotePackVersion =
       remoteManifest.pack_version || `${remoteManifest.patch}-${remoteManifest.checked_on}`;
 
-    if (!options?.force && remotePackVersion === currentStatus.packVersion) {
+    const current = loadS19Bundle().current;
+    if ((remoteManifest.updated_at || remoteManifest.checked_on) < (current.updated_at || current.checked_on) ||
+        (!options?.force && isDeepStrictEqual(remoteManifest, current))) {
       return {
         status: 'up_to_date',
-        message: `已是最新資料包（${remotePackVersion} · DDragon ${remoteManifest.data_dragon_build || currentStatus.dataDragonBuild}）`,
+        message: `已是最新資料包（${currentStatus.packVersion} · DDragon ${remoteManifest.data_dragon_build || currentStatus.dataDragonBuild}）`,
         pack: currentStatus,
         remotePackVersion,
       };

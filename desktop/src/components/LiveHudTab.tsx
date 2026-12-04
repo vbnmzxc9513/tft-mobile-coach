@@ -115,13 +115,8 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
         ? recommendationResult.viableRecommendations
         : recommendationResult.recommendations
     ).slice(0, 3);
-    const activeRoute =
-      adaptiveRoutes.find((r) => r.comp.id === config.pinnedCompId) || adaptiveRoutes[0] || null;
     const detectedShop = (detection?.shop || []).filter((s) => s.championId && s.name);
     const detectedShopIds = new Set(detectedShop.map((s) => s.championId!));
-    const buyNowInShop = detectedShop.filter(
-      (s) => s.inPinnedComp || s.inTransitionPick || (activeRoute && activeRoute.comp.units.includes(s.championId!))
-    );
     const activeTraits = detection?.activeTraits || [];
     const detTel = detection?.telemetry;
 
@@ -248,24 +243,20 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
             )}
           </div>
 
-          {/* 2. Instant Action & Buy-Now Banner */}
-          <div
-            className="card"
-            style={{
-              padding: '7px 9px',
-              background: buyNowInShop.length > 0 ? 'rgba(245, 196, 81, 0.14)' : 'rgba(15, 23, 42, 0.72)',
-              borderColor: buyNowInShop.length > 0 ? 'rgba(245, 196, 81, 0.55)' : 'rgba(34, 211, 238, 0.3)',
-            }}
-          >
-            {buyNowInShop.length > 0 && (
-              <div style={{ fontSize: 12, fontWeight: 800, color: '#fde68a', marginBottom: 3 }}>
-                🛒 商店直接拿：{buyNowInShop.map((s) => s.name).join('、')}
+          {detectedShop.length > 0 && (
+            <div className="card" style={{ padding: '7px 9px' }}>
+              <strong>商店棋子歷史平均名次</strong>
+              <div style={{ fontSize: 12, marginTop: 4 }}>
+                {detectedShop.map((slot) => {
+                  const stat = liveStats.champions[slot.championId!];
+                  const placement = stat?.games > 0 && stat.avgPlace >= 1 && stat.avgPlace <= 8
+                    ? stat.avgPlace.toFixed(2)
+                    : '無樣本';
+                  return <span key={slot.slot} style={{ marginRight: 8 }}>{slot.name} · {placement}</span>;
+                })}
               </div>
-            )}
-            <div style={{ fontSize: 11.5, color: '#e2e8f0', lineHeight: 1.4 }}>
-              {activeRoute?.actionNow || goldEvaluation.actionTip}
             </div>
-          </div>
+          )}
 
           {/* 3. Adaptive Route Choices (Top 3 switchable routes ranked by LIVE board) */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 2px' }}>
