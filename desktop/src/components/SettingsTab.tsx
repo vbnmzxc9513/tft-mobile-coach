@@ -536,7 +536,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             </div>
             <input
               type="range"
-              min={0.35}
+              min={0.25}
               max={0.98}
               step={0.02}
               value={draft.opacity}

@@ -66,6 +66,18 @@ body,
 .hud-shell.android-mode {
   border-radius: 12px;
   touch-action: manipulation;
+  background: rgba(11, 15, 27, 0.56);
+  --bg-card: rgba(18, 25, 42, 0.58);
+  --bg-card-hover: rgba(28, 39, 64, 0.74);
+  --bg-input: rgba(9, 13, 24, 0.72);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
+}
+
+.hud-shell.android-mode.click-through {
+  background: rgba(11, 15, 27, 0.34);
+  --bg-card: rgba(15, 23, 42, 0.42);
+  border-color: rgba(34, 211, 238, 0.75);
+  opacity: 0.88;
 }
 
 .hud-shell.android-mode .scroll-pane {

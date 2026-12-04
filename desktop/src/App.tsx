@@ -654,9 +654,17 @@ export const App: React.FC = () => {
           >
             <Settings size={12} />
           </button>
+          <button
+            className={`icon-btn ${clickThrough ? 'active' : ''}`}
+            onClick={() => void api.setClickThrough(!clickThrough).then(setClickThrough)}
+            title={isAndroid ? '半透明覆蓋盤面＋手指穿透直接操作遊戲' : '切換滑鼠點擊穿透 (Alt+T)'}
+          >
+            <MousePointerClick size={12} />
+            <span>穿透</span>
+          </button>
           {isAndroid ? (
             <button
-              className="icon-btn active"
+              className="icon-btn"
               onClick={() => void api.hideWindow()}
               title="縮回懸浮小圓球（遊戲畫面不被遮擋）"
             >
@@ -665,14 +673,6 @@ export const App: React.FC = () => {
             </button>
           ) : (
             <>
-              <button
-                className={`icon-btn ${clickThrough ? 'active' : ''}`}
-                onClick={() => void api.setClickThrough(!clickThrough).then(setClickThrough)}
-                title="切換滑鼠點擊穿透 (Alt+T)"
-              >
-                <MousePointerClick size={12} />
-                <span>穿透</span>
-              </button>
               <button
                 className="icon-btn"
                 onClick={() => {
@@ -694,9 +694,11 @@ export const App: React.FC = () => {
         </div>
       </header>
 
-      {clickThrough && !isAndroid && (
+      {clickThrough && (
         <div className="passthrough-banner">
-          面板滑鼠穿透中（點擊直接作用於遊戲）· 按 Alt+T 恢復互動
+          {isAndroid
+            ? '半透明手指穿透中（可直接操作底下棋盤）· 點角落「🔓 互動」恢復滑動'
+            : '面板滑鼠穿透中（點擊直接作用於遊戲）· 按 Alt+T 恢復互動'}
         </div>
       )}
 
@@ -972,7 +974,7 @@ export const App: React.FC = () => {
           </strong>
         </span>
         {isAndroid ? (
-          <span>📱 懸浮球模式 · 點「浮球」收合</span>
+          <span>📱 點「穿透」可隔板操作棋盤 · 點「浮球」收合</span>
         ) : (
           <span>
             <span className="hotkey-kbd">Alt+A</span> 偵測 · <span className="hotkey-kbd">Alt+T</span> 穿透 ·{' '}

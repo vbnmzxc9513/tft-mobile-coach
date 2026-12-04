@@ -19,7 +19,7 @@ class ConfigStore(context: Context) {
         put("openaiApiKey", "")
         put("openaiBaseUrl", "https://api.openai.com/v1")
         put("openaiModel", "gpt-4o-mini")
-        put("opacity", 0.90)
+        put("opacity", 0.68)
         put("autoSendOnHotkey", true)
         put("alwaysOnTop", true)
         put("autoScanEnabled", true)

@@ -85,11 +85,14 @@ class CoachOverlayService : Service() {
 
     private var hudView: HudOverlayView? = null
     private var bubbleView: View? = null
+    private var bubbleLabelView: TextView? = null
+    private var bubbleBg: GradientDrawable? = null
     private var bubbleParams: WindowManager.LayoutParams? = null
     private var panelContainer: View? = null
     private var panelParams: WindowManager.LayoutParams? = null
     private var webView: WebView? = null
     private var isPanelExpanded = false
+    private var isClickThrough = false
 
     private var mediaProjection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
@@ -259,15 +262,16 @@ class CoachOverlayService : Service() {
     private fun ensureFloatingBubble() {
         if (bubbleView != null) return
         val d = resources.displayMetrics.density
+        val bg = GradientDrawable().apply {
+            setColor(Color.argb(220, 11, 15, 27))
+            setStroke((1.5f * d).toInt(), Color.rgb(245, 196, 81))
+            cornerRadius = 999f
+        }
         val pill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding((10 * d).toInt(), (7 * d).toInt(), (10 * d).toInt(), (7 * d).toInt())
-            background = GradientDrawable().apply {
-                setColor(Color.argb(232, 11, 15, 27))
-                setStroke((1.5f * d).toInt(), Color.rgb(245, 196, 81))
-                cornerRadius = 999f
-            }
+            background = bg
             elevation = 8 * d
         }
 
@@ -328,7 +332,11 @@ class CoachOverlayService : Service() {
                 }
                 MotionEvent.ACTION_UP -> {
                     if (!moved) {
-                        setPanelExpanded(true)
+                        if (isClickThrough) {
+                            setPanelClickThrough(false)
+                        } else {
+                            setPanelExpanded(true)
+                        }
                     }
                     true
                 }
@@ -338,7 +346,22 @@ class CoachOverlayService : Service() {
 
         windowManager.addView(pill, params)
         bubbleView = pill
+        bubbleLabelView = label
+        bubbleBg = bg
         bubbleParams = params
+    }
+
+    private fun updateBubbleAppearance() {
+        val d = resources.displayMetrics.density
+        if (isClickThrough) {
+            bubbleLabelView?.text = "🔓 互動"
+            bubbleLabelView?.setTextColor(Color.rgb(34, 211, 238))
+            bubbleBg?.setStroke((1.5f * d).toInt(), Color.rgb(34, 211, 238))
+        } else {
+            bubbleLabelView?.text = "◆ TFT"
+            bubbleLabelView?.setTextColor(Color.rgb(245, 196, 81))
+            bubbleBg?.setStroke((1.5f * d).toInt(), Color.rgb(245, 196, 81))
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -394,7 +417,7 @@ class CoachOverlayService : Service() {
             gravity = Gravity.TOP or Gravity.END
             x = (8 * d).toInt()
             y = (16 * d).toInt()
-            alpha = cfg.optDouble("opacity", 0.90).toFloat().coerceIn(0.40f, 1.0f)
+            alpha = cfg.optDouble("opacity", 0.68).toFloat().coerceIn(0.25f, 1.0f)
         }
 
         wv.visibility = View.GONE
@@ -406,14 +429,29 @@ class CoachOverlayService : Service() {
 
     private fun setPanelExpanded(expanded: Boolean) {
         isPanelExpanded = expanded
+        if (!expanded && isClickThrough) {
+            isClickThrough = false
+            pushEventToWeb("overlay:clickThroughChanged", "false")
+        }
+        updateBubbleAppearance()
         panelContainer?.visibility = if (expanded) View.VISIBLE else View.GONE
-        bubbleView?.visibility = if (expanded) View.GONE else View.VISIBLE
+        bubbleView?.visibility = if (expanded && !isClickThrough) View.GONE else View.VISIBLE
         if (expanded) {
-            // Recompute panel dimensions in case user rotated phone into TFT Mobile landscape
+            val cfg = configStore.load()
             val dm = resources.displayMetrics
             val d = dm.density
             val isLandscape = dm.widthPixels > dm.heightPixels
             panelParams?.let { p ->
+                p.flags = if (isClickThrough) {
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                } else {
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                }
+                val baseAlpha = cfg.optDouble("opacity", 0.68).toFloat().coerceIn(0.25f, 1.0f)
+                p.alpha = if (isClickThrough) (baseAlpha * 0.80f).coerceIn(0.25f, 0.62f) else baseAlpha
                 p.width = if (isLandscape) {
                     minOf((390 * d).toInt(), (dm.widthPixels * 0.46f).toInt())
                 } else {
@@ -426,6 +464,35 @@ class CoachOverlayService : Service() {
                 }
                 panelContainer?.let { v -> runCatching { windowManager.updateViewLayout(v, p) } }
             }
+        }
+    }
+
+    private fun setPanelClickThrough(enabled: Boolean) {
+        isClickThrough = enabled
+        if (enabled && !isPanelExpanded) {
+            isPanelExpanded = true
+            panelContainer?.visibility = View.VISIBLE
+        }
+        updateBubbleAppearance()
+        bubbleView?.visibility = if (enabled || !isPanelExpanded) View.VISIBLE else View.GONE
+
+        val cfg = configStore.load()
+        val baseAlpha = cfg.optDouble("opacity", 0.68).toFloat().coerceIn(0.25f, 1.0f)
+        panelParams?.let { p ->
+            p.flags = if (enabled) {
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            } else {
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            }
+            p.alpha = if (enabled) (baseAlpha * 0.80f).coerceIn(0.25f, 0.62f) else baseAlpha
+            panelContainer?.let { v -> runCatching { windowManager.updateViewLayout(v, p) } }
+        }
+        pushEventToWeb("overlay:clickThroughChanged", enabled.toString())
+        if (enabled) {
+            Toast.makeText(this, "已開啟半透明手指穿透：可直接操作底下棋盤，點「🔓 互動」恢復", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -731,17 +798,21 @@ class CoachOverlayService : Service() {
                 true
             }
             "window:setOpacity" -> {
-                val op = args.optDouble("opacity", 0.90).coerceIn(0.40, 1.0)
+                val op = args.optDouble("opacity", 0.68).coerceIn(0.25, 1.0)
                 configStore.savePartial(JSONObject().put("opacity", op))
                 withContext(Dispatchers.Main) {
                     panelParams?.let { p ->
-                        p.alpha = op.toFloat()
+                        p.alpha = if (isClickThrough) (op.toFloat() * 0.80f).coerceIn(0.25f, 0.62f) else op.toFloat()
                         panelContainer?.let { v -> runCatching { windowManager.updateViewLayout(v, p) } }
                     }
                 }
                 op
             }
-            "window:setClickThrough" -> false
+            "window:setClickThrough" -> {
+                val enabled = args.optBoolean("enabled", false)
+                withContext(Dispatchers.Main) { setPanelClickThrough(enabled) }
+                enabled
+            }
             "window:setCompactMode", "window:hide" -> {
                 withContext(Dispatchers.Main) { setPanelExpanded(false) }
                 true
@@ -764,7 +835,8 @@ class CoachOverlayService : Service() {
                 hudView?.updateFrame(lastDetectionJson, showBoxes)
             }
             panelParams?.let { p ->
-                p.alpha = cfg.optDouble("opacity", 0.90).toFloat().coerceIn(0.40f, 1.0f)
+                val baseAlpha = cfg.optDouble("opacity", 0.68).toFloat().coerceIn(0.25f, 1.0f)
+                p.alpha = if (isClickThrough) (baseAlpha * 0.80f).coerceIn(0.25f, 0.62f) else baseAlpha
                 panelContainer?.let { v -> runCatching { windowManager.updateViewLayout(v, p) } }
             }
         }
