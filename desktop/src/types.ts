@@ -568,6 +568,7 @@ export interface TftOverlayApi {
 
 export interface AndroidNativeBridge {
   invoke: (reqId: string, method: string, argsJson: string) => void;
+  setFocusable?: (focusable: boolean) => void;
 }
 
 declare global {

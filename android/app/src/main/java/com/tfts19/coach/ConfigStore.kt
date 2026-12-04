@@ -5,6 +5,7 @@ import org.json.JSONObject
 
 class ConfigStore(context: Context) {
     private val prefs = context.getSharedPreferences("tft_s19_coach_config", Context.MODE_PRIVATE)
+    private var cached: JSONObject? = null
 
     companion object {
         private const val KEY_JSON = "overlay_config_json"
@@ -23,7 +24,7 @@ class ConfigStore(context: Context) {
         put("autoSendOnHotkey", true)
         put("alwaysOnTop", true)
         put("autoScanEnabled", true)
-        put("scanIntervalMs", 1600)
+        put("scanIntervalMs", 2000)
         put("showOnScreenHud", true)
         put("lowSpecMode", true)
         put("pinnedCompId", JSONObject.NULL)
@@ -39,20 +40,27 @@ class ConfigStore(context: Context) {
 
     @Synchronized
     fun load(): JSONObject {
+        cached?.let { return JSONObject(it.toString()) }
         val base = defaultJson()
-        val raw = prefs.getString(KEY_JSON, null) ?: return base
-        return try {
-            val saved = JSONObject(raw)
-            mergeInto(base, saved)
-        } catch (_: Exception) {
+        val raw = prefs.getString(KEY_JSON, null)
+        val loaded = if (raw == null) {
             base
+        } else {
+            try {
+                mergeInto(base, JSONObject(raw))
+            } catch (_: Exception) {
+                base
+            }
         }
+        cached = loaded
+        return JSONObject(loaded.toString())
     }
 
     @Synchronized
     fun savePartial(partial: JSONObject): JSONObject {
         val current = load()
         val merged = mergeInto(current, partial)
+        cached = JSONObject(merged.toString())
         prefs.edit().putString(KEY_JSON, merged.toString()).apply()
         return merged
     }
@@ -67,6 +75,7 @@ class ConfigStore(context: Context) {
             cal.put(k, calPartial.get(k))
         }
         current.put("calibration", cal)
+        cached = JSONObject(current.toString())
         prefs.edit().putString(KEY_JSON, current.toString()).apply()
         return current
     }

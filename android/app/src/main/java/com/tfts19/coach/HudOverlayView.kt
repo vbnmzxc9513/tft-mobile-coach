@@ -36,9 +36,24 @@ class HudOverlayView(context: Context) : View(context) {
         textSize = 11.5f * density
         typeface = Typeface.DEFAULT_BOLD
     }
+    private val tmpRect = RectF()
     private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.rgb(203, 213, 225)
         textSize = 9.5f * density
+    }
+
+    fun hasDrawableContent(frame: JSONObject?, showCalibrationBoxes: Boolean): Boolean {
+        if (frame == null) return false
+        if (showCalibrationBoxes) return true
+        if (frame.optBoolean("augmentModalActive", false)) return true
+        val shop = frame.optJSONArray("shop")
+        if (shop != null) {
+            for (i in 0 until shop.length()) {
+                val slot = shop.optJSONObject(i) ?: continue
+                if (!slot.isNull("championId")) return true
+            }
+        }
+        return false
     }
 
     fun updateFrame(frame: JSONObject?, showCalibrationBoxes: Boolean) {
@@ -94,7 +109,7 @@ class HudOverlayView(context: Context) : View(context) {
 
                 val pillH = 30f * density
                 val pillTop = (by - pillH - 4f * density).coerceAtLeast(4f * density)
-                val pillRect = RectF(bx, pillTop, bx + bw, pillTop + pillH)
+                tmpRect.set(bx, pillTop, bx + bw, pillTop + pillH)
 
                 bgPaint.color = when {
                     inPinned -> Color.argb(228, 38, 29, 10)
@@ -102,12 +117,12 @@ class HudOverlayView(context: Context) : View(context) {
                     else -> Color.argb(214, 11, 15, 27)
                 }
                 borderPaint.color = accentColor
-                canvas.drawRoundRect(pillRect, 8f * density, 8f * density, bgPaint)
-                canvas.drawRoundRect(pillRect, 8f * density, 8f * density, borderPaint)
+                canvas.drawRoundRect(tmpRect, 8f * density, 8f * density, bgPaint)
+                canvas.drawRoundRect(tmpRect, 8f * density, 8f * density, borderPaint)
 
                 titlePaint.color = accentColor
-                canvas.drawText(tagText, pillRect.left + 6f * density, pillRect.top + 13f * density, titlePaint)
-                canvas.drawText(subText, pillRect.left + 6f * density, pillRect.top + 25f * density, subPaint)
+                canvas.drawText(tagText, tmpRect.left + 6f * density, tmpRect.top + 13f * density, titlePaint)
+                canvas.drawText(subText, tmpRect.left + 6f * density, tmpRect.top + 25f * density, subPaint)
             }
         }
 
@@ -135,16 +150,16 @@ class HudOverlayView(context: Context) : View(context) {
                 val cx = bx + bw / 2f
                 val pillH = 30f * density
                 val pillTop = (by - pillH - 6f * density).coerceAtLeast(4f * density)
-                val pillRect = RectF(cx - pillW / 2f, pillTop, cx + pillW / 2f, pillTop + pillH)
+                tmpRect.set(cx - pillW / 2f, pillTop, cx + pillW / 2f, pillTop + pillH)
 
                 bgPaint.color = Color.argb(228, 17, 14, 38)
                 borderPaint.color = Color.rgb(167, 139, 250)
-                canvas.drawRoundRect(pillRect, 8f * density, 8f * density, bgPaint)
-                canvas.drawRoundRect(pillRect, 8f * density, 8f * density, borderPaint)
+                canvas.drawRoundRect(tmpRect, 8f * density, 8f * density, bgPaint)
+                canvas.drawRoundRect(tmpRect, 8f * density, 8f * density, borderPaint)
 
                 titlePaint.color = Color.rgb(245, 196, 81)
-                canvas.drawText("$tier 級 · $rarity", pillRect.left + 7f * density, pillRect.top + 13f * density, titlePaint)
-                canvas.drawText(name.take(10), pillRect.left + 7f * density, pillRect.top + 25f * density, subPaint)
+                canvas.drawText("$tier 級 · $rarity", tmpRect.left + 7f * density, tmpRect.top + 13f * density, titlePaint)
+                canvas.drawText(name.take(10), tmpRect.left + 7f * density, tmpRect.top + 25f * density, subPaint)
             }
         }
 

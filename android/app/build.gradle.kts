@@ -12,12 +12,12 @@ val sharedVersionCode = (System.getenv("ANDROID_VERSION_CODE")
 
 android {
     namespace = "com.tfts19.coach"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.tfts19.coach"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = sharedVersionCode
         versionName = sharedVersionName
     }

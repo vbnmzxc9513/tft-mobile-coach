@@ -66,6 +66,10 @@ body,
 .hud-shell.android-mode {
   border-radius: 12px;
   touch-action: manipulation;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  transition: none !important;
   background: rgba(11, 15, 27, 0.56);
   --bg-card: rgba(18, 25, 42, 0.58);
   --bg-card-hover: rgba(28, 39, 64, 0.74);

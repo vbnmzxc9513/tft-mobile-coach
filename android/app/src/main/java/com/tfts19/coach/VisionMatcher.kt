@@ -245,9 +245,14 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         }
     }
 
-    private fun samplePatchRgb(bitmap: Bitmap, screenBox: NormBox, outW: Int, outH: Int): Pair<FloatArray, Float> {
-        val imgW = bitmap.width
-        val imgH = bitmap.height
+    private fun samplePatchRgb(
+        pixels: IntArray,
+        imgW: Int,
+        imgH: Int,
+        screenBox: NormBox,
+        outW: Int,
+        outH: Int
+    ): Pair<FloatArray, Float> {
         val x0 = max(0, (screenBox.x * imgW).toInt())
         val y0 = max(0, (screenBox.y * imgH).toInt())
         val w = max(1, min(imgW - x0, (screenBox.w * imgW).toInt()))
@@ -273,9 +278,10 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
                 val stepX = max(1, (sx1 - sx0) / 3)
                 var py = sy0
                 while (py < sy1 && py < imgH) {
+                    val rowOff = py * imgW
                     var px = sx0
                     while (px < sx1 && px < imgW) {
-                        val c = bitmap.getPixel(px, py)
+                        val c = pixels[rowOff + px]
                         rAcc += (c shr 16) and 0xFF
                         gAcc += (c shr 8) and 0xFF
                         bAcc += c and 0xFF
@@ -302,9 +308,14 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         return Pair(vec, std)
     }
 
-    private fun samplePatchGray(bitmap: Bitmap, screenBox: NormBox, outW: Int, outH: Int): Pair<FloatArray, Float> {
-        val imgW = bitmap.width
-        val imgH = bitmap.height
+    private fun samplePatchGray(
+        pixels: IntArray,
+        imgW: Int,
+        imgH: Int,
+        screenBox: NormBox,
+        outW: Int,
+        outH: Int
+    ): Pair<FloatArray, Float> {
         val x0 = max(0, (screenBox.x * imgW).toInt())
         val y0 = max(0, (screenBox.y * imgH).toInt())
         val w = max(1, min(imgW - x0, (screenBox.w * imgW).toInt()))
@@ -316,9 +327,10 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         var idx = 0
         for (gy in 0 until outH) {
             val sy = min(imgH - 1, y0 + (gy * h) / outH)
+            val rowOff = sy * imgW
             for (gx in 0 until outW) {
                 val sx = min(imgW - 1, x0 + (gx * w) / outW)
-                val c = bitmap.getPixel(sx, sy)
+                val c = pixels[rowOff + sx]
                 val luma = 0.299f * ((c shr 16) and 0xFF) + 0.587f * ((c shr 8) and 0xFF) + 0.114f * (c and 0xFF)
                 vec[idx++] = luma
                 sum += luma
@@ -371,10 +383,14 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         return if (bestId.isNotEmpty()) Pair(bestId, bestScore) else null
     }
 
-    private fun recognizeDigitsInBox(bitmap: Bitmap, screenBox: NormBox, allowedChars: Set<String>): Pair<String, Float>? {
+    private fun recognizeDigitsInBox(
+        pixels: IntArray,
+        imgW: Int,
+        imgH: Int,
+        screenBox: NormBox,
+        allowedChars: Set<String>
+    ): Pair<String, Float>? {
         if (digitTemplates.isEmpty()) return null
-        val imgW = bitmap.width
-        val imgH = bitmap.height
         val x0 = max(0, min(imgW - 4, (screenBox.x * imgW).toInt()))
         val y0 = max(0, min(imgH - 4, (screenBox.y * imgH).toInt()))
         val w = max(4, min(imgW - x0, (screenBox.w * imgW).toInt()))
@@ -384,8 +400,9 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         var minL = 255f
         var maxL = 0f
         for (y in 0 until h) {
+            val rowOff = (y0 + y) * imgW + x0
             for (x in 0 until w) {
-                val c = bitmap.getPixel(x0 + x, y0 + y)
+                val c = pixels[rowOff + x]
                 val l = 0.299f * ((c shr 16) and 0xFF) + 0.587f * ((c shr 8) and 0xFF) + 0.114f * (c and 0xFF)
                 luma[y * w + x] = l
                 if (l < minL) minL = l
@@ -493,17 +510,43 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         shopYOffset: Float,
         augmentYOffset: Float
     ): JSONObject {
+        val w = bitmap.width
+        val h = bitmap.height
+        val pixels = IntArray(w * h)
+        bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+        return analyzePixels(
+            pixels = pixels,
+            imgW = w,
+            imgH = h,
+            statsJson = statsJson,
+            pinnedUnitIds = pinnedUnitIds,
+            transitionUnitIds = transitionUnitIds,
+            shopYOffset = shopYOffset,
+            augmentYOffset = augmentYOffset
+        )
+    }
+
+    fun analyzePixels(
+        pixels: IntArray,
+        imgW: Int,
+        imgH: Int,
+        statsJson: JSONObject,
+        pinnedUnitIds: Set<String>,
+        transitionUnitIds: Set<String>,
+        shopYOffset: Float,
+        augmentYOffset: Float
+    ): JSONObject {
         val started = System.currentTimeMillis()
         val ready = ensureLoaded()
         val championsMap = statsJson.optJSONObject("champions") ?: JSONObject()
         val augmentsMap = statsJson.optJSONObject("augments") ?: JSONObject()
         val itemsMap = statsJson.optJSONObject("items") ?: JSONObject()
 
-        val isLandscape = bitmap.width >= bitmap.height
+        val isLandscape = imgW >= imgH
         val shopArray = JSONArray()
         for ((slotIdx, rawBox) in baseShopSlots.withIndex()) {
             val shifted = rawBox.copy(y = min(0.92f, max(0.05f, rawBox.y + shopYOffset)))
-            val box = projectToScreenNorm(shifted, bitmap.width, bitmap.height)
+            val box = projectToScreenNorm(shifted, imgW, imgH)
             val slotObj = JSONObject().apply {
                 put("slot", slotIdx)
                 put("box", JSONObject().apply {
@@ -527,7 +570,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
                 slotObj.put("inTransitionPick", false)
                 slotObj.put("unlockable", false)
             } else {
-                val (vec, std) = samplePatchRgb(bitmap, box, champDims[0], champDims[1])
+                val (vec, std) = samplePatchRgb(pixels, imgW, imgH, box, champDims[0], champDims[1])
                 if (std < shopMinStd) {
                     slotObj.put("empty", true)
                     slotObj.put("championId", JSONObject.NULL)
@@ -583,7 +626,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         var augHits = 0
         for ((slotIdx, rawBox) in baseAugmentSlots.withIndex()) {
             val shifted = rawBox.copy(y = min(0.65f, max(0.05f, rawBox.y + augmentYOffset)))
-            val box = projectToScreenNorm(shifted, bitmap.width, bitmap.height)
+            val box = projectToScreenNorm(shifted, imgW, imgH)
             val augObj = JSONObject().apply {
                 put("slot", slotIdx)
                 put("box", JSONObject().apply {
@@ -594,7 +637,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
                 })
             }
             if (ready && isLandscape) {
-                val (vec, std) = samplePatchRgb(bitmap, box, augDims[0], augDims[1])
+                val (vec, std) = samplePatchRgb(pixels, imgW, imgH, box, augDims[0], augDims[1])
                 val m = if (std >= augmentMinStd) bestMatch(vec, augTemplates) else null
                 val score = m?.second ?: 0f
                 val stat = if (m != null && score >= augmentConfidence) augmentsMap.optJSONObject(m.first) else null
@@ -635,8 +678,8 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         if (ready && isLandscape) {
             val seen = HashSet<String>()
             for ((slotIdx, rawBox) in baseItemSlots.withIndex()) {
-                val box = projectToScreenNorm(rawBox, bitmap.width, bitmap.height)
-                val (vec, std) = samplePatchRgb(bitmap, box, itemDims[0], itemDims[1])
+                val box = projectToScreenNorm(rawBox, imgW, imgH)
+                val (vec, std) = samplePatchRgb(pixels, imgW, imgH, box, itemDims[0], itemDims[1])
                 if (std < itemMinStd) continue
                 val m = bestMatch(vec, itemTemplates) ?: continue
                 if (m.second < itemConfidence || seen.contains(m.first)) continue
@@ -667,13 +710,13 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         var goldConf = 0.0
 
         if (ready && isLandscape && digitTemplates.isNotEmpty()) {
-            val rRes = recognizeDigitsInBox(bitmap, projectToScreenNorm(roundBox, bitmap.width, bitmap.height), roundChars)
+            val rRes = recognizeDigitsInBox(pixels, imgW, imgH, projectToScreenNorm(roundBox, imgW, imgH), roundChars)
             if (rRes != null && Regex("^[1-7]-[1-7]$").matches(rRes.first)) {
                 roundVal = rRes.first
                 stageNumVal = rRes.first.substringBefore('-').toIntOrNull()
                 roundConf = rRes.second.toDouble()
             }
-            val lvRes = recognizeDigitsInBox(bitmap, projectToScreenNorm(levelBox, bitmap.width, bitmap.height), digitsOnly)
+            val lvRes = recognizeDigitsInBox(pixels, imgW, imgH, projectToScreenNorm(levelBox, imgW, imgH), digitsOnly)
             if (lvRes != null && Regex("^\\d{1,2}$").matches(lvRes.first)) {
                 val lv = lvRes.first.toIntOrNull()
                 if (lv != null && lv in 2..10) {
@@ -681,7 +724,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
                     levelConf = lvRes.second.toDouble()
                 }
             }
-            val gRes = recognizeDigitsInBox(bitmap, projectToScreenNorm(goldBox, bitmap.width, bitmap.height), digitsOnly)
+            val gRes = recognizeDigitsInBox(pixels, imgW, imgH, projectToScreenNorm(goldBox, imgW, imgH), digitsOnly)
             if (gRes != null && Regex("^\\d{1,3}$").matches(gRes.first)) {
                 val g = gRes.first.toIntOrNull()
                 if (g != null && g in 0..199) {
@@ -706,16 +749,16 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         if (ready && isLandscape && traitTemplates.isNotEmpty()) {
             val seenTraits = HashSet<String>()
             for ((slotIdx, tSlot) in baseTraitSlots.withIndex()) {
-                val iconBox = projectToScreenNorm(tSlot.iconBox, bitmap.width, bitmap.height)
-                val (grayVec, std) = samplePatchGray(bitmap, iconBox, traitDims[0], traitDims[1])
+                val iconBox = projectToScreenNorm(tSlot.iconBox, imgW, imgH)
+                val (grayVec, std) = samplePatchGray(pixels, imgW, imgH, iconBox, traitDims[0], traitDims[1])
                 if (std < traitMinStd) continue
                 val m = bestMatch(grayVec, traitTemplates, polarityInvariant = true) ?: continue
                 if (m.second < traitConfidence || seenTraits.contains(m.first)) continue
                 seenTraits.add(m.first)
 
                 var countVal: Int? = null
-                val cBox = projectToScreenNorm(tSlot.countBox, bitmap.width, bitmap.height)
-                val cRes = recognizeDigitsInBox(bitmap, cBox, digitsOnly)
+                val cBox = projectToScreenNorm(tSlot.countBox, imgW, imgH)
+                val cRes = recognizeDigitsInBox(pixels, imgW, imgH, cBox, digitsOnly)
                 if (cRes != null && Regex("^\\d{1,2}$").matches(cRes.first)) {
                     val c = cRes.first.toIntOrNull()
                     if (c != null && c in 1..12) countVal = c
@@ -739,7 +782,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
 
         return JSONObject().apply {
             put("timestamp", System.currentTimeMillis())
-            put("sourceName", "Android 螢幕 (${bitmap.width}x${bitmap.height}${if (isLandscape) " 橫向" else " 直向"})")
+            put("sourceName", "Android 螢幕 (${imgW}x${imgH}${if (isLandscape) " 橫向" else " 直向"})")
             put("tftWindowFound", isLandscape)
             put("scanDurationMs", max(1L, System.currentTimeMillis() - started))
             put("shop", shopArray)

@@ -375,6 +375,38 @@ function createAndroidNativeApi(): TftOverlayApi {
   const listeners = new Map<string, Set<EventListener>>();
   let seq = 0;
 
+  // Only allow overlay window focus when typing in text inputs/textareas so TFT Mobile stays smooth & focused
+  const isTextEditable = (el: EventTarget | null): boolean => {
+    if (!(el instanceof HTMLElement)) return false;
+    const tag = el.tagName;
+    if (tag === 'TEXTAREA') return true;
+    if (tag === 'INPUT') {
+      const t = ((el as HTMLInputElement).type || 'text').toLowerCase();
+      return !['range', 'checkbox', 'radio', 'button', 'submit', 'reset'].includes(t);
+    }
+    return el.isContentEditable;
+  };
+  if (typeof document !== 'undefined' && typeof window.tftAndroid?.setFocusable === 'function') {
+    document.addEventListener(
+      'pointerdown',
+      (e) => {
+        window.tftAndroid?.setFocusable?.(isTextEditable(e.target));
+      },
+      true
+    );
+    document.addEventListener('focusin', (e) => {
+      if (isTextEditable(e.target)) {
+        window.tftAndroid?.setFocusable?.(true);
+      }
+    });
+    document.addEventListener('focusout', (e) => {
+      const next = (e as FocusEvent).relatedTarget;
+      if (!isTextEditable(next)) {
+        window.tftAndroid?.setFocusable?.(false);
+      }
+    });
+  }
+
   window.__tftAndroidResolve = (reqId: string, ok: boolean, payloadJson: string) => {
     const entry = pending.get(reqId);
     if (!entry) return;
