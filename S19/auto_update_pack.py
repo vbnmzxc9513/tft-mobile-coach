@@ -100,6 +100,8 @@ def refresh_manifest_hashes(current: dict, latest_build: str | None = None) -> d
         current["live_stats"],
         current["fingerprints"],
     ]
+    if current.get("vision_config"):
+        tracked.append(current["vision_config"])
     current["sha256"] = {rel: sha256_file(ROOT / rel) for rel in tracked if (ROOT / rel).exists()}
     return current
 

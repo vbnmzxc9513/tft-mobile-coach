@@ -3,6 +3,13 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val sharedPackageJson = file("../../desktop/package.json").takeIf { it.exists() }
+val sharedVersionName = sharedPackageJson?.readText()
+    ?.let { Regex(""""version"\s*:\s*"([^"]+)"""").find(it)?.groupValues?.get(1) }
+    ?: "0.1.0"
+val sharedVersionCode = (System.getenv("ANDROID_VERSION_CODE")
+    ?: System.getenv("GITHUB_RUN_NUMBER"))?.toIntOrNull()?.coerceAtLeast(1) ?: 1
+
 android {
     namespace = "com.tfts19.coach"
     compileSdk = 34
@@ -11,8 +18,8 @@ android {
         applicationId = "com.tfts19.coach"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = sharedVersionCode
+        versionName = sharedVersionName
     }
 
     signingConfigs {

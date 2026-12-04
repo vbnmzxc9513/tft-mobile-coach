@@ -103,6 +103,10 @@ def main():
     fingerprints = read_json(ROOT / current["fingerprints"])
     require(fingerprints.get("set") == current["set"], "fingerprints set mismatch")
     require(len(fingerprints.get("champions", {})) >= 50, "Expected champion visual fingerprints")
+    if current.get("vision_config"):
+        vcfg = read_json(ROOT / current["vision_config"])
+        require(len(vcfg.get("desktop_16x9", {}).get("shopSlots", [])) == 5, "vision_config desktop_16x9 must have 5 shopSlots")
+        require(len(vcfg.get("android_landscape", {}).get("shopSlots", [])) == 5, "vision_config android_landscape must have 5 shopSlots")
 
     for comp in comps["comps"]:
         require(set(comp["key_components"]) <= comp_ids, f"Unknown component in comp {comp['id']}")

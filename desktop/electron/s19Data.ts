@@ -20,6 +20,7 @@ export interface DataPackManifest {
   comps: string;
   live_stats?: string;
   fingerprints?: string;
+  vision_config?: string;
   source_manifest?: string;
   sha256?: Record<string, string>;
 }
@@ -140,13 +141,43 @@ export function resolveS19Dir(): string {
   return resolveBundledS19Dir();
 }
 
+export interface SharedVisionBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface SharedVisionThresholds {
+  shopMinStd?: number;
+  shopConfidence?: number;
+  augmentMinStd?: number;
+  augmentConfidence?: number;
+  augmentMinHits?: number;
+  itemMinStd?: number;
+  itemConfidence?: number;
+}
+
+export interface SharedVisionConfig {
+  schema_version?: number;
+  thresholds?: SharedVisionThresholds;
+  desktop_16x9?: {
+    thresholds?: SharedVisionThresholds;
+    shopSlots?: SharedVisionBox[];
+    augmentSlots?: SharedVisionBox[];
+    itemSlots?: SharedVisionBox[];
+  };
+}
+
 let cachedBundle: S19Bundle | null = null;
 let cachedFingerprints: VisualFingerprints | null = null;
+let cachedVisionConfig: SharedVisionConfig | null = null;
 let cachedDir: string | null = null;
 
 export function clearS19Cache(): void {
   cachedBundle = null;
   cachedFingerprints = null;
+  cachedVisionConfig = null;
   cachedDir = null;
 }
 
@@ -193,4 +224,21 @@ export function loadFingerprints(): VisualFingerprints | null {
   if (!targetPath) return null;
   cachedFingerprints = JSON.parse(fs.readFileSync(targetPath, 'utf-8')) as VisualFingerprints;
   return cachedFingerprints;
+}
+
+export function loadVisionConfig(): SharedVisionConfig | null {
+  if (cachedVisionConfig) return cachedVisionConfig;
+  try {
+    const bundle = loadS19Bundle();
+    const s19Dir = cachedDir || resolveS19Dir();
+    const cfgFile = bundle.current.vision_config || 'vision-config.json';
+    const primaryPath = path.join(s19Dir, cfgFile);
+    const fallbackPath = path.join(resolveBundledS19Dir(), cfgFile);
+    const targetPath = fs.existsSync(primaryPath) ? primaryPath : fs.existsSync(fallbackPath) ? fallbackPath : null;
+    if (!targetPath) return null;
+    cachedVisionConfig = JSON.parse(fs.readFileSync(targetPath, 'utf-8')) as SharedVisionConfig;
+    return cachedVisionConfig;
+  } catch {
+    return null;
+  }
 }

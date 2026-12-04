@@ -32,6 +32,7 @@ const filesToCopy = new Set([
   currentJson?.comps || '19.1-comps.json',
   currentJson?.live_stats || '19.1-live-stats.json',
   currentJson?.fingerprints || '19.1-fingerprints.json',
+  currentJson?.vision_config || 'vision-config.json',
 ]);
 
 for (const name of filesToCopy) {

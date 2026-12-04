@@ -78,6 +78,16 @@ class DataPackManager(private val context: Context) {
         }
     }
 
+    fun getVisionConfigJson(): JSONObject? {
+        return try {
+            val current = getCurrentManifest()
+            val cfgFile = current.optString("vision_config", "vision-config.json")
+            JSONObject(readPackFile(cfgFile))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun getStatusJson(): JSONObject {
         val isHot = hasCompleteHotPack()
         val current = getCurrentManifest()
@@ -131,20 +141,23 @@ class DataPackManager(private val context: Context) {
                 }
             }
 
-            val fileNames = listOf(
+            val fileNames = mutableListOf(
                 remoteManifest.optString("catalog", "19.1-catalog.json"),
                 remoteManifest.optString("rules", "19.1-rules.json"),
                 remoteManifest.optString("comps", "19.1-comps.json"),
                 remoteManifest.optString("live_stats", "19.1-live-stats.json"),
                 remoteManifest.optString("fingerprints", "19.1-fingerprints.json")
-            ).distinct()
+            )
+            val visionCfgFile = remoteManifest.optString("vision_config", "")
+            if (visionCfgFile.isNotBlank()) fileNames.add(visionCfgFile)
+            val uniqueFiles = fileNames.distinct()
 
             val stagingDir = File(context.filesDir, "s19-pack-staging")
             stagingDir.deleteRecursively()
             stagingDir.mkdirs()
 
             File(stagingDir, "current.json").writeText(remoteManifestRaw, Charsets.UTF_8)
-            for (name in fileNames) {
+            for (name in uniqueFiles) {
                 val content = fetchString("$baseUrl/$name")
                 JSONObject(content) // validate valid JSON
                 File(stagingDir, name).writeText(content, Charsets.UTF_8)

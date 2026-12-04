@@ -1,7 +1,7 @@
 import { desktopCapturer, NativeImage, screen } from 'electron';
 import type { HudCalibration } from './configStore';
 import type { LiveStatsBundle } from './liveStatsService';
-import { loadFingerprints, VisualFingerprints } from './s19Data';
+import { loadFingerprints, loadVisionConfig, VisualFingerprints } from './s19Data';
 
 export interface NormalizedBox {
   x: number;
@@ -60,9 +60,8 @@ export interface LiveDetectionFrame {
   items: DetectedItemSlot[];
 }
 
-// Standard 16:9 TFT normalized ROI coordinates (1920x1080 / 2560x1440 / 1280x720)
-// Shop card artwork region (excludes bottom name/gold bar and outer borders)
-const BASE_SHOP_SLOTS: NormalizedBox[] = [
+// Standard 16:9 TFT normalized ROI coordinates (fallback defaults; overridden by hot-updatable S19/vision-config.json)
+const DEFAULT_SHOP_SLOTS: NormalizedBox[] = [
   { x: 0.252, y: 0.861, w: 0.095, h: 0.088 },
   { x: 0.357, y: 0.861, w: 0.095, h: 0.088 },
   { x: 0.462, y: 0.861, w: 0.095, h: 0.088 },
@@ -70,15 +69,13 @@ const BASE_SHOP_SLOTS: NormalizedBox[] = [
   { x: 0.672, y: 0.861, w: 0.095, h: 0.088 },
 ];
 
-// Augment selection modal: 3 circular/square augment icons centered near upper-middle of each card
-const BASE_AUGMENT_SLOTS: NormalizedBox[] = [
+const DEFAULT_AUGMENT_SLOTS: NormalizedBox[] = [
   { x: 0.241, y: 0.278, w: 0.056, h: 0.098 },
   { x: 0.472, y: 0.278, w: 0.056, h: 0.098 },
   { x: 0.703, y: 0.278, w: 0.056, h: 0.098 },
 ];
 
-// Left item bench (vertical grid of up to 10 slots along the left edge in 16:9)
-const BASE_ITEM_BENCH_SLOTS: NormalizedBox[] = [
+const DEFAULT_ITEM_BENCH_SLOTS: NormalizedBox[] = [
   { x: 0.008, y: 0.255, w: 0.024, h: 0.042 },
   { x: 0.008, y: 0.305, w: 0.024, h: 0.042 },
   { x: 0.008, y: 0.355, w: 0.024, h: 0.042 },
@@ -104,11 +101,44 @@ class LocalVisionMatcher {
     augments: [10, 10],
     items: [10, 10],
   };
+  private baseShopSlots: NormalizedBox[] = DEFAULT_SHOP_SLOTS;
+  private baseAugmentSlots: NormalizedBox[] = DEFAULT_AUGMENT_SLOTS;
+  private baseItemSlots: NormalizedBox[] = DEFAULT_ITEM_BENCH_SLOTS;
+  private thresholds = {
+    shopMinStd: 14,
+    shopConfidence: 0.62,
+    augmentMinStd: 16,
+    augmentConfidence: 0.72,
+    augmentMinHits: 2,
+    itemMinStd: 18,
+    itemConfidence: 0.75,
+  };
   private loaded = false;
+
+  private applySharedVisionConfig(): void {
+    const cfg = loadVisionConfig();
+    if (!cfg) return;
+    const baseThr = cfg.thresholds || {};
+    const desk = cfg.desktop_16x9 || {};
+    const deskThr = desk.thresholds || {};
+    this.thresholds = {
+      shopMinStd: deskThr.shopMinStd ?? baseThr.shopMinStd ?? 14,
+      shopConfidence: deskThr.shopConfidence ?? baseThr.shopConfidence ?? 0.62,
+      augmentMinStd: deskThr.augmentMinStd ?? baseThr.augmentMinStd ?? 16,
+      augmentConfidence: deskThr.augmentConfidence ?? baseThr.augmentConfidence ?? 0.72,
+      augmentMinHits: deskThr.augmentMinHits ?? baseThr.augmentMinHits ?? 2,
+      itemMinStd: deskThr.itemMinStd ?? baseThr.itemMinStd ?? 18,
+      itemConfidence: deskThr.itemConfidence ?? baseThr.itemConfidence ?? 0.75,
+    };
+    if (desk.shopSlots?.length === 5) this.baseShopSlots = desk.shopSlots;
+    if (desk.augmentSlots?.length === 3) this.baseAugmentSlots = desk.augmentSlots;
+    if (desk.itemSlots?.length) this.baseItemSlots = desk.itemSlots;
+  }
 
   private ensureLoaded(): boolean {
     if (this.loaded) return this.champions.length > 0;
     this.loaded = true;
+    this.applySharedVisionConfig();
     const fp = loadFingerprints();
     if (!fp) return false;
     this.dims = fp.dims;
@@ -233,11 +263,11 @@ class LocalVisionMatcher {
     const started = Date.now();
     const ready = this.ensureLoaded();
 
-    const shopSlots = BASE_SHOP_SLOTS.map((box) => ({
+    const shopSlots = this.baseShopSlots.map((box) => ({
       ...box,
       y: Math.min(0.95, Math.max(0.5, box.y + calibration.shopYOffset)),
     }));
-    const augSlots = BASE_AUGMENT_SLOTS.map((box) => ({
+    const augSlots = this.baseAugmentSlots.map((box) => ({
       ...box,
       y: Math.min(0.65, Math.max(0.05, box.y + calibration.augmentYOffset)),
     }));
@@ -263,7 +293,7 @@ class LocalVisionMatcher {
       }
       const extracted = this.extractRgbVector(image, box, this.dims.champions[0], this.dims.champions[1]);
       // Very flat dark rectangle indicates an already-bought/empty shop slot
-      if (!extracted || extracted.stdDev < 14) {
+      if (!extracted || extracted.stdDev < this.thresholds.shopMinStd) {
         return {
           slot: idx,
           box,
@@ -282,7 +312,7 @@ class LocalVisionMatcher {
         };
       }
       const best = this.matchBest(extracted.vec, this.champions);
-      if (!best || best.score < 0.62) {
+      if (!best || best.score < this.thresholds.shopConfidence) {
         return {
           slot: idx,
           box,
@@ -319,17 +349,17 @@ class LocalVisionMatcher {
       };
     });
 
-    // Augment modal scan (require >= 2 high-confidence matches so normal combat never triggers false badges)
+    // Augment modal scan (require >= augmentMinHits high-confidence matches so normal combat never triggers false badges)
     const rawAugments: DetectedAugmentSlot[] = augSlots.map((box, idx) => {
       if (!ready) {
         return { slot: idx, box, augmentId: null, name: null, rarityLabel: null, editorialTier: null, desc: null, confidence: 0 };
       }
       const extracted = this.extractRgbVector(image, box, this.dims.augments[0], this.dims.augments[1]);
-      if (!extracted || extracted.stdDev < 16) {
+      if (!extracted || extracted.stdDev < this.thresholds.augmentMinStd) {
         return { slot: idx, box, augmentId: null, name: null, rarityLabel: null, editorialTier: null, desc: null, confidence: 0 };
       }
       const best = this.matchBest(extracted.vec, this.augments);
-      if (!best || best.score < 0.72) {
+      if (!best || best.score < this.thresholds.augmentConfidence) {
         return {
           slot: idx,
           box,
@@ -354,16 +384,16 @@ class LocalVisionMatcher {
       };
     });
     const matchedAugCount = rawAugments.filter((a) => a.augmentId !== null).length;
-    const augmentModalActive = matchedAugCount >= 2;
+    const augmentModalActive = matchedAugCount >= this.thresholds.augmentMinHits;
 
     // Left item bench scan
     const items: DetectedItemSlot[] = [];
     if (ready) {
-      BASE_ITEM_BENCH_SLOTS.forEach((box, idx) => {
+      this.baseItemSlots.forEach((box, idx) => {
         const extracted = this.extractRgbVector(image, box, this.dims.items[0], this.dims.items[1]);
-        if (!extracted || extracted.stdDev < 18) return;
+        if (!extracted || extracted.stdDev < this.thresholds.itemMinStd) return;
         const best = this.matchBest(extracted.vec, this.items);
-        if (!best || best.score < 0.75) return;
+        if (!best || best.score < this.thresholds.itemConfidence) return;
         const itemStat = stats.items[best.id];
         items.push({
           slot: idx,

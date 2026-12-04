@@ -8,7 +8,7 @@ on:
       - "desktop/src/**"
       - "desktop/index.html"
       - "desktop/package.json"
-      - "S19/**"
+      - "scripts/verify-cross-platform-sync.mjs"
       - ".github/workflows/build-android-apk.yml"
   workflow_dispatch:
 
@@ -28,6 +28,9 @@ jobs:
           node-version: "22"
           cache: "npm"
           cache-dependency-path: desktop/package-lock.json
+
+      - name: Verify cross-platform RPC contract & shared config sync
+        run: node scripts/verify-cross-platform-sync.mjs
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -49,8 +52,26 @@ jobs:
       - name: Sync Web UI & S19 Data Pack into Android assets
         run: node android/scripts/sync-assets.mjs
 
+      - name: Decode persistent Android signing keystore (if configured in Secrets)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Using persistent GitHub Secret signing keystore (seamless in-place APK upgrades enabled)."
+          else
+            echo "ANDROID_KEYSTORE_BASE64 secret not set; falling back to auto debug keystore."
+            echo "Tip: Run android/scripts/generate-signing-key.sh and add ANDROID_KEYSTORE_BASE64 to GitHub Secrets for in-place upgrades."
+          fi
+
       - name: Build signed Android APK
         working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: gradle assembleRelease --no-daemon
 
       - name: Package APK & generate latest-android-meta.json (SHA-256)
@@ -61,10 +82,12 @@ jobs:
           SHA256=$(sha256sum dist-android/TFT-S19-Coach-Android.apk | awk '{print $1}')
           SIZE=$(stat -c%s dist-android/TFT-S19-Coach-Android.apk)
           SHORT_SHA=$(git rev-parse --short HEAD)
+          APP_VER=$(node -p "require('./desktop/package.json').version")
           BUILT_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           cat <<EOF > dist-android/latest-android-meta.json
           {
-            "appVersion": "0.1.0",
+            "appVersion": "${APP_VER}",
+            "versionCode": ${GITHUB_RUN_NUMBER},
             "gitSha": "${SHORT_SHA}",
             "builtAt": "${BUILT_AT}",
             "apkName": "TFT-S19-Coach-Android.apk",
@@ -90,19 +113,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           SHORT_SHA=$(git rev-parse --short HEAD)
-          NOTES="📱 TFT S19 透明教練掛件 Android 版（commit \`${SHORT_SHA}\`）
+          APP_VER=$(node -p "require('./desktop/package.json').version")
+          NOTES="📱 TFT S19 透明教練掛件 Android 版（\`v${APP_VER}\` · commit \`${SHORT_SHA}\` · build #${GITHUB_RUN_NUMBER}）
 
           ### 特色
-          - **懸浮球＋半透明面板**：不擋手機版 TFT 操作，點 \`◆ TFT\` 浮球隨時展開查看彈性過渡→終陣路線樹、4 階段 Roadmap、金錢 PR、進牌推薦與一鍵複製組建代碼。
+          - **與 Windows 版 100% 同步更新**：共用同一份定陣／過渡路線樹／4 階段 Roadmap／金錢 PR／RAG 引擎與 S19 熱更新資料包（含共用 \`vision-config.json\` 座標與門檻設定）。
+          - **懸浮球＋半透明面板**：不擋手機版 TFT 操作，點 \`◆ TFT\` 浮球隨時展開；支援直屏／橫屏自動切換。
           - **免 Root 畫面自動辨識＋點擊穿透 HUD**：透過系統 MediaProjection 低耗電抓圖＋本機視覺指紋比對，直接在商店上方浮動顯示 Tier／★核心／⚡過渡標籤（亦支援「免抓圖模式」）。
-          - **資料包熱更新**：免重裝 APK 自動從 GitHub 同步最新 S19 版本數據與指紋庫。
-          - **一鍵記錄 Bug 快照**：點浮球旁 🐛 或面板右上角 Bug 按鈕，儲存純遊戲畫面＋去敏診斷 Log 並支援一鍵分享。
+          - **一鍵記錄並分享 Bug 快照**：點浮球旁 🐛 或面板右上角 Bug 按鈕，儲存純遊戲畫面＋去敏診斷 Log 並支援系統分享。
 
-          > ⚠️ Android 系統安裝說明：下載 \`TFT-S19-Coach-Android.apk\` 後，若系統提示「允許來自此來源的應用程式」，請開啟授權即可安裝。"
+          > ⚠️ Android 安裝提醒：若尚未設定固定簽章 Secret，升級時請先解除安裝舊版再安裝新版；設定 \`ANDROID_KEYSTORE_BASE64\` 後即可直接覆蓋升級保留設定。"
 
           if gh release view latest-android >/dev/null 2>&1; then
-            gh release edit latest-android --title "TFT S19 透明教練掛件 Android APK (最新版)" --notes "$NOTES"
+            gh release edit latest-android --title "TFT S19 透明教練掛件 Android APK (v${APP_VER} · ${SHORT_SHA})" --notes "$NOTES"
             gh release upload latest-android dist-android/TFT-S19-Coach-Android.apk dist-android/latest-android-meta.json --clobber
           else
-            gh release create latest-android dist-android/TFT-S19-Coach-Android.apk dist-android/latest-android-meta.json --title "TFT S19 透明教練掛件 Android APK (最新版)" --notes "$NOTES"
+            gh release create latest-android dist-android/TFT-S19-Coach-Android.apk dist-android/latest-android-meta.json --title "TFT S19 透明教練掛件 Android APK (v${APP_VER} · ${SHORT_SHA})" --notes "$NOTES"
           fi

@@ -78,6 +78,7 @@ export async function checkAndUpdateDataPack(options?: {
       remoteManifest.comps,
       remoteManifest.live_stats || `${remoteManifest.patch}-live-stats.json`,
       remoteManifest.fingerprints || `${remoteManifest.patch}-fingerprints.json`,
+      remoteManifest.vision_config || '',
     ];
     const uniqueFiles = [...new Set(requiredFiles.filter(Boolean))];
 

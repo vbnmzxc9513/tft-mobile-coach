@@ -25,6 +25,9 @@ jobs:
           cache: 'npm'
           cache-dependency-path: desktop/package-lock.json
 
+      - name: Verify cross-platform RPC contract & shared config sync
+        run: node scripts/verify-cross-platform-sync.mjs
+
       - name: Install desktop dependencies
         working-directory: desktop
         run: npm ci
@@ -75,10 +78,11 @@ jobs:
           EXE="desktop/release/TFT-S19-Coach-Portable.exe"
           META="desktop/release/latest-meta.json"
           SHORT_SHA="${GITHUB_SHA:0:7}"
+          APP_VER=$(node -p "require('./desktop/package.json').version")
           cat << EOF > release-notes.md
           ## TFT S19 透明教練掛件（Windows x64 免安裝可攜版）
 
-          - **建置版本**：\`v0.1.0\`（commit \`${SHORT_SHA}\`）
+          - **建置版本**：\`v${APP_VER}\`（commit \`${SHORT_SHA}\`）
           - **雙擊即用**：無需安裝 Node.js 或 Python，下載 \`TFT-S19-Coach-Portable.exe\` 直接執行。
           - **主程式內建檢查更新**：在掛件「設定」頁可一鍵檢查 GitHub 最新版 \`.exe\` 並自動下載替換重啟。
           - **預設開啟「低配備省顯卡模式」**：針對 GTX 950 等 2GB VRAM 顯示卡關閉 Electron GPU 硬體加速與毛玻璃特效，將顯卡資源 100% 留給聯盟戰棋。

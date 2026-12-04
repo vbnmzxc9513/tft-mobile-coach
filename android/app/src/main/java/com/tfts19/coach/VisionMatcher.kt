@@ -30,9 +30,17 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
     private var itemDims = intArrayOf(10, 10)
     private var loaded = false
 
-    // TFT Mobile landscape shop card artwork slots relative to centered 16:9 safe playfield.
-    // User can shift vertically with shopYOffset (-0.65..+0.25) to match bottom or top shop layouts.
-    private val baseShopSlots = listOf(
+    private var shopMinStd = 14f
+    private var shopConfidence = 0.68f
+    private var augmentMinStd = 16f
+    private var augmentConfidence = 0.75f
+    private var augmentMinHits = 2
+    private var itemMinStd = 18f
+    private var itemConfidence = 0.78f
+    private var targetAspect = 16f / 9f
+
+    // Default fallback ROIs (overridden at runtime by hot-updatable S19/vision-config.json)
+    private var baseShopSlots = listOf(
         NormBox(0.150f, 0.775f, 0.132f, 0.138f),
         NormBox(0.292f, 0.775f, 0.132f, 0.138f),
         NormBox(0.434f, 0.775f, 0.132f, 0.138f),
@@ -40,15 +48,13 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         NormBox(0.718f, 0.775f, 0.132f, 0.138f)
     )
 
-    // TFT Mobile 3 augment choice icon slots (centered 16:9 safe playfield)
-    private val baseAugmentSlots = listOf(
+    private var baseAugmentSlots = listOf(
         NormBox(0.225f, 0.275f, 0.068f, 0.120f),
         NormBox(0.466f, 0.275f, 0.068f, 0.120f),
         NormBox(0.707f, 0.275f, 0.068f, 0.120f)
     )
 
-    // Left item bench strip on TFT Mobile landscape
-    private val baseItemSlots = (0 until 8).map { idx ->
+    private var baseItemSlots = (0 until 8).map { idx ->
         NormBox(0.015f, 0.220f + idx * 0.064f, 0.032f, 0.056f)
     }
 
@@ -57,10 +63,54 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         loaded = false
     }
 
+    private fun parseBoxList(arr: JSONArray?): List<NormBox>? {
+        if (arr == null || arr.length() == 0) return null
+        val out = ArrayList<NormBox>(arr.length())
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            out.add(
+                NormBox(
+                    x = o.optDouble("x", 0.0).toFloat(),
+                    y = o.optDouble("y", 0.0).toFloat(),
+                    w = o.optDouble("w", 0.0).toFloat(),
+                    h = o.optDouble("h", 0.0).toFloat()
+                )
+            )
+        }
+        return if (out.isNotEmpty()) out else null
+    }
+
+    private fun applyVisionConfig() {
+        val cfg = dataPackManager.getVisionConfigJson() ?: return
+        val baseThr = cfg.optJSONObject("thresholds")
+        val mob = cfg.optJSONObject("android_landscape")
+        val mobThr = mob?.optJSONObject("thresholds")
+        fun thr(key: String, def: Double): Float {
+            val v = if (mobThr != null && mobThr.has(key)) mobThr.optDouble(key, def)
+            else baseThr?.optDouble(key, def) ?: def
+            return v.toFloat()
+        }
+        shopMinStd = thr("shopMinStd", 14.0)
+        shopConfidence = thr("shopConfidence", 0.68)
+        augmentMinStd = thr("augmentMinStd", 16.0)
+        augmentConfidence = thr("augmentConfidence", 0.75)
+        augmentMinHits = (mobThr?.optInt("augmentMinHits", -1)
+            ?.takeIf { it > 0 }
+            ?: baseThr?.optInt("augmentMinHits", 2)
+            ?: 2)
+        itemMinStd = thr("itemMinStd", 18.0)
+        itemConfidence = thr("itemConfidence", 0.78)
+        mob?.optDouble("targetAspect", 16.0 / 9.0)?.takeIf { it > 1.0 }?.let { targetAspect = it.toFloat() }
+        parseBoxList(mob?.optJSONArray("shopSlots"))?.takeIf { it.size == 5 }?.let { baseShopSlots = it }
+        parseBoxList(mob?.optJSONArray("augmentSlots"))?.takeIf { it.size == 3 }?.let { baseAugmentSlots = it }
+        parseBoxList(mob?.optJSONArray("itemSlots"))?.let { baseItemSlots = it }
+    }
+
     @Synchronized
     private fun ensureLoaded(): Boolean {
         if (loaded) return champTemplates.isNotEmpty()
         loaded = true
+        applyVisionConfig()
         val fp = dataPackManager.getVisualFingerprintsJson() ?: return false
         val dims = fp.optJSONObject("dims")
         if (dims != null) {
@@ -113,7 +163,6 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
     private fun projectToScreenNorm(box: NormBox, imgW: Int, imgH: Int): NormBox {
         if (imgW <= 0 || imgH <= 0) return box
         val aspect = imgW.toFloat() / imgH.toFloat()
-        val targetAspect = 16f / 9f
         return if (aspect > targetAspect + 0.05f) {
             val playW = targetAspect / aspect
             val marginX = (1f - playW) / 2f
@@ -261,7 +310,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
                 slotObj.put("unlockable", false)
             } else {
                 val (vec, std) = samplePatchRgb(bitmap, box, champDims[0], champDims[1])
-                if (std < 14f) {
+                if (std < shopMinStd) {
                     slotObj.put("empty", true)
                     slotObj.put("championId", JSONObject.NULL)
                     slotObj.put("name", JSONObject.NULL)
@@ -277,7 +326,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
                 } else {
                     val m = bestMatch(vec, champTemplates)
                     val score = m?.second ?: 0f
-                    val stat = if (m != null && score >= 0.72f) championsMap.optJSONObject(m.first) else null
+                    val stat = if (m != null && score >= shopConfidence) championsMap.optJSONObject(m.first) else null
                     if (m != null && stat != null) {
                         val cid = m.first
                         slotObj.put("empty", false)
@@ -328,9 +377,9 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
             }
             if (ready && isLandscape) {
                 val (vec, std) = samplePatchRgb(bitmap, box, augDims[0], augDims[1])
-                val m = if (std >= 16f) bestMatch(vec, augTemplates) else null
+                val m = if (std >= augmentMinStd) bestMatch(vec, augTemplates) else null
                 val score = m?.second ?: 0f
-                val stat = if (m != null && score >= 0.78f) augmentsMap.optJSONObject(m.first) else null
+                val stat = if (m != null && score >= augmentConfidence) augmentsMap.optJSONObject(m.first) else null
                 if (m != null && stat != null) {
                     augHits++
                     augObj.put("augmentId", m.first)
@@ -357,7 +406,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
             }
             rawAugs.add(augObj)
         }
-        val augmentModalActive = augHits >= 2
+        val augmentModalActive = augHits >= augmentMinHits
         val augmentsArray = JSONArray()
         if (augmentModalActive) {
             rawAugs.forEach { augmentsArray.put(it) }
@@ -370,9 +419,9 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
             for ((slotIdx, rawBox) in baseItemSlots.withIndex()) {
                 val box = projectToScreenNorm(rawBox, bitmap.width, bitmap.height)
                 val (vec, std) = samplePatchRgb(bitmap, box, itemDims[0], itemDims[1])
-                if (std < 18f) continue
+                if (std < itemMinStd) continue
                 val m = bestMatch(vec, itemTemplates) ?: continue
-                if (m.second < 0.80f || seen.contains(m.first)) continue
+                if (m.second < itemConfidence || seen.contains(m.first)) continue
                 val stat = itemsMap.optJSONObject(m.first) ?: continue
                 seen.add(m.first)
                 itemsArray.put(JSONObject().apply {
