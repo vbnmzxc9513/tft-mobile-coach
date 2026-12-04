@@ -44,6 +44,35 @@ def fetch_image_vector(urls: list[str], width: int, height: int, crop_box=None) 
     return None
 
 
+def fetch_trait_shape_vector(urls: list[str], width: int, height: int, crop_box=None) -> list[int] | None:
+    """Composite RGBA white-silhouette trait PNG onto black and return 1-channel grayscale shape vector."""
+    for url in urls:
+        if not url:
+            continue
+        for attempt in range(3):
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    raw = resp.read()
+                with Image.open(io.BytesIO(raw)) as img:
+                    rgba = img.convert("RGBA")
+                    bg = Image.new("RGBA", rgba.size, (0, 0, 0, 255))
+                    comp = Image.alpha_composite(bg, rgba).convert("L")
+                    if crop_box is not None:
+                        w, h = comp.size
+                        comp = comp.crop((
+                            int(w * crop_box[0]),
+                            int(h * crop_box[1]),
+                            int(w * crop_box[2]),
+                            int(h * crop_box[3]),
+                        ))
+                    small = comp.resize((width, height), Image.Resampling.BILINEAR)
+                    return list(small.tobytes())
+            except Exception:
+                time.sleep(0.35 * (attempt + 1))
+    return None
+
+
 def main():
     current = json.loads((ROOT / "current.json").read_bytes())
     catalog = json.loads((ROOT / current["catalog"]).read_bytes())
@@ -92,12 +121,20 @@ def main():
             urls.append(lc_url)
         item_tasks.append((i["id"], urls, 10, 10, (0.10, 0.10, 0.90, 0.90)))
 
-    def run_batch(tasks, label):
+    # 4. Traits (10x10 1-channel grayscale shape vectors for polarity-invariant hex badge matching)
+    trait_tasks = []
+    for t in catalog.get("traits", []):
+        urls = []
+        if t.get("image"):
+            urls.append(f"{img_base}/tft-trait/{t['image']}")
+        trait_tasks.append((t["id"], urls, 10, 10, (0.08, 0.08, 0.92, 0.92)))
+
+    def run_batch(tasks, label, fetcher=fetch_image_vector):
         print(f"Building {label} fingerprints ({len(tasks)} assets)...", flush=True)
         results = {}
         with ThreadPoolExecutor(max_workers=6) as pool:
             futs = {
-                pool.submit(fetch_image_vector, urls, w, h, crop): item_id
+                pool.submit(fetcher, urls, w, h, crop): item_id
                 for item_id, urls, w, h, crop in tasks
             }
             for fut, item_id in futs.items():
@@ -110,6 +147,7 @@ def main():
     champ_vecs = run_batch(champ_tasks, "champions")
     aug_vecs = run_batch(aug_tasks, "augments")
     item_vecs = run_batch(item_tasks, "items")
+    trait_vecs = run_batch(trait_tasks, "traits", fetcher=fetch_trait_shape_vector)
 
     payload = {
         "set": current["set"],
@@ -119,10 +157,12 @@ def main():
             "champions": [12, 7],
             "augments": [10, 10],
             "items": [10, 10],
+            "traits": [10, 10],
         },
         "champions": champ_vecs,
         "augments": aug_vecs,
         "items": item_vecs,
+        "traits": trait_vecs,
     }
 
     out_path = ROOT / current.get("fingerprints", f"{catalog['patch']}-fingerprints.json")

@@ -32,7 +32,9 @@ interface LiveHudTabProps {
   currentLevel: number;
   goldEvaluation: GoldPrEvaluation;
   boardUnitIds: string[];
+  autoSyncTelemetry: boolean;
   recommendationResult: StageRecommendationResult;
+  onToggleAutoSyncTelemetry: (enabled: boolean) => void;
   onChangeStage: (stageNum: number) => void;
   onChangeLevel: (level: number) => void;
   onChangeRound: (round: string) => void;
@@ -60,7 +62,9 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
   currentLevel,
   goldEvaluation,
   boardUnitIds,
+  autoSyncTelemetry,
   recommendationResult,
+  onToggleAutoSyncTelemetry,
   onChangeStage,
   onChangeLevel,
   onChangeRound,
@@ -116,7 +120,7 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
               </div>
               <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
                 {config.autoScanEnabled
-                  ? `運行中 · 每 ${(config.scanIntervalMs / 1000).toFixed(1)} 秒自動掃描商店／增幅／裝備`
+                  ? `運行中 · 每 ${(config.scanIntervalMs / 1000).toFixed(1)} 秒掃描商店／增幅／裝備／回合等級金錢／左側羈絆`
                   : '已暫停（按 Alt+A 或點擊右側立即開啟）'}
               </div>
             </div>
@@ -137,6 +141,14 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
               {config.showOnScreenHud ? <Eye size={12} /> : <EyeOff size={12} />}
               {config.showOnScreenHud ? '螢幕浮動標籤：開' : '螢幕浮動標籤：關'}
             </button>
+            <button
+              className={`chip ${autoSyncTelemetry ? 'selected' : ''}`}
+              onClick={() => onToggleAutoSyncTelemetry(!autoSyncTelemetry)}
+              title="連續兩幀確認新回合／等級／金錢時自動同步至推薦引擎"
+            >
+              <Activity size={11} />
+              {autoSyncTelemetry ? '自動同步數值：開' : '自動同步數值：關'}
+            </button>
             <button className="chip" onClick={() => void handleManualScan()} disabled={scanningNow}>
               <RefreshCw size={11} /> {scanningNow ? '掃描中…' : '立即掃描'}
             </button>
@@ -147,6 +159,53 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
               <SlidersHorizontal size={11} /> 座標校準
             </button>
           </div>
+
+          {detection && (detection.telemetry || (detection.activeTraits && detection.activeTraits.length > 0)) && (
+            <div
+              style={{
+                marginTop: 8,
+                padding: '6px 8px',
+                borderRadius: 8,
+                background: 'rgba(15, 23, 42, 0.72)',
+                border: '1px solid rgba(34, 211, 238, 0.28)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 5,
+                fontSize: 11,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <span style={{ color: '#67e8f9', fontWeight: 700 }}>⚡ 即時盤面讀取</span>
+                <span style={{ color: '#e2e8f0' }}>
+                  回合 <strong>{detection.telemetry?.round ?? '—'}</strong> · 等級{' '}
+                  <strong>{detection.telemetry?.level != null ? `Lv${detection.telemetry.level}` : '—'}</strong> · 金錢{' '}
+                  <strong style={{ color: '#f5c451' }}>
+                    {detection.telemetry?.gold != null ? `${detection.telemetry.gold}金` : '—'}
+                  </strong>
+                </span>
+              </div>
+              {detection.activeTraits && detection.activeTraits.length > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 10, color: '#94a3b8' }}>左側已開羈絆：</span>
+                  {detection.activeTraits.map((tr) => (
+                    <span
+                      key={`${tr.slot}-${tr.traitId}`}
+                      className="patch-badge"
+                      style={{
+                        fontSize: 10,
+                        background: 'rgba(167, 139, 250, 0.18)',
+                        color: '#ddd6fe',
+                        borderColor: 'rgba(167, 139, 250, 0.42)',
+                      }}
+                    >
+                      {tr.count != null ? `${tr.count} ` : ''}
+                      {tr.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {detection && (
             <div style={{ marginTop: 6, fontSize: 10.5, color: '#94a3b8', display: 'flex', justifyContent: 'space-between' }}>

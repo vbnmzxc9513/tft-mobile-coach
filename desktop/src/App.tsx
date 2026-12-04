@@ -132,22 +132,84 @@ export const App: React.FC = () => {
   const configRef = useRef<OverlayConfig | null>(config);
   configRef.current = config;
   const savingBugRef = useRef(false);
+  const [autoSyncTelemetry, setAutoSyncTelemetry] = useState(true);
+  const autoSyncTelemetryRef = useRef(true);
+  autoSyncTelemetryRef.current = autoSyncTelemetry;
+  const manualOverrideUntilRef = useRef(0);
+  const telemetryStreakRef = useRef<{
+    round: string | null;
+    roundCount: number;
+    level: number | null;
+    levelCount: number;
+    gold: number | null;
+    goldCount: number;
+  }>({
+    round: null,
+    roundCount: 0,
+    level: null,
+    levelCount: 0,
+    gold: null,
+    goldCount: 0,
+  });
 
   const accumulatePoolFromFrame = useCallback((frame: LiveDetectionFrame | null) => {
-    if (!frame?.shop) return;
-    const found = frame.shop.map((s) => s.championId).filter((id): id is string => Boolean(id));
-    if (found.length === 0) return;
-    setPoolUnitIds((prev) => {
-      const merged = new Set(prev);
-      let changed = false;
-      for (const id of found) {
-        if (!merged.has(id)) {
-          merged.add(id);
-          changed = true;
+    if (!frame) return;
+    if (frame.shop) {
+      const found = frame.shop.map((s) => s.championId).filter((id): id is string => Boolean(id));
+      if (found.length > 0) {
+        setPoolUnitIds((prev) => {
+          const merged = new Set(prev);
+          let changed = false;
+          for (const id of found) {
+            if (!merged.has(id)) {
+              merged.add(id);
+              changed = true;
+            }
+          }
+          return changed ? [...merged].slice(-28) : prev;
+        });
+      }
+    }
+
+    // Temporally-stabilized auto-sync for detected HUD round / level / gold (requires 2 agreeing frames)
+    const tel = frame.telemetry;
+    if (tel && autoSyncTelemetryRef.current && Date.now() >= manualOverrideUntilRef.current) {
+      const st = telemetryStreakRef.current;
+      if (tel.round && tel.stageNum) {
+        if (st.round === tel.round) {
+          st.roundCount += 1;
+        } else {
+          st.round = tel.round;
+          st.roundCount = 1;
+        }
+        if (st.roundCount >= 2) {
+          setCurrentRound(tel.round);
+          setStageNum(Math.min(5, Math.max(2, tel.stageNum)));
         }
       }
-      return changed ? [...merged].slice(-28) : prev;
-    });
+      if (tel.level != null && tel.level >= 2 && tel.level <= 10) {
+        if (st.level === tel.level) {
+          st.levelCount += 1;
+        } else {
+          st.level = tel.level;
+          st.levelCount = 1;
+        }
+        if (st.levelCount >= 2) {
+          setCurrentLevel(tel.level);
+        }
+      }
+      if (tel.gold != null && tel.gold >= 0 && tel.gold <= 199) {
+        if (st.gold === tel.gold) {
+          st.goldCount += 1;
+        } else {
+          st.gold = tel.gold;
+          st.goldCount = 1;
+        }
+        if (st.goldCount >= 2) {
+          setCurrentGold(tel.gold);
+        }
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -174,9 +236,25 @@ export const App: React.FC = () => {
   }, [api, accumulatePoolFromFrame]);
 
   const handleStageChange = useCallback((nextStage: number) => {
+    manualOverrideUntilRef.current = Date.now() + 20_000;
     setStageNum(nextStage);
     setCurrentLevel(DEFAULT_LEVEL_BY_STAGE[nextStage] ?? 6);
     setCurrentRound(getDefaultRoundForStage(nextStage, s19Ref.current?.rules.economy_benchmarks));
+  }, []);
+
+  const handleManualLevelChange = useCallback((lv: number) => {
+    manualOverrideUntilRef.current = Date.now() + 20_000;
+    setCurrentLevel(lv);
+  }, []);
+
+  const handleManualRoundChange = useCallback((r: string) => {
+    manualOverrideUntilRef.current = Date.now() + 20_000;
+    setCurrentRound(r);
+  }, []);
+
+  const handleManualGoldChange = useCallback((g: number) => {
+    manualOverrideUntilRef.current = Date.now() + 20_000;
+    setCurrentGold(g);
   }, []);
 
   const handleAddBoardUnit = useCallback((id: string) => {
@@ -268,6 +346,14 @@ export const App: React.FC = () => {
     const det = detectionRef.current;
     if (!det) return undefined;
     const parts: string[] = [];
+    if (det.telemetry && (det.telemetry.round || det.telemetry.level != null || det.telemetry.gold != null)) {
+      parts.push(
+        `即時HUD：${det.telemetry.round ?? '?'} / Lv${det.telemetry.level ?? '?'} / ${det.telemetry.gold ?? '?'}金`
+      );
+    }
+    if (det.activeTraits?.length) {
+      parts.push(`場上羈絆：${det.activeTraits.map((t) => `${t.count ?? ''}${t.name}`).join('、')}`);
+    }
     const shopChamps = det.shop
       .filter((s) => s.championId && s.name)
       .map((s) => `${s.name}(${s.tier || '?'}級,#${s.avgPlace ?? '?'})`);
@@ -822,11 +908,13 @@ export const App: React.FC = () => {
           currentLevel={currentLevel}
           goldEvaluation={goldEvaluation}
           boardUnitIds={boardUnitIds}
+          autoSyncTelemetry={autoSyncTelemetry}
           recommendationResult={recommendationResult}
+          onToggleAutoSyncTelemetry={setAutoSyncTelemetry}
           onChangeStage={handleStageChange}
-          onChangeLevel={setCurrentLevel}
-          onChangeRound={setCurrentRound}
-          onChangeGold={setCurrentGold}
+          onChangeLevel={handleManualLevelChange}
+          onChangeRound={handleManualRoundChange}
+          onChangeGold={handleManualGoldChange}
           onAddBoardUnit={handleAddBoardUnit}
           onRemoveBoardUnit={handleRemoveBoardUnit}
           onClearBoardUnits={() => setBoardUnitIds([])}
@@ -873,9 +961,9 @@ export const App: React.FC = () => {
           recommendationResult={recommendationResult}
           ragResult={liveRagResult}
           onChangeStage={handleStageChange}
-          onChangeLevel={setCurrentLevel}
-          onChangeRound={setCurrentRound}
-          onChangeGold={setCurrentGold}
+          onChangeLevel={handleManualLevelChange}
+          onChangeRound={handleManualRoundChange}
+          onChangeGold={handleManualGoldChange}
           onToggleComponent={(id) =>
             setSelectedComponentIds((prev) =>
               prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]

@@ -371,6 +371,25 @@ export interface DetectedItemSlot {
   top4Rate: number | null;
 }
 
+export interface DetectedTelemetry {
+  round: string | null;
+  stageNum: number | null;
+  level: number | null;
+  gold: number | null;
+  roundConfidence: number;
+  levelConfidence: number;
+  goldConfidence: number;
+}
+
+export interface DetectedTraitSlot {
+  slot: number;
+  box: NormalizedBox;
+  traitId: string;
+  name: string;
+  count: number | null;
+  confidence: number;
+}
+
 export interface LiveDetectionFrame {
   timestamp: number;
   sourceName: string;
@@ -380,6 +399,8 @@ export interface LiveDetectionFrame {
   augmentModalActive: boolean;
   augments: DetectedAugmentSlot[];
   items: DetectedItemSlot[];
+  telemetry?: DetectedTelemetry;
+  activeTraits?: DetectedTraitSlot[];
 }
 
 export interface ChatTurn {

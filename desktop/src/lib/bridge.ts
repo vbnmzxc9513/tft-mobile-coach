@@ -221,6 +221,33 @@ function createWebFallbackApi(): TftOverlayApi {
             top4Rate: liveStats.items['DA_GargoyleStoneplate']?.top4Rate ?? 51.4,
           },
         ],
+        telemetry: {
+          round: '3-2',
+          stageNum: 3,
+          level: 6,
+          gold: 34,
+          roundConfidence: 0.94,
+          levelConfidence: 0.91,
+          goldConfidence: 0.93,
+        },
+        activeTraits: [
+          {
+            slot: 0,
+            box: { x: 0.011, y: 0.185, w: 0.021, h: 0.037 },
+            traitId: s19Catalog.traits[3]?.id || 'DA_Trait_1',
+            name: s19Catalog.traits[3]?.name || '秘術',
+            count: 3,
+            confidence: 0.89,
+          },
+          {
+            slot: 1,
+            box: { x: 0.011, y: 0.241, w: 0.021, h: 0.037 },
+            traitId: s19Catalog.traits[5]?.id || 'DA_Trait_2',
+            name: s19Catalog.traits[5]?.name || '護衛',
+            count: 2,
+            confidence: 0.86,
+          },
+        ],
       }
     : null;
 

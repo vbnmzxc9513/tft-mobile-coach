@@ -3,11 +3,14 @@ package com.tfts19.coach
 import android.graphics.Bitmap
 import org.json.JSONArray
 import org.json.JSONObject
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
 data class NormBox(val x: Float, val y: Float, val w: Float, val h: Float)
+
+data class TraitSlotCfg(val iconBox: NormBox, val countBox: NormBox)
 
 private data class PreparedTemplate(
     val id: String,
@@ -16,18 +19,27 @@ private data class PreparedTemplate(
 )
 
 /**
- * Pure Kotlin zero-LLM NCC visual fingerprint matcher for TFT Mobile.
- * Uses the exact same visual-fingerprints.json schema as the PC Electron overlay,
- * while projecting ROIs onto the centered 16:9 safe playfield inside ultra-wide
- * Android landscape screens (19.5:9 / 20:9 / 21:9 / 16:9 / tablets).
+ * Pure Kotlin zero-LLM visual recognition engine for TFT Mobile:
+ * - Shop 5 cards (12x7 RGB NCC)
+ * - Augment 3 choices (10x10 RGB NCC)
+ * - Left item bench (10x10 RGB NCC)
+ * - Left active traits bar (10x10 polarity-invariant grayscale shape NCC + count digit)
+ * - HUD telemetry (Stage/Round "3-2", Level 2..10, Gold 0..199 via 8x12 digit templates)
+ * All thresholds, digit templates, and ROI coordinates are loaded dynamically from hot-updatable S19/vision-config.json.
  */
 class VisionMatcher(private val dataPackManager: DataPackManager) {
     private var champTemplates: List<PreparedTemplate> = emptyList()
     private var augTemplates: List<PreparedTemplate> = emptyList()
     private var itemTemplates: List<PreparedTemplate> = emptyList()
+    private var traitTemplates: List<PreparedTemplate> = emptyList()
+    private var digitTemplates: List<PreparedTemplate> = emptyList()
+    private var traitNameMap: Map<String, String> = emptyMap()
+
     private var champDims = intArrayOf(12, 7)
     private var augDims = intArrayOf(10, 10)
     private var itemDims = intArrayOf(10, 10)
+    private var traitDims = intArrayOf(10, 10)
+    private var digitDims = intArrayOf(8, 12)
     private var loaded = false
 
     private var shopMinStd = 14f
@@ -37,9 +49,11 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
     private var augmentMinHits = 2
     private var itemMinStd = 18f
     private var itemConfidence = 0.78f
+    private var traitMinStd = 14f
+    private var traitConfidence = 0.68f
+    private var digitConfidence = 0.62f
     private var targetAspect = 16f / 9f
 
-    // Default fallback ROIs (overridden at runtime by hot-updatable S19/vision-config.json)
     private var baseShopSlots = listOf(
         NormBox(0.150f, 0.775f, 0.132f, 0.138f),
         NormBox(0.292f, 0.775f, 0.132f, 0.138f),
@@ -58,24 +72,37 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         NormBox(0.015f, 0.220f + idx * 0.064f, 0.032f, 0.056f)
     }
 
+    private var roundBox = NormBox(0.375f, 0.012f, 0.068f, 0.044f)
+    private var levelBox = NormBox(0.072f, 0.720f, 0.048f, 0.042f)
+    private var goldBox = NormBox(0.455f, 0.715f, 0.088f, 0.046f)
+
+    private var baseTraitSlots = (0 until 7).map { idx ->
+        TraitSlotCfg(
+            iconBox = NormBox(0.016f, 0.175f + idx * 0.074f, 0.028f, 0.050f),
+            countBox = NormBox(0.046f, 0.181f + idx * 0.074f, 0.022f, 0.038f)
+        )
+    }
+
     @Synchronized
     fun invalidate() {
         loaded = false
+    }
+
+    private fun parseBox(o: JSONObject?): NormBox? {
+        if (o == null) return null
+        return NormBox(
+            x = o.optDouble("x", 0.0).toFloat(),
+            y = o.optDouble("y", 0.0).toFloat(),
+            w = o.optDouble("w", 0.0).toFloat(),
+            h = o.optDouble("h", 0.0).toFloat()
+        )
     }
 
     private fun parseBoxList(arr: JSONArray?): List<NormBox>? {
         if (arr == null || arr.length() == 0) return null
         val out = ArrayList<NormBox>(arr.length())
         for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            out.add(
-                NormBox(
-                    x = o.optDouble("x", 0.0).toFloat(),
-                    y = o.optDouble("y", 0.0).toFloat(),
-                    w = o.optDouble("w", 0.0).toFloat(),
-                    h = o.optDouble("h", 0.0).toFloat()
-                )
-            )
+            parseBox(arr.optJSONObject(i))?.let { out.add(it) }
         }
         return if (out.isNotEmpty()) out else null
     }
@@ -100,10 +127,36 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
             ?: 2)
         itemMinStd = thr("itemMinStd", 18.0)
         itemConfidence = thr("itemConfidence", 0.78)
+        traitMinStd = thr("traitMinStd", 14.0)
+        traitConfidence = thr("traitConfidence", 0.68)
+        digitConfidence = thr("digitConfidence", 0.62)
         mob?.optDouble("targetAspect", 16.0 / 9.0)?.takeIf { it > 1.0 }?.let { targetAspect = it.toFloat() }
         parseBoxList(mob?.optJSONArray("shopSlots"))?.takeIf { it.size == 5 }?.let { baseShopSlots = it }
         parseBoxList(mob?.optJSONArray("augmentSlots"))?.takeIf { it.size == 3 }?.let { baseAugmentSlots = it }
         parseBoxList(mob?.optJSONArray("itemSlots"))?.let { baseItemSlots = it }
+
+        val tel = mob?.optJSONObject("telemetry")
+        parseBox(tel?.optJSONObject("roundBox"))?.let { roundBox = it }
+        parseBox(tel?.optJSONObject("levelBox"))?.let { levelBox = it }
+        parseBox(tel?.optJSONObject("goldBox"))?.let { goldBox = it }
+
+        val tArr = mob?.optJSONArray("traitSlots")
+        if (tArr != null && tArr.length() > 0) {
+            val parsed = ArrayList<TraitSlotCfg>(tArr.length())
+            for (i in 0 until tArr.length()) {
+                val item = tArr.optJSONObject(i) ?: continue
+                val ib = parseBox(item.optJSONObject("iconBox")) ?: continue
+                val cb = parseBox(item.optJSONObject("countBox")) ?: continue
+                parsed.add(TraitSlotCfg(ib, cb))
+            }
+            if (parsed.isNotEmpty()) baseTraitSlots = parsed
+        }
+
+        val dt = cfg.optJSONObject("digitTemplates")
+        if (dt != null) {
+            dt.optJSONArray("dims")?.let { digitDims = intArrayOf(it.optInt(0, 8), it.optInt(1, 12)) }
+            digitTemplates = prepareTemplates(dt.optJSONObject("glyphs"))
+        }
     }
 
     @Synchronized
@@ -111,16 +164,35 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         if (loaded) return champTemplates.isNotEmpty()
         loaded = true
         applyVisionConfig()
+        try {
+            val bundle = dataPackManager.getS19BundleJson()
+            val traitsArr = bundle.optJSONObject("catalog")?.optJSONArray("traits")
+            val map = HashMap<String, String>()
+            if (traitsArr != null) {
+                for (i in 0 until traitsArr.length()) {
+                    val t = traitsArr.optJSONObject(i) ?: continue
+                    val id = t.optString("id", "")
+                    val name = t.optString("name", "")
+                    if (id.isNotEmpty() && name.isNotEmpty()) map[id] = name
+                }
+            }
+            traitNameMap = map
+        } catch (_: Exception) {
+            traitNameMap = emptyMap()
+        }
+
         val fp = dataPackManager.getVisualFingerprintsJson() ?: return false
         val dims = fp.optJSONObject("dims")
         if (dims != null) {
             dims.optJSONArray("champions")?.let { champDims = intArrayOf(it.optInt(0, 12), it.optInt(1, 7)) }
             dims.optJSONArray("augments")?.let { augDims = intArrayOf(it.optInt(0, 10), it.optInt(1, 10)) }
             dims.optJSONArray("items")?.let { itemDims = intArrayOf(it.optInt(0, 10), it.optInt(1, 10)) }
+            dims.optJSONArray("traits")?.let { traitDims = intArrayOf(it.optInt(0, 10), it.optInt(1, 10)) }
         }
         champTemplates = prepareTemplates(fp.optJSONObject("champions"))
         augTemplates = prepareTemplates(fp.optJSONObject("augments"))
         itemTemplates = prepareTemplates(fp.optJSONObject("items"))
+        traitTemplates = prepareTemplates(fp.optJSONObject("traits"))
         return champTemplates.isNotEmpty()
     }
 
@@ -156,10 +228,6 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         return out
     }
 
-    /**
-     * Maps a 16:9 safe-playfield box onto actual screen normalized [0..1] coordinates.
-     * On ultra-wide Android phones (e.g., 20:9), TFT Mobile centers its HUD within the safe area.
-     */
     private fun projectToScreenNorm(box: NormBox, imgW: Int, imgH: Int): NormBox {
         if (imgW <= 0 || imgH <= 0) return box
         val aspect = imgW.toFloat() / imgH.toFloat()
@@ -234,7 +302,41 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         return Pair(vec, std)
     }
 
-    private fun bestMatch(vec: FloatArray, templates: List<PreparedTemplate>): Pair<String, Float>? {
+    private fun samplePatchGray(bitmap: Bitmap, screenBox: NormBox, outW: Int, outH: Int): Pair<FloatArray, Float> {
+        val imgW = bitmap.width
+        val imgH = bitmap.height
+        val x0 = max(0, (screenBox.x * imgW).toInt())
+        val y0 = max(0, (screenBox.y * imgH).toInt())
+        val w = max(1, min(imgW - x0, (screenBox.w * imgW).toInt()))
+        val h = max(1, min(imgH - y0, (screenBox.h * imgH).toInt()))
+
+        val vec = FloatArray(outW * outH)
+        var sum = 0f
+        var sqSum = 0f
+        var idx = 0
+        for (gy in 0 until outH) {
+            val sy = min(imgH - 1, y0 + (gy * h) / outH)
+            for (gx in 0 until outW) {
+                val sx = min(imgW - 1, x0 + (gx * w) / outW)
+                val c = bitmap.getPixel(sx, sy)
+                val luma = 0.299f * ((c shr 16) and 0xFF) + 0.587f * ((c shr 8) and 0xFF) + 0.114f * (c and 0xFF)
+                vec[idx++] = luma
+                sum += luma
+                sqSum += luma * luma
+            }
+        }
+        val n = max(1, vec.size)
+        val mean = sum / n
+        val std = sqrt(max(0f, sqSum / n - mean * mean))
+        return Pair(vec, std)
+    }
+
+    private fun bestMatch(
+        vec: FloatArray,
+        templates: List<PreparedTemplate>,
+        polarityInvariant: Boolean = false,
+        allowedIds: Set<String>? = null
+    ): Pair<String, Float>? {
         val n = vec.size
         var sum = 0f
         for (i in 0 until n) sum += vec[i]
@@ -253,18 +355,134 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         var bestScore = -1f
         for (tpl in templates) {
             if (tpl.zeroMean.size != n) continue
+            if (allowedIds != null && !allowedIds.contains(tpl.id)) continue
             var dot = 0f
             val tzm = tpl.zeroMean
             for (i in 0 until n) {
                 dot += zm[i] * tzm[i]
             }
-            val score = dot / (norm * tpl.norm)
+            val raw = dot / (norm * tpl.norm)
+            val score = if (polarityInvariant) abs(raw) else raw
             if (score > bestScore) {
                 bestScore = score
                 bestId = tpl.id
             }
         }
         return if (bestId.isNotEmpty()) Pair(bestId, bestScore) else null
+    }
+
+    private fun recognizeDigitsInBox(bitmap: Bitmap, screenBox: NormBox, allowedChars: Set<String>): Pair<String, Float>? {
+        if (digitTemplates.isEmpty()) return null
+        val imgW = bitmap.width
+        val imgH = bitmap.height
+        val x0 = max(0, min(imgW - 4, (screenBox.x * imgW).toInt()))
+        val y0 = max(0, min(imgH - 4, (screenBox.y * imgH).toInt()))
+        val w = max(4, min(imgW - x0, (screenBox.w * imgW).toInt()))
+        val h = max(4, min(imgH - y0, (screenBox.h * imgH).toInt()))
+
+        val luma = FloatArray(w * h)
+        var minL = 255f
+        var maxL = 0f
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                val c = bitmap.getPixel(x0 + x, y0 + y)
+                val l = 0.299f * ((c shr 16) and 0xFF) + 0.587f * ((c shr 8) and 0xFF) + 0.114f * (c and 0xFF)
+                luma[y * w + x] = l
+                if (l < minL) minL = l
+                if (l > maxL) maxL = l
+            }
+        }
+        val range = maxL - minL
+        if (range < 45f) return null
+        val thr = minL + range * 0.56f
+
+        val mask = BooleanArray(w * h)
+        val colCounts = IntArray(w)
+        for (y in 0 until h) {
+            for (x in 0 until w) {
+                if (luma[y * w + x] >= thr) {
+                    mask[y * w + x] = true
+                    colCounts[x]++
+                }
+            }
+        }
+
+        data class GlyphRun(val x0: Int, val x1: Int, val y0: Int, val y1: Int)
+        val runs = ArrayList<GlyphRun>()
+        var inRun = false
+        var start = 0
+        for (x in 0..w) {
+            val active = x < w && colCounts[x] > 0
+            if (active && !inRun) {
+                inRun = true
+                start = x
+            } else if (!active && inRun) {
+                inRun = false
+                val x1 = x - 1
+                val gw = x1 - start + 1
+                if (gw in 1..max(4, (h * 1.15f).toInt())) {
+                    var gy0 = h
+                    var gy1 = -1
+                    for (yy in 0 until h) {
+                        for (xx in start..x1) {
+                            if (mask[yy * w + xx]) {
+                                if (yy < gy0) gy0 = yy
+                                if (yy > gy1) gy1 = yy
+                            }
+                        }
+                    }
+                    if (gy1 >= gy0) runs.add(GlyphRun(start, x1, gy0, gy1))
+                }
+            }
+        }
+        if (runs.isEmpty() || runs.size > 5) return null
+        val maxGlyphH = runs.maxOf { it.y1 - it.y0 + 1 }
+        if (maxGlyphH < 4) return null
+
+        val tw = digitDims[0]
+        val th = digitDims[1]
+        val sb = StringBuilder()
+        var confSum = 0f
+        for (r in runs) {
+            val gw = r.x1 - r.x0 + 1
+            val gh = r.y1 - r.y0 + 1
+            if (allowedChars.contains("-") && gh * 2.1f < maxGlyphH && gw >= gh) {
+                sb.append('-')
+                confSum += 0.90f
+                continue
+            }
+            if (gh < maxGlyphH * 0.45f) continue
+
+            val patch = FloatArray(tw * th)
+            for (py in 0 until th) {
+                val sy0 = r.y0 + (py * gh) / th
+                val sy1 = max(sy0 + 1, r.y0 + ((py + 1) * gh) / th)
+                for (px in 0 until tw) {
+                    val sx0 = r.x0 + (px * gw) / tw
+                    val sx1 = max(sx0 + 1, r.x0 + ((px + 1) * gw) / tw)
+                    var acc = 0f
+                    var cnt = 0
+                    var sy = sy0
+                    while (sy < sy1 && sy <= r.y1) {
+                        var sx = sx0
+                        while (sx < sx1 && sx <= r.x1) {
+                            acc += ((luma[sy * w + sx] - minL) * 255f) / range
+                            cnt++
+                            sx++
+                        }
+                        sy++
+                    }
+                    patch[py * tw + px] = if (cnt > 0) acc / cnt else 0f
+                }
+            }
+            val m = bestMatch(patch, digitTemplates, false, allowedChars) ?: return null
+            if (m.second < digitConfidence) return null
+            sb.append(m.first)
+            confSum += m.second
+        }
+        if (sb.isEmpty()) return null
+        val avgConf = ((confSum / sb.length) * 100).toInt() / 100f
+        return Pair(sb.toString(), avgConf)
     }
 
     fun analyzeBitmap(
@@ -437,6 +655,88 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
             }
         }
 
+        // Automatic HUD telemetry (Stage/Round, Level, Gold)
+        val digitsOnly = setOf("0", "1", "2", "3", "4", "5", "6", "7", "8", "9")
+        val roundChars = digitsOnly + "-"
+        var roundVal: String? = null
+        var stageNumVal: Int? = null
+        var roundConf = 0.0
+        var levelVal: Int? = null
+        var levelConf = 0.0
+        var goldVal: Int? = null
+        var goldConf = 0.0
+
+        if (ready && isLandscape && digitTemplates.isNotEmpty()) {
+            val rRes = recognizeDigitsInBox(bitmap, projectToScreenNorm(roundBox, bitmap.width, bitmap.height), roundChars)
+            if (rRes != null && Regex("^[1-7]-[1-7]$").matches(rRes.first)) {
+                roundVal = rRes.first
+                stageNumVal = rRes.first.substringBefore('-').toIntOrNull()
+                roundConf = rRes.second.toDouble()
+            }
+            val lvRes = recognizeDigitsInBox(bitmap, projectToScreenNorm(levelBox, bitmap.width, bitmap.height), digitsOnly)
+            if (lvRes != null && Regex("^\\d{1,2}$").matches(lvRes.first)) {
+                val lv = lvRes.first.toIntOrNull()
+                if (lv != null && lv in 2..10) {
+                    levelVal = lv
+                    levelConf = lvRes.second.toDouble()
+                }
+            }
+            val gRes = recognizeDigitsInBox(bitmap, projectToScreenNorm(goldBox, bitmap.width, bitmap.height), digitsOnly)
+            if (gRes != null && Regex("^\\d{1,3}$").matches(gRes.first)) {
+                val g = gRes.first.toIntOrNull()
+                if (g != null && g in 0..199) {
+                    goldVal = g
+                    goldConf = gRes.second.toDouble()
+                }
+            }
+        }
+
+        val telemetryObj = JSONObject().apply {
+            put("round", roundVal ?: JSONObject.NULL)
+            put("stageNum", stageNumVal ?: JSONObject.NULL)
+            put("level", levelVal ?: JSONObject.NULL)
+            put("gold", goldVal ?: JSONObject.NULL)
+            put("roundConfidence", roundConf)
+            put("levelConfidence", levelConf)
+            put("goldConfidence", goldConf)
+        }
+
+        // Automatic left-side trait bar scan
+        val traitsArray = JSONArray()
+        if (ready && isLandscape && traitTemplates.isNotEmpty()) {
+            val seenTraits = HashSet<String>()
+            for ((slotIdx, tSlot) in baseTraitSlots.withIndex()) {
+                val iconBox = projectToScreenNorm(tSlot.iconBox, bitmap.width, bitmap.height)
+                val (grayVec, std) = samplePatchGray(bitmap, iconBox, traitDims[0], traitDims[1])
+                if (std < traitMinStd) continue
+                val m = bestMatch(grayVec, traitTemplates, polarityInvariant = true) ?: continue
+                if (m.second < traitConfidence || seenTraits.contains(m.first)) continue
+                seenTraits.add(m.first)
+
+                var countVal: Int? = null
+                val cBox = projectToScreenNorm(tSlot.countBox, bitmap.width, bitmap.height)
+                val cRes = recognizeDigitsInBox(bitmap, cBox, digitsOnly)
+                if (cRes != null && Regex("^\\d{1,2}$").matches(cRes.first)) {
+                    val c = cRes.first.toIntOrNull()
+                    if (c != null && c in 1..12) countVal = c
+                }
+
+                traitsArray.put(JSONObject().apply {
+                    put("slot", slotIdx)
+                    put("box", JSONObject().apply {
+                        put("x", iconBox.x.toDouble())
+                        put("y", iconBox.y.toDouble())
+                        put("w", iconBox.w.toDouble())
+                        put("h", iconBox.h.toDouble())
+                    })
+                    put("traitId", m.first)
+                    put("name", traitNameMap[m.first] ?: m.first)
+                    put("count", countVal ?: JSONObject.NULL)
+                    put("confidence", (m.second * 1000).toInt() / 1000.0)
+                })
+            }
+        }
+
         return JSONObject().apply {
             put("timestamp", System.currentTimeMillis())
             put("sourceName", "Android 螢幕 (${bitmap.width}x${bitmap.height}${if (isLandscape) " 橫向" else " 直向"})")
@@ -446,6 +746,8 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
             put("augmentModalActive", augmentModalActive)
             put("augments", augmentsArray)
             put("items", itemsArray)
+            put("telemetry", telemetryObj)
+            put("activeTraits", traitsArray)
         }
     }
 }

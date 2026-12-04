@@ -1,7 +1,14 @@
 import { desktopCapturer, NativeImage, screen } from 'electron';
 import type { HudCalibration } from './configStore';
 import type { LiveStatsBundle } from './liveStatsService';
-import { loadFingerprints, loadVisionConfig, VisualFingerprints } from './s19Data';
+import {
+  loadFingerprints,
+  loadS19Bundle,
+  loadVisionConfig,
+  SharedVisionTelemetryBoxes,
+  SharedVisionTraitSlot,
+  VisualFingerprints,
+} from './s19Data';
 
 export interface NormalizedBox {
   x: number;
@@ -49,6 +56,25 @@ export interface DetectedItemSlot {
   top4Rate: number | null;
 }
 
+export interface DetectedTelemetry {
+  round: string | null;
+  stageNum: number | null;
+  level: number | null;
+  gold: number | null;
+  roundConfidence: number;
+  levelConfidence: number;
+  goldConfidence: number;
+}
+
+export interface DetectedTraitSlot {
+  slot: number;
+  box: NormalizedBox;
+  traitId: string;
+  name: string;
+  count: number | null;
+  confidence: number;
+}
+
 export interface LiveDetectionFrame {
   timestamp: number;
   sourceName: string;
@@ -58,6 +84,8 @@ export interface LiveDetectionFrame {
   augmentModalActive: boolean;
   augments: DetectedAugmentSlot[];
   items: DetectedItemSlot[];
+  telemetry?: DetectedTelemetry;
+  activeTraits?: DetectedTraitSlot[];
 }
 
 // Standard 16:9 TFT normalized ROI coordinates (fallback defaults; overridden by hot-updatable S19/vision-config.json)
@@ -86,6 +114,17 @@ const DEFAULT_ITEM_BENCH_SLOTS: NormalizedBox[] = [
   { x: 0.008, y: 0.605, w: 0.024, h: 0.042 },
 ];
 
+const DEFAULT_TELEMETRY_BOXES: SharedVisionTelemetryBoxes = {
+  roundBox: { x: 0.415, y: 0.004, w: 0.052, h: 0.028 },
+  levelBox: { x: 0.165, y: 0.822, w: 0.036, h: 0.028 },
+  goldBox: { x: 0.468, y: 0.818, w: 0.062, h: 0.032 },
+};
+
+const DEFAULT_TRAIT_SLOTS: SharedVisionTraitSlot[] = Array.from({ length: 7 }, (_, i) => ({
+  iconBox: { x: 0.011, y: Number((0.185 + i * 0.056).toFixed(4)), w: 0.021, h: 0.037 },
+  countBox: { x: 0.034, y: Number((0.189 + i * 0.056).toFixed(4)), w: 0.017, h: 0.029 },
+}));
+
 interface PrecomputedTemplate {
   id: string;
   zeroMean: Float32Array;
@@ -96,14 +135,21 @@ class LocalVisionMatcher {
   private champions: PrecomputedTemplate[] = [];
   private augments: PrecomputedTemplate[] = [];
   private items: PrecomputedTemplate[] = [];
+  private traits: PrecomputedTemplate[] = [];
+  private digitTemplates: PrecomputedTemplate[] = [];
+  private digitDims: [number, number] = [8, 12];
+  private traitNameMap = new Map<string, string>();
   private dims: VisualFingerprints['dims'] = {
     champions: [12, 7],
     augments: [10, 10],
     items: [10, 10],
+    traits: [10, 10],
   };
   private baseShopSlots: NormalizedBox[] = DEFAULT_SHOP_SLOTS;
   private baseAugmentSlots: NormalizedBox[] = DEFAULT_AUGMENT_SLOTS;
   private baseItemSlots: NormalizedBox[] = DEFAULT_ITEM_BENCH_SLOTS;
+  private telemetryBoxes: SharedVisionTelemetryBoxes = DEFAULT_TELEMETRY_BOXES;
+  private traitSlots: SharedVisionTraitSlot[] = DEFAULT_TRAIT_SLOTS;
   private thresholds = {
     shopMinStd: 14,
     shopConfidence: 0.62,
@@ -112,6 +158,9 @@ class LocalVisionMatcher {
     augmentMinHits: 2,
     itemMinStd: 18,
     itemConfidence: 0.75,
+    traitMinStd: 14,
+    traitConfidence: 0.68,
+    digitConfidence: 0.62,
   };
   private loaded = false;
 
@@ -129,22 +178,38 @@ class LocalVisionMatcher {
       augmentMinHits: deskThr.augmentMinHits ?? baseThr.augmentMinHits ?? 2,
       itemMinStd: deskThr.itemMinStd ?? baseThr.itemMinStd ?? 18,
       itemConfidence: deskThr.itemConfidence ?? baseThr.itemConfidence ?? 0.75,
+      traitMinStd: deskThr.traitMinStd ?? baseThr.traitMinStd ?? 14,
+      traitConfidence: deskThr.traitConfidence ?? baseThr.traitConfidence ?? 0.68,
+      digitConfidence: deskThr.digitConfidence ?? baseThr.digitConfidence ?? 0.62,
     };
     if (desk.shopSlots?.length === 5) this.baseShopSlots = desk.shopSlots;
     if (desk.augmentSlots?.length === 3) this.baseAugmentSlots = desk.augmentSlots;
     if (desk.itemSlots?.length) this.baseItemSlots = desk.itemSlots;
+    if (desk.telemetry) this.telemetryBoxes = { ...DEFAULT_TELEMETRY_BOXES, ...desk.telemetry };
+    if (desk.traitSlots?.length) this.traitSlots = desk.traitSlots;
+    if (cfg.digitTemplates?.glyphs) {
+      this.digitDims = cfg.digitTemplates.dims || [8, 12];
+      this.digitTemplates = this.prepareTemplates(cfg.digitTemplates.glyphs);
+    }
   }
 
   private ensureLoaded(): boolean {
     if (this.loaded) return this.champions.length > 0;
     this.loaded = true;
     this.applySharedVisionConfig();
+    try {
+      const bundle = loadS19Bundle();
+      this.traitNameMap = new Map((bundle.catalog.traits || []).map((t) => [t.id, t.name]));
+    } catch {
+      this.traitNameMap = new Map();
+    }
     const fp = loadFingerprints();
     if (!fp) return false;
     this.dims = fp.dims;
     this.champions = this.prepareTemplates(fp.champions);
     this.augments = this.prepareTemplates(fp.augments);
     this.items = this.prepareTemplates(fp.items);
+    this.traits = fp.traits ? this.prepareTemplates(fp.traits) : [];
     return this.champions.length > 0;
   }
 
@@ -153,6 +218,8 @@ class LocalVisionMatcher {
     this.champions = [];
     this.augments = [];
     this.items = [];
+    this.traits = [];
+    this.digitTemplates = [];
     this.ensureLoaded();
   }
 
@@ -216,7 +283,43 @@ class LocalVisionMatcher {
     return { vec: rgb, stdDev: Math.sqrt(varSum / rgb.length) };
   }
 
-  private matchBest(vec: Float32Array, templates: PrecomputedTemplate[]): { id: string; score: number } | null {
+  private extractGrayVector(image: NativeImage, box: NormalizedBox, targetW: number, targetH: number): { vec: Float32Array; stdDev: number } | null {
+    const size = image.getSize();
+    if (size.width < 320 || size.height < 200) return null;
+    const x = Math.max(0, Math.min(size.width - 2, Math.round(box.x * size.width)));
+    const y = Math.max(0, Math.min(size.height - 2, Math.round(box.y * size.height)));
+    const w = Math.max(2, Math.min(size.width - x, Math.round(box.w * size.width)));
+    const h = Math.max(2, Math.min(size.height - y, Math.round(box.h * size.height)));
+
+    const cropped = image.crop({ x, y, width: w, height: h });
+    const resized = cropped.resize({ width: targetW, height: targetH, quality: 'good' });
+    const bgra = resized.toBitmap();
+    const pixelCount = targetW * targetH;
+    if (bgra.length < pixelCount * 4) return null;
+
+    const gray = new Float32Array(pixelCount);
+    let sum = 0;
+    for (let p = 0; p < pixelCount; p += 1) {
+      const bIdx = p * 4;
+      const luma = 0.299 * bgra[bIdx + 2] + 0.587 * bgra[bIdx + 1] + 0.114 * bgra[bIdx];
+      gray[p] = luma;
+      sum += luma;
+    }
+    const mean = sum / pixelCount;
+    let varSum = 0;
+    for (let i = 0; i < pixelCount; i += 1) {
+      const d = gray[i] - mean;
+      varSum += d * d;
+    }
+    return { vec: gray, stdDev: Math.sqrt(varSum / pixelCount) };
+  }
+
+  private matchBest(
+    vec: Float32Array,
+    templates: PrecomputedTemplate[],
+    polarityInvariant = false,
+    allowedIds?: Set<string>
+  ): { id: string; score: number } | null {
     const n = vec.length;
     let mean = 0;
     for (let i = 0; i < n; i += 1) mean += vec[i];
@@ -237,18 +340,154 @@ class LocalVisionMatcher {
     for (let t = 0; t < templates.length; t += 1) {
       const tpl = templates[t];
       if (tpl.zeroMean.length !== n) continue;
+      if (allowedIds && !allowedIds.has(tpl.id)) continue;
       let dot = 0;
       const tzm = tpl.zeroMean;
       for (let i = 0; i < n; i += 1) {
         dot += zm[i] * tzm[i];
       }
-      const score = dot / (norm * tpl.norm);
+      const rawScore = dot / (norm * tpl.norm);
+      const score = polarityInvariant ? Math.abs(rawScore) : rawScore;
       if (score > bestScore) {
         bestScore = score;
         bestId = tpl.id;
       }
     }
     return bestId ? { id: bestId, score: bestScore } : null;
+  }
+
+  /**
+   * Lightweight zero-LLM HUD digit reader (0-9 and '-') using adaptive luminance
+   * thresholding + vertical-projection glyph segmentation + 8x12 template NCC.
+   */
+  public recognizeDigitsFromGrayGrid(
+    luma: Float32Array,
+    w: number,
+    h: number,
+    allowedChars: Set<string>
+  ): { text: string; confidence: number } | null {
+    if (this.digitTemplates.length === 0 || w < 6 || h < 6) return null;
+    let minL = 255;
+    let maxL = 0;
+    for (let i = 0; i < luma.length; i += 1) {
+      const v = luma[i];
+      if (v < minL) minL = v;
+      if (v > maxL) maxL = v;
+    }
+    const range = maxL - minL;
+    if (range < 45) return null;
+    const thr = minL + range * 0.56;
+
+    const mask = new Uint8Array(w * h);
+    const colCounts = new Uint16Array(w);
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        if (luma[y * w + x] >= thr) {
+          mask[y * w + x] = 1;
+          colCounts[x] += 1;
+        }
+      }
+    }
+
+    // Segment contiguous horizontal glyph runs
+    const runs: Array<{ x0: number; x1: number; y0: number; y1: number }> = [];
+    let inRun = false;
+    let runStart = 0;
+    for (let x = 0; x <= w; x += 1) {
+      const active = x < w && colCounts[x] > 0;
+      if (active && !inRun) {
+        inRun = true;
+        runStart = x;
+      } else if (!active && inRun) {
+        inRun = false;
+        const x1 = x - 1;
+        const gw = x1 - runStart + 1;
+        if (gw >= 1 && gw <= Math.max(4, Math.floor(h * 1.15))) {
+          let y0 = h;
+          let y1 = -1;
+          for (let yy = 0; yy < h; yy += 1) {
+            for (let xx = runStart; xx <= x1; xx += 1) {
+              if (mask[yy * w + xx]) {
+                if (yy < y0) y0 = yy;
+                if (yy > y1) y1 = yy;
+              }
+            }
+          }
+          if (y1 >= y0) {
+            runs.push({ x0: runStart, x1, y0, y1 });
+          }
+        }
+      }
+    }
+    if (runs.length === 0 || runs.length > 5) return null;
+
+    const maxGlyphH = Math.max(...runs.map((r) => r.y1 - r.y0 + 1));
+    if (maxGlyphH < 4) return null;
+
+    const [tw, th] = this.digitDims;
+    let text = '';
+    let confSum = 0;
+    for (const r of runs) {
+      const gw = r.x1 - r.x0 + 1;
+      const gh = r.y1 - r.y0 + 1;
+      // Short horizontal dash near vertical middle (e.g. '-' in "3-2")
+      if (allowedChars.has('-') && gh * 2.1 < maxGlyphH && gw >= gh) {
+        text += '-';
+        confSum += 0.9;
+        continue;
+      }
+      if (gh < maxGlyphH * 0.45) continue;
+
+      const patch = new Float32Array(tw * th);
+      for (let py = 0; py < th; py += 1) {
+        const sy0 = r.y0 + Math.floor((py * gh) / th);
+        const sy1 = Math.max(sy0 + 1, r.y0 + Math.floor(((py + 1) * gh) / th));
+        for (let px = 0; px < tw; px += 1) {
+          const sx0 = r.x0 + Math.floor((px * gw) / tw);
+          const sx1 = Math.max(sx0 + 1, r.x0 + Math.floor(((px + 1) * gw) / tw));
+          let acc = 0;
+          let cnt = 0;
+          for (let sy = sy0; sy < sy1 && sy <= r.y1; sy += 1) {
+            for (let sx = sx0; sx < sx1 && sx <= r.x1; sx += 1) {
+              acc += ((luma[sy * w + sx] - minL) * 255) / range;
+              cnt += 1;
+            }
+          }
+          patch[py * tw + px] = cnt > 0 ? acc / cnt : 0;
+        }
+      }
+      const match = this.matchBest(patch, this.digitTemplates, false, allowedChars);
+      if (!match || match.score < this.thresholds.digitConfidence) return null;
+      text += match.id;
+      confSum += match.score;
+    }
+    if (!text) return null;
+    return { text, confidence: Math.round((confSum / text.length) * 100) / 100 };
+  }
+
+  private recognizeDigitsInBox(
+    image: NativeImage,
+    box: NormalizedBox | undefined,
+    allowedChars: Set<string>
+  ): { text: string; confidence: number } | null {
+    if (!box || this.digitTemplates.length === 0) return null;
+    const size = image.getSize();
+    if (size.width < 320 || size.height < 200) return null;
+    const x = Math.max(0, Math.min(size.width - 4, Math.round(box.x * size.width)));
+    const y = Math.max(0, Math.min(size.height - 4, Math.round(box.y * size.height)));
+    const w = Math.max(4, Math.min(size.width - x, Math.round(box.w * size.width)));
+    const h = Math.max(4, Math.min(size.height - y, Math.round(box.h * size.height)));
+
+    const cropped = image.crop({ x, y, width: w, height: h });
+    const bgra = cropped.toBitmap();
+    const n = w * h;
+    if (bgra.length < n * 4) return null;
+    const luma = new Float32Array(n);
+    for (let i = 0; i < n; i += 1) {
+      const bIdx = i * 4;
+      luma[i] = 0.299 * bgra[bIdx + 2] + 0.587 * bgra[bIdx + 1] + 0.114 * bgra[bIdx];
+    }
+    return this.recognizeDigitsFromGrayGrid(luma, w, h, allowedChars);
   }
 
   public analyzeImage(
@@ -408,6 +647,70 @@ class LocalVisionMatcher {
       });
     }
 
+    // Automatic HUD telemetry scan (Stage/Round like "3-2", Level 2..10, Gold 0..199)
+    const DIGITS_ONLY = new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    const ROUND_CHARS = new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '-']);
+    let round: string | null = null;
+    let stageNum: number | null = null;
+    let roundConfidence = 0;
+    let level: number | null = null;
+    let levelConfidence = 0;
+    let gold: number | null = null;
+    let goldConfidence = 0;
+
+    if (ready && this.digitTemplates.length > 0) {
+      const rRes = this.recognizeDigitsInBox(image, this.telemetryBoxes.roundBox, ROUND_CHARS);
+      if (rRes && /^[1-7]-[1-7]$/.test(rRes.text)) {
+        round = rRes.text;
+        stageNum = Number(rRes.text.split('-')[0]);
+        roundConfidence = rRes.confidence;
+      }
+      const lvRes = this.recognizeDigitsInBox(image, this.telemetryBoxes.levelBox, DIGITS_ONLY);
+      if (lvRes && /^\d{1,2}$/.test(lvRes.text)) {
+        const parsedLv = Number(lvRes.text);
+        if (parsedLv >= 2 && parsedLv <= 10) {
+          level = parsedLv;
+          levelConfidence = lvRes.confidence;
+        }
+      }
+      const gRes = this.recognizeDigitsInBox(image, this.telemetryBoxes.goldBox, DIGITS_ONLY);
+      if (gRes && /^\d{1,3}$/.test(gRes.text)) {
+        const parsedG = Number(gRes.text);
+        if (parsedG >= 0 && parsedG <= 199) {
+          gold = parsedG;
+          goldConfidence = gRes.confidence;
+        }
+      }
+    }
+
+    // Automatic left-side trait bar scan (polarity-invariant 10x10 shape NCC + count digit)
+    const activeTraits: DetectedTraitSlot[] = [];
+    if (ready && this.traits.length > 0) {
+      const traitDims = this.dims.traits || [10, 10];
+      const seenTraits = new Set<string>();
+      this.traitSlots.forEach((slotCfg, idx) => {
+        const gray = this.extractGrayVector(image, slotCfg.iconBox, traitDims[0], traitDims[1]);
+        if (!gray || gray.stdDev < this.thresholds.traitMinStd) return;
+        const best = this.matchBest(gray.vec, this.traits, true);
+        if (!best || best.score < this.thresholds.traitConfidence || seenTraits.has(best.id)) return;
+        seenTraits.add(best.id);
+        let count: number | null = null;
+        const cRes = this.recognizeDigitsInBox(image, slotCfg.countBox, DIGITS_ONLY);
+        if (cRes && /^\d{1,2}$/.test(cRes.text)) {
+          const parsedC = Number(cRes.text);
+          if (parsedC >= 1 && parsedC <= 12) count = parsedC;
+        }
+        activeTraits.push({
+          slot: idx,
+          box: slotCfg.iconBox,
+          traitId: best.id,
+          name: this.traitNameMap.get(best.id) || best.id,
+          count,
+          confidence: Math.round(best.score * 100) / 100,
+        });
+      });
+    }
+
     return {
       timestamp: Date.now(),
       sourceName,
@@ -417,6 +720,16 @@ class LocalVisionMatcher {
       augmentModalActive,
       augments: augmentModalActive ? rawAugments : [],
       items,
+      telemetry: {
+        round,
+        stageNum,
+        level,
+        gold,
+        roundConfidence,
+        levelConfidence,
+        goldConfidence,
+      },
+      activeTraits,
     };
   }
 }

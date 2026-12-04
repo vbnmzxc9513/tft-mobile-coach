@@ -91,10 +91,12 @@ export interface VisualFingerprints {
     champions: [number, number];
     augments: [number, number];
     items: [number, number];
+    traits?: [number, number];
   };
   champions: Record<string, number[]>;
   augments: Record<string, number[]>;
   items: Record<string, number[]>;
+  traits?: Record<string, number[]>;
 }
 
 export function getHotDataPackDir(): string {
@@ -156,16 +158,36 @@ export interface SharedVisionThresholds {
   augmentMinHits?: number;
   itemMinStd?: number;
   itemConfidence?: number;
+  traitMinStd?: number;
+  traitConfidence?: number;
+  digitConfidence?: number;
+}
+
+export interface SharedVisionTelemetryBoxes {
+  roundBox?: SharedVisionBox;
+  levelBox?: SharedVisionBox;
+  goldBox?: SharedVisionBox;
+}
+
+export interface SharedVisionTraitSlot {
+  iconBox: SharedVisionBox;
+  countBox: SharedVisionBox;
 }
 
 export interface SharedVisionConfig {
   schema_version?: number;
   thresholds?: SharedVisionThresholds;
+  digitTemplates?: {
+    dims: [number, number];
+    glyphs: Record<string, number[]>;
+  };
   desktop_16x9?: {
     thresholds?: SharedVisionThresholds;
     shopSlots?: SharedVisionBox[];
     augmentSlots?: SharedVisionBox[];
     itemSlots?: SharedVisionBox[];
+    telemetry?: SharedVisionTelemetryBoxes;
+    traitSlots?: SharedVisionTraitSlot[];
   };
 }
 

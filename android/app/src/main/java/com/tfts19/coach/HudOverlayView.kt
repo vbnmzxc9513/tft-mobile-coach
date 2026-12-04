@@ -147,5 +147,20 @@ class HudOverlayView(context: Context) : View(context) {
                 canvas.drawText(name.take(10), pillRect.left + 7f * density, pillRect.top + 25f * density, subPaint)
             }
         }
+
+        if (showBoxes) {
+            val traits = frame.optJSONArray("activeTraits")
+            if (traits != null) {
+                for (i in 0 until traits.length()) {
+                    val tr = traits.optJSONObject(i) ?: continue
+                    val box = tr.optJSONObject("box") ?: continue
+                    val bx = box.optDouble("x", 0.0).toFloat() * w
+                    val by = box.optDouble("y", 0.0).toFloat() * h
+                    val bw = box.optDouble("w", 0.0).toFloat() * w
+                    val bh = box.optDouble("h", 0.0).toFloat() * h
+                    canvas.drawRect(bx, by, bx + bw, by + bh, guideBoxPaint)
+                }
+            }
+        }
     }
 }

@@ -186,6 +186,18 @@ export function computeStageCompRecommendations(params: {
   const keyword = searchText.trim().toLowerCase();
   const tokens = keyword ? keyword.split(/[\s,，、/]+/).filter(Boolean) : [];
 
+  // Map live-detected left-side board traits to Chinese trait names (with count weights)
+  const detectedTraitWeight = new Map<string, number>();
+  if (detection?.activeTraits?.length) {
+    const traitIdToName = new Map(s19.catalog.traits.map((t) => [t.id, t.name]));
+    for (const tr of detection.activeTraits) {
+      const name = tr.name || traitIdToName.get(tr.traitId);
+      if (!name) continue;
+      const weight = Math.max(1, Math.min(4, tr.count ?? 2));
+      detectedTraitWeight.set(name, Math.max(detectedTraitWeight.get(name) || 0, weight));
+    }
+  }
+
   const scored: CompRecommendation[] = liveComps.map((comp) => {
     const isPinned = pinnedCompId === comp.id;
     const timing = evaluateWindowStatus(comp, currentLevel, currentStageNum, isPinned);
@@ -202,6 +214,23 @@ export function computeStageCompRecommendations(params: {
       s19,
       liveStats,
     });
+
+    // Live-detected trait synergy boost: comps sharing active board traits rise naturally
+    let liveTraitBonus = 0;
+    if (detectedTraitWeight.size > 0 && timing.status !== 'too_late') {
+      const compTraits = new Set<string>();
+      for (const uid of comp.units) {
+        const ch = liveStats.champions[uid];
+        if (ch?.traits) {
+          for (const tName of ch.traits) compTraits.add(tName);
+        }
+      }
+      let matchedWeight = 0;
+      for (const [tName, w] of detectedTraitWeight.entries()) {
+        if (compTraits.has(tName)) matchedWeight += w;
+      }
+      liveTraitBonus = Math.min(10, Math.round(matchedWeight * 1.8));
+    }
 
     const matchedUnitNames: string[] = [];
     comp.units.forEach((uid, idx) => {
@@ -236,8 +265,8 @@ export function computeStageCompRecommendations(params: {
 
     return {
       comp,
-      score: Math.min(99, Math.round(dual.totalScore + keywordBonus)),
-      transitionScore: dual.transitionScore,
+      score: Math.min(99, Math.round(dual.totalScore + liveTraitBonus + keywordBonus)),
+      transitionScore: Math.min(99, Math.round(dual.transitionScore + liveTraitBonus * 0.8)),
       endgameScore: dual.endgameScore,
       econFitScore: dual.econFitScore,
       windowStatus: timing.status,
