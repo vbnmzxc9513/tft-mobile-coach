@@ -10,6 +10,8 @@ import {
   RoadmapStageNode,
 } from './scoringEngine';
 
+import { collectExplorationEvidence, evaluateRouteReadiness } from './explorationEngine';
+
 export type ActivationWindowStatus = 'spike_now' | 'prepare' | 'late_cap' | 'too_late';
 
 export interface CompRecommendation {
@@ -28,6 +30,7 @@ export interface CompRecommendation {
   isPinned: boolean;
   transitionBoard: DynamicTransitionBoard;
   roadmap: RoadmapStageNode[];
+  readiness: ReturnType<typeof evaluateRouteReadiness>;
 }
 
 export interface PivotSuggestion {
@@ -137,7 +140,7 @@ export function computeStageCompRecommendations(params: {
   boardUnitIds: string[];
   benchUnitIds?: string[];
   currentHp?: number | null;
-  poolChampionIds: string[]; // Accumulated auto-detected shop units
+  gold?: number | null;
   detection: LiveDetectionFrame | null;
   pinnedCompId: string | null;
   searchText?: string;
@@ -152,7 +155,7 @@ export function computeStageCompRecommendations(params: {
     boardUnitIds,
     benchUnitIds = [],
     currentHp = null,
-    poolChampionIds,
+    gold = null,
     detection,
     pinnedCompId,
     searchText = '',
@@ -160,111 +163,63 @@ export function computeStageCompRecommendations(params: {
   } = params;
 
   const liveComps = liveStats.liveComps;
-  const craftableCompMap = new Map(s19.catalog.craftable_items.map((i) => [i.id, i.components]));
-
-  // Combine user-selected components + auto-detected items (preserving component multiplicity)
-  const effectiveComponentCounts = new Map<string, number>();
-  const addComp = (id: string) => {
-    effectiveComponentCounts.set(id, (effectiveComponentCounts.get(id) || 0) + 1);
-  };
-  for (const id of selectedComponentIds) addComp(id);
-  if (detection?.items) {
-    for (const detItem of detection.items) {
-      if (detItem.itemId.startsWith('DA_Component_')) {
-        addComp(detItem.itemId);
-      } else {
-        for (const baseComp of craftableCompMap.get(detItem.itemId) || []) {
-          addComp(baseComp);
-        }
-      }
-    }
-  }
-  const effectiveComponents = new Set<string>(effectiveComponentCounts.keys());
-
-  // Combine board units + accumulated pool units + currently visible shop units
-  const seenUnits = new Set<string>([...boardUnitIds, ...benchUnitIds, ...poolChampionIds]);
-  if (detection?.shop) {
-    for (const slot of detection.shop) {
-      if (slot.championId) seenUnits.add(slot.championId);
-    }
-  }
+  const evidence = collectExplorationEvidence(s19.catalog, boardUnitIds, benchUnitIds, selectedComponentIds, detection, gold);
+  const effectiveComponentCounts = evidence.components;
+  const effectiveComponents = new Set(effectiveComponentCounts.keys());
+  const shopAndBenchIds = new Set([...evidence.affordableShop, ...benchUnitIds]);
 
   const keyword = searchText.trim().toLowerCase();
   const tokens = keyword ? keyword.split(/[\s,，、/]+/).filter(Boolean) : [];
 
-  // Map live-detected left-side board traits to Chinese trait names (with count weights)
-  const detectedTraitWeight = new Map<string, number>();
-  if (detection?.activeTraits?.length) {
-    const traitIdToName = new Map(s19.catalog.traits.map((t) => [t.id, t.name]));
-    for (const tr of detection.activeTraits) {
-      const name = tr.name || traitIdToName.get(tr.traitId);
-      if (!name) continue;
-      const weight = Math.max(1, Math.min(4, tr.count ?? 2));
-      detectedTraitWeight.set(name, Math.max(detectedTraitWeight.get(name) || 0, weight));
-    }
+  const traitNames = new Map(s19.catalog.traits.map((trait) => [trait.id, trait.name]));
+  const detectedTraitCounts = new Map<string, number>();
+  for (const trait of detection?.activeTraits ?? []) {
+    const name = trait.name || traitNames.get(trait.traitId);
+    if (name) detectedTraitCounts.set(name, Math.max(detectedTraitCounts.get(name) ?? 0, trait.count ?? 1));
   }
 
   const scored: CompRecommendation[] = liveComps.map((comp) => {
     const isPinned = pinnedCompId === comp.id;
     const timing = evaluateWindowStatus(comp, currentLevel, currentStageNum, isPinned);
-
+    const readiness = evaluateRouteReadiness(comp, evidence, currentLevel, currentHp, currentStageNum);
     const dual = evaluateDualCompScore({
       comp,
       stageNum: currentStageNum,
       currentLevel,
       boardUnitIds,
-      seenPoolIds: seenUnits,
-      effectiveComponentIds: effectiveComponents,
+      benchUnitIds,
+      seenPoolIds: shopAndBenchIds,
+      unitFit: readiness.unitFit,
+      itemFit: readiness.itemFit,
       goldPr,
       windowStatus: timing.status,
       s19,
       liveStats,
     });
 
-    // Strong live-detected trait synergy boost: comps matching active board traits jump to the top
-    let liveTraitBonus = 0;
+    // Traits corroborate the route when its core or retained units actually carry them.
+    const relevantIds = new Set([
+      ...comp.builds.map((build) => build.championId),
+      ...dual.transitionBoard.units.filter((unit) => evidence.owned.has(unit.championId)).map((unit) => unit.championId),
+    ]);
+    let traitFit = 0;
     const matchedTraitLabels: string[] = [];
-    if (detectedTraitWeight.size > 0 && timing.status !== 'too_late') {
-      const compTraits = new Set<string>();
-      for (const uid of comp.units) {
-        const ch = liveStats.champions[uid];
-        if (ch?.traits) {
-          for (const tName of ch.traits) compTraits.add(tName);
-        }
-      }
-      let matchedWeight = 0;
-      for (const [tName, w] of detectedTraitWeight.entries()) {
-        if (compTraits.has(tName)) {
-          matchedWeight += w;
-          matchedTraitLabels.push(w > 1 ? `${tName}(${w})` : tName);
-        }
-      }
-      if (matchedWeight > 0) {
-        liveTraitBonus = Math.min(34, Math.round(matchedWeight * 7.5));
-      } else {
-        // Gentle penalty for comps completely unrelated to your active board traits
-        liveTraitBonus = -8;
-      }
+    for (const [name, count] of detectedTraitCounts) {
+      if (count <= 0) continue;
+      const carriers = [...relevantIds].filter((id) => liveStats.champions[id]?.traits.includes(name)).length;
+      if (!carriers) continue;
+      traitFit += Math.min(count, carriers, 3) * 2;
+      matchedTraitLabels.push(name);
     }
+    traitFit = Math.min(8, traitFit);
 
-    const currentShopIds = new Set(
-      (detection?.shop || []).map((s) => s.championId).filter((id): id is string => Boolean(id))
-    );
     const inShopUnitNames: string[] = [];
     const matchedUnitNames: string[] = [];
-    comp.units.forEach((uid, idx) => {
-      const uName = comp.unitNames[idx] || uid;
-      if (seenUnits.has(uid)) {
-        matchedUnitNames.push(uName);
-      }
-      if (currentShopIds.has(uid)) {
-        inShopUnitNames.push(uName);
-      }
+    comp.units.forEach((id, index) => {
+      const name = comp.unitNames[index] || id;
+      if (evidence.owned.has(id)) matchedUnitNames.push(name);
+      if (evidence.shopCosts.has(id)) inShopUnitNames.push(name);
     });
-    const benchFit = Math.min(12, [...new Set(benchUnitIds)].filter((id) => comp.units.includes(id)).length * 3);
-    const survivalFit = currentHp != null && currentHp <= 35 && comp.activationLevel > currentLevel
-      ? -Math.min(15, (comp.activationLevel - currentLevel) * 5) : 0;
-    const liveShopBonus = timing.status !== 'too_late' ? Math.min(15, inShopUnitNames.length * 5) : 0;
     const matchedComponentCount = comp.keyComponents.filter((cid) => effectiveComponents.has(cid)).length;
 
     let keywordBonus = 0;
@@ -292,8 +247,8 @@ export function computeStageCompRecommendations(params: {
 
     return {
       comp,
-      score: Math.max(10, Math.min(99, Math.round(dual.totalScore + liveTraitBonus + liveShopBonus + keywordBonus + benchFit + survivalFit))),
-      transitionScore: Math.max(10, Math.min(99, Math.round(dual.transitionScore + liveTraitBonus * 0.85 + liveShopBonus))),
+      score: Math.max(10, Math.min(99, Math.round(dual.totalScore + (traitFit + keywordBonus - readiness.riskPenalty) * dual.timingGate))),
+      transitionScore: Math.max(10, Math.min(99, Math.round(dual.transitionScore + traitFit))),
       endgameScore: dual.endgameScore,
       econFitScore: dual.econFitScore,
       windowStatus: timing.status,
@@ -306,6 +261,7 @@ export function computeStageCompRecommendations(params: {
       isPinned,
       transitionBoard: dual.transitionBoard,
       roadmap: dual.roadmap,
+      readiness,
     };
   });
 

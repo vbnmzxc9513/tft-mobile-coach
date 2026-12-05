@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Compass, Copy, Crosshair, RefreshCw, Sparkles } from 'lucide-react';
 import type { HudCalibration, LiveCompStat, LiveDetectionFrame, LiveStatsBundle, MatchReadings, OverlayConfig, S19DataBundle } from '../types';
 import type { CompRecommendation, StageRecommendationResult } from '../lib/compEngine';
+import { rankExplorationRoutes } from '../lib/explorationEngine';
 import type { GoldPrEvaluation } from '../lib/economyEngine';
 import { getOverlayApi, isAndroidRuntime } from '../lib/bridge';
 import { countUnits, rankPivotRoutes, type computeLockedPlan, type LockedCompTarget } from '../lib/lockedPlanEngine';
@@ -59,8 +60,8 @@ export function LiveHudTab({
   const stageNum = Number(readings.round.value?.[0] ?? 0);
   const currentLevel = readings.level.value ?? 0;
   const pinnedId = config.pinnedCompId;
-  const available = recommendationResult.viableRecommendations.length
-    ? recommendationResult.viableRecommendations : recommendationResult.recommendations;
+  const exploration = useMemo(() => pinnedId ? [] : rankExplorationRoutes(recommendationResult.viableRecommendations),
+    [pinnedId, recommendationResult.viableRecommendations]);
   const showingPivots = Boolean(pinnedId && pivotFor === pinnedId);
   const pivots = rankPivotRoutes(showingPivots, pinnedId ?? '', recommendationResult.recommendations, boardUnitIds, benchUnitIds);
   const names = new Map(s19.catalog.champions.map((unit) => [unit.id, unit.name]));
@@ -98,6 +99,43 @@ export function LiveHudTab({
       <button className="btn-secondary" onClick={() => void lock(route.comp)}>🎯 鎖定並複製代碼</button>
     </div>
   );
+
+  const explorationCard = ({ route, goal }: (typeof exploration)[number]) => {
+    const { comp, readiness } = route;
+    const upgrade = readiness.upgrades[0];
+    const onBoard = route.transitionBoard.units.filter((unit) => unit.owned).length;
+    const upgradeText = upgrade ? `商店可補 ${upgrade.name} 第 ${upgrade.copies} 張`
+      : readiness.pairs.length ? `${readiness.pairs[0]} 已有登記對子` : '';
+    const coreText = readiness.registeredCore.length ? `已登記 ${readiness.registeredCore.length} 位核心` : '';
+    const shopText = readiness.affordableCore.length ? `商店可買 ${readiness.affordableCore[0]}`
+      : readiness.visibleCore.length ? `商店有 ${readiness.visibleCore[0]}，需確認金錢` : '';
+    const gearText = readiness.craftableItem ? `可合 ${readiness.craftableItem}`
+      : readiness.equippedItem ? `已讀到 ${readiness.equippedItem}` : '';
+    const boardText = onBoard ? `可沿用 ${onBoard} 位上場棋子`
+      : route.matchedTraitLabels.length ? `可沿用 ${route.matchedTraitLabels[0]}` : '';
+    const signals = goal === '穩血' ? [upgradeText, boardText, gearText, coreText, shopText]
+      : [coreText, upgradeText, gearText, shopText, boardText];
+    const reasons = signals.filter(Boolean).slice(0, goal === '上限' ? 1 : 2);
+    if (goal === '上限') reasons.unshift(`版本吃雞率 ${comp.winRate}%`);
+    if (goal === '穩血' && !reasons.length) reasons.push(`版本前四率 ${comp.top4Rate}%`, '先觀察來牌');
+    if (!reasons.length) reasons.push('依版本數據，先觀察來牌');
+    const gaps = [
+      readiness.levelsAway > 0 ? `Lv${comp.activationLevel} 啟動` : '',
+      readiness.missingCore.length ? `確認核心 ${readiness.missingCore.slice(0, 2).join('、')}${readiness.missingCore.length > 2 ? '等' : ''}` : '',
+      readiness.hasUnlockCore && !readiness.levelsAway ? '核對解鎖條件' : '',
+    ].filter(Boolean).slice(0, 2);
+    return (
+      <article className="match-route match-exploration-route" key={comp.id}>
+        <div className="match-heading">
+          <strong><span className="match-goal">{goal}</span>{comp.name}</strong>
+          <span className={`tier-pill tier-${comp.tier}`}>{comp.tier}</span>
+        </div>
+        <small>{reasons.join(' · ')}</small>
+        <small><b>下一步</b> {gaps.join(' · ') || (upgrade ? '先確認升星進度' : '已達啟動等級，確認站位與裝備')}</small>
+        <button className="btn-secondary" onClick={() => void lock(comp)}>🎯 鎖定並複製代碼</button>
+      </article>
+    );
+  };
 
   return (
     <div className="tab-body">
@@ -224,10 +262,10 @@ export function LiveHudTab({
               <strong>開局探索 · 自適應候選</strong>
               <button className="chip" onClick={onOpenAdvisorTab}><Compass size={11} /> 全部路線</button>
             </div>
-            {available.length ? available.slice(0, 3).map((route) => routeCard(route, [
-              route.matchedTraitLabels.join('、'),
-              route.matchedComponentCount > 0 ? `符合 ${route.matchedComponentCount} 種散件` : '',
-            ].filter(Boolean).join(' · '))) : <small>讀到回合與等級後會顯示候選，也可在上方手動修正。</small>}
+            {exploration.length ? exploration.map(explorationCard) : (
+              <small>{stageNum && currentLevel ? '目前沒有在啟動時機內的候選，可查看全部路線。'
+                : '讀到回合與等級後會顯示候選，也可在上方手動修正。'}</small>
+            )}
           </section>
         )}
 

@@ -252,10 +252,10 @@ export const App: React.FC = () => {
       boardUnitIds,
       benchUnitIds,
       currentHp,
-      poolChampionIds: poolUnitIds,
+      gold: readings.gold.source === 'auto_recent' ? null : readings.gold.value,
       detection,
       pinnedCompId: config?.pinnedCompId || null,
-      goldPr: hasEconomy ? goldEvaluation.pr : undefined,
+      goldPr: hasEconomy && readings.gold.source !== 'auto_recent' ? goldEvaluation.pr : undefined,
     });
   }, [
     s19,
@@ -267,7 +267,8 @@ export const App: React.FC = () => {
     benchUnitIds,
     currentHp,
     hasEconomy,
-    poolUnitIds,
+    readings.gold.value,
+    readings.gold.source,
     detection,
     config?.pinnedCompId,
     goldEvaluation.pr,

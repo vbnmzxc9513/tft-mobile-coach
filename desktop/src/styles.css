@@ -831,6 +831,10 @@ body,
 .match-plan small, .match-route small { display: block; }
 .match-route { display: grid; gap: 3px; border-top: 1px solid #47556977; padding-top: 5px; font-size: 11px; }
 .match-route button { justify-self: start; }
+.match-exploration-route { gap: 4px; }
+.match-exploration-route .tier-pill { flex: none; }
+.match-goal { display: inline-block; margin-right: 6px; padding: 1px 4px; border-radius: 4px; color: #a5e8fa; background: #164e6377; }
+.match-exploration-route small b { color: #e2e8f0; }
 .match-mobile .card { padding: 7px 9px; }
 
 .match-milestones, .match-loadouts { display: grid; gap: 4px; margin-top: 3px; }

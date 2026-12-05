@@ -798,8 +798,10 @@ export function evaluateDualCompScore(params: {
   stageNum: number;
   currentLevel: number;
   boardUnitIds: string[];
+  benchUnitIds: string[];
   seenPoolIds: Set<string>;
-  effectiveComponentIds: Set<string>;
+  unitFit: number;
+  itemFit: number;
   goldPr?: number;
   windowStatus: 'spike_now' | 'prepare' | 'late_cap' | 'too_late';
   s19: S19DataBundle;
@@ -810,8 +812,10 @@ export function evaluateDualCompScore(params: {
     stageNum,
     currentLevel,
     boardUnitIds,
+    benchUnitIds,
     seenPoolIds,
-    effectiveComponentIds,
+    unitFit,
+    itemFit,
     goldPr,
     windowStatus,
     s19,
@@ -839,17 +843,6 @@ export function evaluateDualCompScore(params: {
 
   // 1. Endgame Fit Score (0..100)
   const metaStrength = normalizeAvgPlace(comp.avgPlace);
-  const coreIds = new Set(comp.builds.map((b) => b.championId));
-  const ownedAndSeen = new Set([...boardUnitIds, ...seenPoolIds]);
-  let unitOverlap = 0;
-  for (const uid of comp.units) {
-    if (ownedAndSeen.has(uid)) {
-      unitOverlap += coreIds.has(uid) ? 14 : 6;
-    }
-  }
-  const matchedComps = comp.keyComponents.filter((cid) => effectiveComponentIds.has(cid)).length;
-  const itemFit = matchedComps * 9;
-
   // Economy PR fit (0..100)
   let econFitScore = 70;
   if (typeof goldPr === 'number') {
@@ -863,14 +856,17 @@ export function evaluateDualCompScore(params: {
   }
 
   const endgameScore = clamp(
-    Math.round(metaStrength * 0.56 + clamp(unitOverlap, 0, 34) + clamp(itemFit, 0, 26) + (econFitScore - 65) * 0.28),
+    Math.round(metaStrength * 0.56 + unitFit + itemFit + (econFitScore - 65) * 0.28),
     15,
     99
   );
 
   // 2. Transition Bridge Score (0..100)
   const transOwnedHits = transitionBoard.units.filter((u) => u.owned).length;
-  const transPoolHits = transitionBoard.units.filter((u) => seenPoolIds.has(u.championId)).length;
+  const bench = new Set(benchUnitIds);
+  const transBenchHits = transitionBoard.units.filter((u) => !u.owned && bench.has(u.championId)).length;
+  const transShopHits = transitionBoard.units.filter((u) =>
+    !u.owned && !bench.has(u.championId) && seenPoolIds.has(u.championId)).length;
   const transAvgMeta =
     transitionBoard.units.length > 0
       ? transitionBoard.units.reduce((acc, u) => acc + normalizeAvgPlace(u.avgPlace), 0) /
@@ -880,7 +876,7 @@ export function evaluateDualCompScore(params: {
     Math.round(
       transAvgMeta * 0.45 +
         transitionBoard.smoothnessPct * 0.35 +
-        Math.min(18, transOwnedHits * 8 + transPoolHits * 3) +
+        Math.min(24, transOwnedHits * 8 + transBenchHits * 5 + transShopHits * 2) +
         Math.min(12, transitionBoard.activeTraits.length * 5)
     ),
     20,

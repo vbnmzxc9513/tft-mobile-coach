@@ -189,12 +189,12 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
           <span style={{ color: '#94a3b8' }}>{comp.games.toLocaleString()}場</span>
         </div>
 
-        {/* Match Badges (Pool + Components) */}
+        {/* Match Badges (Registered Units + Components) */}
         {(rec.matchedUnitNames.length > 0 || rec.matchedComponentCount > 0) && (
           <div style={{ marginTop: 5, fontSize: 11, color: '#cbd5e1', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {rec.matchedUnitNames.length > 0 && (
               <span>
-                卡池命中：<strong style={{ color: '#34d399' }}>{rec.matchedUnitNames.slice(0, 5).join('、')}</strong>
+                已登記棋子 <strong style={{ color: '#34d399' }}>{rec.matchedUnitNames.slice(0, 5).join('、')}</strong>
               </span>
             )}
             {rec.matchedComponentCount > 0 && (
