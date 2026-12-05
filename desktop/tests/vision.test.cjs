@@ -45,7 +45,7 @@ test('desktop OCR preserves narrow digits, reads round/level fixtures, and drops
   assert.equal(recognize('', digits, false), undefined);
 });
 
-test('8×17 ones survive aspect correction while a nearly full-height overlay boundary is rejected', () => {
+test('8×17 ones with long hooks survive aspect correction while a nearly full-height overlay boundary is rejected', () => {
   const width = 38;
   const height = 26;
   const pixels = new Float32Array(width * height).fill(13);
@@ -53,7 +53,7 @@ test('8×17 ones survive aspect correction while a nearly full-height overlay bo
     for (let y = 5; y < 22; y += 1) {
       for (let col = 0; col < 3; col += 1) pixels[y * width + x + 5 + col] = 232;
     }
-    for (let row = 0; row < 4; row += 1) {
+    for (let row = 0; row < 7; row += 1) {
       for (let col = 0; col < 5; col += 1) if (col + row >= 3) pixels[(5 + row) * width + x + col] = 232;
     }
   }
@@ -63,4 +63,19 @@ test('8×17 ones survive aspect correction while a nearly full-height overlay bo
   assert.equal(scan(), '11');
   for (let row = 0; row < height; row += 1) pixels.fill(13, row * width, row * width + 27);
   assert.equal(scan(), undefined);
+});
+
+test('gold OCR uses the middle strokes to distinguish a flat-top 3 from a close 5', () => {
+  const rows = [
+    '01111100', '01111110', '01000001', '00110000', '00110000', '00111100',
+    '00011110', '00000111', '00000111', '11010111', '11111110', '01111100',
+  ];
+  const width = 14;
+  const height = 18;
+  const pixels = new Float32Array(width * height).fill(16);
+  rows.forEach((row, y) => [...row].forEach((value, x) => {
+    if (value === '1') pixels[(y + 2) * width + x + 2] = 240;
+  }));
+  assert.equal(localVisionMatcher.recognizeDigitsFromGrayGrid(pixels, width, height, digits)?.text, '5');
+  assert.equal(localVisionMatcher.recognizeDigitsFromGrayGrid(pixels, width, height, digits, true, 'gold')?.text, '3');
 });

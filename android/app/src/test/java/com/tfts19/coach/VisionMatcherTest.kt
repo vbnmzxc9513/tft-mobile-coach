@@ -90,14 +90,14 @@ class VisionMatcherTest {
         assertTrue(scan(frame()).getJSONObject("telemetry").isNull("round"))
     }
 
-    @Test fun goldReadsWiderOnesAndRejectsOverlayBoundaries() {
+    @Test fun goldReadsLongHookOnesAndRejectsOverlayBoundaries() {
         val box = mobile.getJSONObject("telemetry").getJSONObject("goldBox")
         val pixels = frame()
         val region = area(box)
         for (start in listOf(3, 14)) {
             for (row in 0 until 17) {
                 for (column in 5..7) setPixel(pixels, region.x + start + column, region.y + 5 + row, -1)
-                if (row < 4) for (column in 0..4) {
+                if (row < 7) for (column in 0..4) {
                     if (column + row >= 3) setPixel(pixels, region.x + start + column, region.y + 5 + row, -1)
                 }
             }
@@ -111,6 +111,21 @@ class VisionMatcherTest {
             setPixel(pixels, region.x + column, region.y + row, 0xff101010.toInt())
         }
         assertTrue(scan(pixels).getJSONObject("telemetry").isNull("gold"))
+    }
+
+    @Test fun goldReadsFlatTopThreeWithCentralStrokes() {
+        val bounds = area(mobile.getJSONObject("telemetry").getJSONObject("goldBox"))
+        val pixels = frame()
+        val rows = listOf(
+            "01111100", "01111110", "01000001", "00110000", "00110000", "00111100",
+            "00011110", "00000111", "00000111", "11010111", "11111110", "01111100"
+        )
+        rows.forEachIndexed { row, line ->
+            line.forEachIndexed { col, value ->
+                if (value == '1') setPixel(pixels, bounds.x + 4 + col, bounds.y + 3 + row, -1)
+            }
+        }
+        assertEquals(3, scan(pixels).getJSONObject("telemetry").getInt("gold"))
     }
 
     @Test fun mobileShopMasksThreeTraitRowsAndMatchesBothPortraitCrops() {

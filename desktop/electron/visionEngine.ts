@@ -136,7 +136,7 @@ function looksLikeOne(mask: Uint8Array, stride: number, x: number, y: number, w:
   if (w < 2 || h < 5 || w / h >= 0.52) return false;
   let left = w;
   let right = -1;
-  for (let row = Math.floor(h / 3); row < Math.floor(h * 0.76); row += 1) {
+  for (let row = Math.floor(h * 0.50); row < Math.floor(h * 0.84); row += 1) {
     let rowLeft = w;
     let rowRight = -1;
     for (let col = 0; col < w; col += 1) {
@@ -149,7 +149,7 @@ function looksLikeOne(mask: Uint8Array, stride: number, x: number, y: number, w:
     right = Math.max(right, rowRight);
   }
   if (left === 0 || right - left + 1 > Math.ceil(w / 2)) return false;
-  for (let row = 0; row < Math.floor(h / 3); row += 1) {
+  for (let row = 0; row < Math.floor(h * 0.45); row += 1) {
     for (let col = 0; col < left; col += 1) {
       if (mask[(y + row) * stride + x + col]) return true;
     }
@@ -162,15 +162,16 @@ function upperLeftIsOpen(mask: Uint8Array, stride: number, x: number, y: number,
   const end = Math.floor(h * 0.47);
   const side = Math.max(1, Math.floor(w / 3));
   let left = 0;
-  let right = 0;
+  let middleRight = 0;
   for (let row = start; row < end; row += 1) {
-    for (let col = 0; col < side; col += 1) {
-      left += mask[(y + row) * stride + x + col];
-      right += mask[(y + row) * stride + x + w - 1 - col];
+    for (let col = 0; col < w; col += 1) {
+      const pixel = mask[(y + row) * stride + x + col];
+      if (col < side) left += pixel;
+      else middleRight += pixel;
     }
   }
   const area = (end - start) * side;
-  return area > 0 && left * 10 <= area && right * 3 >= area;
+  return area > 0 && left * 10 <= area && middleRight * 3 >= area;
 }
 
 class LocalVisionMatcher {

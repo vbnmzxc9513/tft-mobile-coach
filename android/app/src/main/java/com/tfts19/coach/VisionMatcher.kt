@@ -93,7 +93,7 @@ class VisionMatcher internal constructor(
     private val roundPattern = Regex("^(?:1-[1-4]|[2-7]-[1-7])$")
     private var useMobileShopTemplates = false
     private var levelBox = NormBox(0.118f, 0.922f, 0.018f, 0.038f, "left")
-    private var goldBox = NormBox(0.950f, 0.874f, 0.036f, 0.056f, "right")
+    private var goldBox = NormBox(0.950f, 0.878f, 0.036f, 0.052f, "right")
 
     private var baseTraitSlots = (0 until 7).map { idx ->
         TraitSlotCfg(
@@ -446,7 +446,7 @@ class VisionMatcher internal constructor(
         if (w < 2 || h < 5 || w.toFloat() / h >= 0.52f) return false
         var left = w
         var right = -1
-        for (row in h / 3 until (h * 0.76f).toInt()) {
+        for (row in (h * 0.50f).toInt() until (h * 0.84f).toInt()) {
             var rowLeft = w
             var rowRight = -1
             for (col in 0 until w) {
@@ -459,7 +459,7 @@ class VisionMatcher internal constructor(
             right = max(right, rowRight)
         }
         if (left == 0 || right - left + 1 > (w + 1) / 2) return false
-        for (row in 0 until h / 3) for (col in 0 until left) {
+        for (row in 0 until (h * 0.45f).toInt()) for (col in 0 until left) {
             if (mask[(y + row) * stride + x + col]) return true
         }
         return false
@@ -470,13 +470,13 @@ class VisionMatcher internal constructor(
         val rows = (h * .25f).toInt() until (h * .47f).toInt()
         val side = max(1, w / 3)
         var left = 0
-        var right = 0
-        for (row in rows) for (col in 0 until side) {
-            if (mask[(y + row) * stride + x + col]) left++
-            if (mask[(y + row) * stride + x + w - 1 - col]) right++
+        var middleRight = 0
+        for (row in rows) for (col in 0 until w) {
+            if (!mask[(y + row) * stride + x + col]) continue
+            if (col < side) left++ else middleRight++
         }
         val area = rows.count() * side
-        return area > 0 && left * 10 <= area && right * 3 >= area
+        return area > 0 && left * 10 <= area && middleRight * 3 >= area
     }
 
     private fun recognizeDigitsInBox(
