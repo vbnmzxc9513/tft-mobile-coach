@@ -33,3 +33,6 @@ jobs:
       - name: Typecheck and build Electron + React HUD
         working-directory: desktop
         run: npm run build
+      - name: Test coaching, readout and OCR
+        working-directory: desktop
+        run: npm test

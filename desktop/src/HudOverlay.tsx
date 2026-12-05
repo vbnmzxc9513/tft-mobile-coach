@@ -54,7 +54,7 @@ export const HudOverlay: React.FC = () => {
               </div>
             )}
 
-            {slot.championId && slot.tier && (
+            {slot.championId && slot.tier && (!config.pinnedCompId || slot.inPinnedComp || slot.inTransitionPick) && (
               <div
                 className={`hud-shop-badge ${slot.inPinnedComp ? 'pinned' : slot.inTransitionPick ? 'transition' : ''}`}
                 style={{
@@ -67,7 +67,7 @@ export const HudOverlay: React.FC = () => {
                   <span className={`tier-pill tier-${slot.tier}`}>{slot.tier}</span>
                   <span className="hud-shop-name">{slot.name}</span>
                   {slot.inPinnedComp ? (
-                    <span className="hud-pin-star">★ 目標</span>
+                    <span className="hud-pin-star">★ 必買</span>
                   ) : slot.inTransitionPick ? (
                     <span className="hud-trans-tag">⚡ 過渡</span>
                   ) : null}

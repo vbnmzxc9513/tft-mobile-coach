@@ -84,6 +84,7 @@ def main():
     # 1. Champions (PC wide shop 12x7 + Mobile top-right square card top-portrait 10x8)
     champ_tasks = []
     champ_mobile_tasks = []
+    champ_mobile_alt_tasks = []
     for c in catalog["champions"]:
         urls = []
         if c.get("splash"):
@@ -95,6 +96,8 @@ def main():
             urls.append(lc_url)
         champ_tasks.append((c["id"], urls, 12, 7, (0.06, 0.08, 0.94, 0.82)))
         champ_mobile_tasks.append((c["id"], urls, 10, 8, (0.36, 0.00, 0.96, 0.68)))
+
+        champ_mobile_alt_tasks.append((c["id"], urls, 10, 8, (0.42, 0.08, 1.00, 0.72)))
 
     # 2. Augments (10x10 RGB vector; fallback to LoLCHESS CDN)
     aug_tasks = []
@@ -148,6 +151,7 @@ def main():
 
     champ_vecs = run_batch(champ_tasks, "champions")
     champ_mobile_vecs = run_batch(champ_mobile_tasks, "champions_mobile")
+    champ_mobile_alt_vecs = run_batch(champ_mobile_alt_tasks, "champions_mobile_alt")
     aug_vecs = run_batch(aug_tasks, "augments")
     item_vecs = run_batch(item_tasks, "items")
     trait_vecs = run_batch(trait_tasks, "traits", fetcher=fetch_trait_shape_vector)
@@ -159,12 +163,14 @@ def main():
         "dims": {
             "champions": [12, 7],
             "champions_mobile": [10, 8],
+            "champions_mobile_alt": [10, 8],
             "augments": [10, 10],
             "items": [10, 10],
             "traits": [10, 10],
         },
         "champions": champ_vecs,
         "champions_mobile": champ_mobile_vecs,
+        "champions_mobile_alt": champ_mobile_alt_vecs,
         "augments": aug_vecs,
         "items": item_vecs,
         "traits": trait_vecs,

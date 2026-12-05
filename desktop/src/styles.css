@@ -222,6 +222,9 @@ body,
   grid-template-columns: repeat(5, 1fr);
 }
 
+.nav-tabs.locked { grid-template-columns: repeat(3, 1fr); }
+.nav-tabs.five-cols.locked { grid-template-columns: repeat(4, 1fr); }
+
 .nav-tab {
   display: flex;
   align-items: center;
@@ -804,3 +807,37 @@ body,
   background: rgba(167, 139, 250, 0.1);
   color: #ddd6fe;
 }
+
+.match-pane { gap: 8px; }
+.match-status, .match-editor { display: grid; gap: 6px; }
+.match-heading { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.match-status dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; margin: 0; font-size: 11px; }
+.match-status dl > div { display: flex; align-items: baseline; gap: 5px; }
+.match-status dl > div:nth-child(n + 5) { grid-column: 1 / -1; }
+.match-status dt { flex: 0 0 auto; color: #a8b8ce; }
+.match-status dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.match-status small { color: #a8b8ce; }
+.match-source { font-size: 9px; white-space: nowrap; border-radius: 4px; padding: 1px 3px; }
+.match-source-auto { color: #a7f3d0; background: #064e3b99; }
+.match-source-manual { color: #bae6fd; background: #07598599; }
+.match-source-unverified { color: #cbd5e1; background: #33415599; }
+.match-pane summary { cursor: pointer; color: #a5e8fa; font-size: 11px; }
+.match-pane details > .match-editor { margin-top: 6px; }
+.match-editor label { font-size: 11px; }
+.match-editor select, .match-editor input[type=number] { color: #e2e8f0; background: #142034; padding: 2px 4px; border: 1px solid #465773; border-radius: 4px; }
+.match-editor input[type=number] { width: 65px; }
+.match-plan { margin: 0; padding-left: 19px; font-size: 12px; display: grid; gap: 5px; }
+.match-plan small, .match-route small { display: block; }
+.match-route { display: grid; gap: 3px; border-top: 1px solid #47556977; padding-top: 5px; font-size: 11px; }
+.match-route button { justify-self: start; }
+.match-mobile .card { padding: 7px 9px; }
+
+.match-milestones, .match-loadouts { display: grid; gap: 4px; margin-top: 3px; }
+.match-milestone, .match-loadout { border: 1px solid #47556977; border-radius: 6px; padding: 4px 6px; }
+.match-milestone-current { border-color: #22d3ee88; background: #164e6355; }
+.match-milestone-past > summary { color: #c1cbd9; }
+.match-milestone summary .match-source { margin-left: 5px; }
+.match-milestone-goal { display: block; color: #e2e8f0; font-size: 11px; margin: 2px 0 0 11px; }
+.match-milestone-extra, .match-loadout-recipes { display: grid; gap: 2px; margin: 4px 0 0 11px; }
+.match-loadout-items { display: flex; flex-wrap: wrap; gap: 3px 7px; margin: 2px 0 0 11px; color: #cbd5e1; }
+.match-loadout-items .match-craftable { color: #a7f3d0; }

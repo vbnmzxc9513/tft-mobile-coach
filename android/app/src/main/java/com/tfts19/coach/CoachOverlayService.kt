@@ -876,9 +876,17 @@ class CoachOverlayService : Service() {
         for (i in 0 until comps.length()) {
             val c = comps.optJSONObject(i) ?: continue
             if (c.optString("id") == pinnedId) {
-                val units = c.optJSONArray("units") ?: return emptySet()
                 val set = HashSet<String>()
-                for (u in 0 until units.length()) set.add(units.optString(u))
+                val builds = c.optJSONArray("builds")
+                if (builds != null) {
+                    for (b in 0 until builds.length()) {
+                        builds.optJSONObject(b)?.optString("championId")?.takeIf { it.isNotBlank() }?.let(set::add)
+                    }
+                }
+                if (set.isEmpty()) {
+                    val units = c.optJSONArray("units") ?: return emptySet()
+                    for (u in 0 until units.length()) set.add(units.optString(u))
+                }
                 return set
             }
         }
@@ -892,7 +900,7 @@ class CoachOverlayService : Service() {
                 captureSingleFrameSuspend(350L)
             }
             val snap = snapshotCapturedPixels() ?: return lastDetectionJson
-            val stats = cachedLiveStats ?: runCatching { dataPackManager.getLiveStatsJson() }.getOrNull() ?: return null
+            val stats = cachedLiveStats ?: runCatching { dataPackManager.getLiveStatsJson() }.getOrNull()?.also { cachedLiveStats = it } ?: return null
             val cfg = configStore.load()
             val cal = cfg.optJSONObject("calibration") ?: JSONObject()
             val frame = visionMatcher.analyzePixels(
@@ -900,31 +908,48 @@ class CoachOverlayService : Service() {
                 imgW = snap.second,
                 imgH = snap.third,
                 statsJson = stats,
-                pinnedUnitIds = resolvePinnedUnits(cfg, stats),
-                transitionUnitIds = transitionUnitIds,
+                pinnedUnitIds = emptySet(),
+                transitionUnitIds = emptySet(),
                 shopYOffset = cal.optDouble("shopYOffset", 0.0).toFloat(),
                 augmentYOffset = cal.optDouble("augmentYOffset", 0.0).toFloat()
             )
-            lastDetectionJson = frame
-
-            val showHud = cfg.optBoolean("showOnScreenHud", true)
-            val showBoxes = cal.optBoolean("showBoxes", false)
-            mainHandler.post {
-                val hv = hudView ?: return@post
-                val shouldShow = showHud && hv.hasDrawableContent(frame, showBoxes)
-                hv.visibility = if (shouldShow) View.VISIBLE else View.GONE
-                if (shouldShow) {
-                    hv.updateFrame(frame, showBoxes)
-                }
-            }
-            // Only wake WebView JS when the drawer is actually expanded
-            if (isPanelExpanded && webView != null) {
-                pushEventToWeb("vision:detection", frame.toString())
-            }
+            publishDetection(frame)
             frame
         } finally {
             isScanning.set(false)
         }
+    }
+
+    @Synchronized
+    private fun publishDetection(frame: JSONObject) {
+        val cfg = configStore.load()
+        val locked = !cfg.isNull("pinnedCompId")
+        frame.put("lockedCompActive", locked)
+        val pinned = cachedLiveStats?.let { resolvePinnedUnits(cfg, it) } ?: emptySet()
+        frame.optJSONArray("shop")?.let { shop ->
+            for (i in 0 until shop.length()) {
+                val slot = shop.optJSONObject(i) ?: continue
+                val id = slot.optString("championId")
+                slot.put("inPinnedComp", locked && id in pinned)
+                slot.put("inTransitionPick", locked && id !in pinned && id in transitionUnitIds)
+            }
+        }
+        lastDetectionJson = frame
+        val showHud = cfg.optBoolean("showOnScreenHud", true)
+        val showBoxes = cfg.optJSONObject("calibration")?.optBoolean("showBoxes", false) ?: false
+        mainHandler.post {
+            val hv = hudView ?: return@post
+            val shouldShow = showHud && hv.hasDrawableContent(frame, showBoxes)
+            hv.visibility = if (shouldShow) View.VISIBLE else View.GONE
+            if (shouldShow) hv.updateFrame(frame, showBoxes)
+        }
+        // Avoid waking the WebView while the panel is collapsed.
+        if (isPanelExpanded && webView != null) pushEventToWeb("vision:detection", frame.toString())
+    }
+
+    @Synchronized
+    private fun refreshShopLabels() {
+        lastDetectionJson?.let { publishDetection(JSONObject(it.toString())) }
     }
 
     private fun pushEventToWeb(channel: String, payloadJson: String) {
@@ -1028,8 +1053,9 @@ class CoachOverlayService : Service() {
             }
             "hud:setPinnedComp" -> {
                 val compId = if (args.isNull("compId")) JSONObject.NULL else args.optString("compId")
+                transitionUnitIds = emptySet()
                 val updated = configStore.savePartial(JSONObject().put("pinnedCompId", compId))
-                if (mediaProjection != null) runScanOnceInternal()
+                refreshShopLabels()
                 updated
             }
             "hud:setTransitionUnits" -> {
@@ -1039,6 +1065,7 @@ class CoachOverlayService : Service() {
                     for (i in 0 until arr.length()) next.add(arr.optString(i))
                 }
                 transitionUnitIds = next
+                refreshShopLabels()
                 true
             }
             "hud:updateCalibration" -> {

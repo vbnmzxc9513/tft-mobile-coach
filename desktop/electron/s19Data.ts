@@ -151,6 +151,7 @@ export interface SharedVisionBox {
   y: number;
   w: number;
   h: number;
+  anchor?: "stretch" | "left" | "right" | "center";
 }
 
 export interface SharedVisionThresholds {
@@ -168,6 +169,7 @@ export interface SharedVisionThresholds {
 
 export interface SharedVisionTelemetryBoxes {
   roundBox?: SharedVisionBox;
+  roundBoxes?: SharedVisionBox[];
   levelBox?: SharedVisionBox;
   goldBox?: SharedVisionBox;
 }
@@ -177,6 +179,16 @@ export interface SharedVisionTraitSlot {
   countBox: SharedVisionBox;
 }
 
+export interface SharedVisionLayout {
+  targetAspect?: number;
+  thresholds?: SharedVisionThresholds;
+  shopSlots?: SharedVisionBox[];
+  augmentSlots?: SharedVisionBox[];
+  itemSlots?: SharedVisionBox[];
+  telemetry?: SharedVisionTelemetryBoxes;
+  traitSlots?: SharedVisionTraitSlot[];
+}
+
 export interface SharedVisionConfig {
   schema_version?: number;
   thresholds?: SharedVisionThresholds;
@@ -184,14 +196,8 @@ export interface SharedVisionConfig {
     dims: [number, number];
     glyphs: Record<string, number[]>;
   };
-  desktop_16x9?: {
-    thresholds?: SharedVisionThresholds;
-    shopSlots?: SharedVisionBox[];
-    augmentSlots?: SharedVisionBox[];
-    itemSlots?: SharedVisionBox[];
-    telemetry?: SharedVisionTelemetryBoxes;
-    traitSlots?: SharedVisionTraitSlot[];
-  };
+  desktop_16x9?: SharedVisionLayout;
+  android_landscape?: SharedVisionLayout;
 }
 
 let cachedBundle: S19Bundle | null = null;

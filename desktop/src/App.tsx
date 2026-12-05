@@ -20,6 +20,7 @@ import type {
   AppUpdateDownloadProgress,
   BugReportResult,
   BugReportUiSnapshot,
+  MatchReadings,
   ChatMessage,
   DataPackStatus,
   HudCalibration,
@@ -30,8 +31,10 @@ import type {
   S19DataBundle,
 } from './types';
 import { getOverlayApi, isAndroidRuntime, isElectronRuntime } from './lib/bridge';
+import { applyDetectedTelemetry, emptyMatchReadings, validRound } from './lib/matchReadings';
+import { computeLockedPlan, countUnits, targetFromGuide } from './lib/lockedPlanEngine';
 import { computeStageCompRecommendations } from './lib/compEngine';
-import { DEFAULT_ROUND_BY_STAGE, evaluateGoldPr, getDefaultRoundForStage } from './lib/economyEngine';
+import { evaluateGoldPr, getDefaultRoundForStage } from './lib/economyEngine';
 import { RagRetrievalResult, retrieveLocalRagContext } from './lib/ragRetriever';
 import { LiveHudTab } from './components/LiveHudTab';
 import { StatsTab } from './components/StatsTab';
@@ -49,12 +52,6 @@ function formatTime(): string {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
-const DEFAULT_LEVEL_BY_STAGE: Record<number, number> = {
-  2: 4,
-  3: 6,
-  4: 8,
-  5: 9,
-};
 
 export const App: React.FC = () => {
   const api = useMemo(() => getOverlayApi(), []);
@@ -73,12 +70,18 @@ export const App: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pendingImage, setPendingImage] = useState<{ dataUrl: string; label: string } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [stageNum, setStageNum] = useState<number>(2);
-  const [currentLevel, setCurrentLevel] = useState<number>(4);
-  const [currentRound, setCurrentRound] = useState<string>(DEFAULT_ROUND_BY_STAGE[2]);
-  const [currentGold, setCurrentGold] = useState<number>(18);
+  const [readings, setReadings] = useState<MatchReadings>(emptyMatchReadings);
+  const [currentHp, setCurrentHp] = useState<number | null>(null);
+  const stageNum = readings.round.value ? Number(readings.round.value[0]) : 0;
+  const currentLevel = readings.level.value ?? 0;
+  const currentRound = readings.round.value ?? '';
+  const currentGold = readings.gold.value ?? 0;
+  const hasEconomy = stageNum >= 2 && readings.level.value != null && readings.gold.value != null;
   const [selectedComponentIds, setSelectedComponentIds] = useState<string[]>([]);
   const [boardUnitIds, setBoardUnitIds] = useState<string[]>([]);
+  const [benchUnitIds, setBenchUnitIds] = useState<string[]>([]);
+  const [lockNotice, setLockNotice] = useState<string | null>(null);
+  const lockNoticeTimer = useRef<number | null>(null);
   const [poolUnitIds, setPoolUnitIds] = useState<string[]>([]);
   const [lastQueryRag, setLastQueryRag] = useState<RagRetrievalResult | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -101,8 +104,10 @@ export const App: React.FC = () => {
 
   const messagesRef = useRef<ChatMessage[]>(messages);
   messagesRef.current = messages;
-  const stageLabel = `階段 ${stageNum}${stageNum >= 5 ? '+' : ''} · Lv${currentLevel}`;
-  const stageContextFull = `${stageLabel} · ${currentRound} · 金錢 ${currentGold}金（PR ${goldEvaluation.pr}，${goldEvaluation.verdictLabel}）`;
+  const stageLabel = `${currentRound || '回合未偵測'} · ${currentLevel ? `Lv${currentLevel}` : '等級未偵測'}`;
+  const stageContextFull = `${stageLabel} · ${readings.gold.value == null ? '金錢未偵測' : `${currentGold}金`}${hasEconomy ? `（PR ${goldEvaluation.pr}）` : ''}`;
+  const matchRef = useRef({ readings, hasEconomy, currentHp, benchUnitIds });
+  matchRef.current = { readings, hasEconomy, currentHp, benchUnitIds };
   const stageRef = useRef(stageContextFull);
   stageRef.current = stageContextFull;
   const compIdsRef = useRef(selectedComponentIds);
@@ -113,10 +118,6 @@ export const App: React.FC = () => {
   poolUnitIdsRef.current = poolUnitIds;
   const activeTabRef = useRef(activeTab);
   activeTabRef.current = activeTab;
-  const roundRef = useRef(currentRound);
-  roundRef.current = currentRound;
-  const goldRef = useRef(currentGold);
-  goldRef.current = currentGold;
   const goldEvalRef = useRef(goldEvaluation);
   goldEvalRef.current = goldEvaluation;
   const stageNumRef = useRef(stageNum);
@@ -135,22 +136,7 @@ export const App: React.FC = () => {
   const [autoSyncTelemetry, setAutoSyncTelemetry] = useState(true);
   const autoSyncTelemetryRef = useRef(true);
   autoSyncTelemetryRef.current = autoSyncTelemetry;
-  const manualOverrideUntilRef = useRef(0);
-  const telemetryStreakRef = useRef<{
-    round: string | null;
-    roundCount: number;
-    level: number | null;
-    levelCount: number;
-    gold: number | null;
-    goldCount: number;
-  }>({
-    round: null,
-    roundCount: 0,
-    level: null,
-    levelCount: 0,
-    gold: null,
-    goldCount: 0,
-  });
+  const manualHold = useRef<Partial<Record<keyof MatchReadings, number>>>({});
 
   const accumulatePoolFromFrame = useCallback((frame: LiveDetectionFrame | null) => {
     if (!frame) return;
@@ -171,47 +157,9 @@ export const App: React.FC = () => {
       }
     }
 
-    // Auto-sync detected HUD round / level / gold: instant on first lock or high confidence (>=0.75), 2-frame debounce otherwise
-    const tel = frame.telemetry;
-    if (tel && autoSyncTelemetryRef.current && Date.now() >= manualOverrideUntilRef.current) {
-      const st = telemetryStreakRef.current;
-      if (tel.round && tel.stageNum) {
-        const isFirstLock = st.round === null;
-        if (st.round === tel.round) {
-          st.roundCount += 1;
-        } else {
-          st.round = tel.round;
-          st.roundCount = 1;
-        }
-        if (isFirstLock || st.roundCount >= 2 || (tel.roundConfidence ?? 0) >= 0.75) {
-          setCurrentRound(tel.round);
-          setStageNum(Math.min(5, Math.max(2, tel.stageNum)));
-        }
-      }
-      if (tel.level != null && tel.level >= 2 && tel.level <= 10) {
-        const isFirstLock = st.level === null;
-        if (st.level === tel.level) {
-          st.levelCount += 1;
-        } else {
-          st.level = tel.level;
-          st.levelCount = 1;
-        }
-        if (isFirstLock || st.levelCount >= 2 || (tel.levelConfidence ?? 0) >= 0.75) {
-          setCurrentLevel(tel.level);
-        }
-      }
-      if (tel.gold != null && tel.gold >= 0 && tel.gold <= 199) {
-        const isFirstLock = st.gold === null;
-        if (st.gold === tel.gold) {
-          st.goldCount += 1;
-        } else {
-          st.gold = tel.gold;
-          st.goldCount = 1;
-        }
-        if (isFirstLock || st.goldCount >= 2 || (tel.goldConfidence ?? 0) >= 0.75) {
-          setCurrentGold(tel.gold);
-        }
-      }
+    if (autoSyncTelemetryRef.current) {
+      const now = Date.now();
+      setReadings((prev) => applyDetectedTelemetry(prev, frame.telemetry, manualHold.current, now));
     }
   }, []);
 
@@ -238,26 +186,26 @@ export const App: React.FC = () => {
       });
   }, [api, accumulatePoolFromFrame]);
 
-  const handleStageChange = useCallback((nextStage: number) => {
-    manualOverrideUntilRef.current = Date.now() + 20_000;
-    setStageNum(nextStage);
-    setCurrentLevel(DEFAULT_LEVEL_BY_STAGE[nextStage] ?? 6);
-    setCurrentRound(getDefaultRoundForStage(nextStage, s19Ref.current?.rules.economy_benchmarks));
+  const handleManualRoundChange = useCallback((round: string) => {
+    if (!validRound(round)) return;
+    manualHold.current.round = Date.now() + 20_000;
+    setReadings((prev) => ({ ...prev, round: { value: round, source: 'manual' } }));
   }, []);
 
-  const handleManualLevelChange = useCallback((lv: number) => {
-    manualOverrideUntilRef.current = Date.now() + 20_000;
-    setCurrentLevel(lv);
+  const handleStageChange = useCallback((stage: number) => {
+    handleManualRoundChange(stage === 1 ? '1-1' : getDefaultRoundForStage(stage, s19Ref.current?.rules.economy_benchmarks));
+  }, [handleManualRoundChange]);
+
+  const handleManualLevelChange = useCallback((level: number) => {
+    if (!Number.isInteger(level) || level < 2 || level > 10) return;
+    manualHold.current.level = Date.now() + 20_000;
+    setReadings((prev) => ({ ...prev, level: { value: level, source: 'manual' } }));
   }, []);
 
-  const handleManualRoundChange = useCallback((r: string) => {
-    manualOverrideUntilRef.current = Date.now() + 20_000;
-    setCurrentRound(r);
-  }, []);
-
-  const handleManualGoldChange = useCallback((g: number) => {
-    manualOverrideUntilRef.current = Date.now() + 20_000;
-    setCurrentGold(g);
+  const handleManualGoldChange = useCallback((gold: number) => {
+    if (!Number.isInteger(gold) || gold < 0 || gold > 199) return;
+    manualHold.current.gold = Date.now() + 20_000;
+    setReadings((prev) => ({ ...prev, gold: { value: gold, source: 'manual' } }));
   }, []);
 
   const handleAddBoardUnit = useCallback((id: string) => {
@@ -275,7 +223,7 @@ export const App: React.FC = () => {
   }, [s19, selectedComponentIds]);
 
   const recommendationResult = useMemo(() => {
-    if (!s19 || !liveStats) {
+    if (!s19 || !liveStats || !stageNum || !currentLevel) {
       return {
         recommendations: [],
         viableRecommendations: [],
@@ -291,10 +239,12 @@ export const App: React.FC = () => {
       currentLevel,
       selectedComponentIds,
       boardUnitIds,
+      benchUnitIds,
+      currentHp,
       poolChampionIds: poolUnitIds,
       detection,
       pinnedCompId: config?.pinnedCompId || null,
-      goldPr: goldEvaluation.pr,
+      goldPr: hasEconomy ? goldEvaluation.pr : undefined,
     });
   }, [
     s19,
@@ -303,6 +253,9 @@ export const App: React.FC = () => {
     currentLevel,
     selectedComponentIds,
     boardUnitIds,
+    benchUnitIds,
+    currentHp,
+    hasEconomy,
     poolUnitIds,
     detection,
     config?.pinnedCompId,
@@ -312,15 +265,48 @@ export const App: React.FC = () => {
   const routeTreeRef = useRef(recommendationResult.routeTree);
   routeTreeRef.current = recommendationResult.routeTree;
 
-  // Sync recommended transition / item-holder units to Electron floating HUD
+  const pinnedCompId = config?.pinnedCompId ?? null;
+  const pinnedRoute = recommendationResult.recommendations.find((route) => route.comp.id === pinnedCompId);
+  const pinnedComp = useMemo(() => {
+    const live = pinnedRoute?.comp ?? liveStats?.liveComps.find((comp) => comp.id === pinnedCompId);
+    if (live) return live;
+    const guide = s19?.comps.comps.find((comp) => comp.id === pinnedCompId);
+    return s19 && guide ? targetFromGuide(guide, s19) : undefined;
+  }, [pinnedRoute?.comp, liveStats, pinnedCompId, s19]);
+  const detectedItems = detection?.items;
+  const lockedPlan = useMemo(() => {
+    if (!s19 || !pinnedComp) return null;
+    const componentIds = new Set(s19.catalog.components.map((item) => item.id));
+    const autoComponents = (detectedItems ?? []).filter((item) => componentIds.has(item.itemId)).map((item) => item.itemId);
+    const chosen = countUnits(selectedComponentIds);
+    for (const [id, count] of countUnits(autoComponents)) chosen.set(id, Math.max(count, chosen.get(id) ?? 0));
+    return computeLockedPlan({
+      comp: pinnedComp,
+      round: readings.round.value,
+      level: readings.level.value,
+      gold: readings.gold.value,
+      hp: currentHp,
+      boardUnitIds,
+      benchUnitIds,
+      shop: detection?.shop ?? [],
+      transitionUnitIds: pinnedRoute?.transitionBoard.units.map((unit) => unit.championId) ?? [],
+      roadmap: pinnedRoute?.roadmap,
+      componentIds: [...chosen].flatMap(([id, count]) => Array<string>(count).fill(id)),
+      equippedItemIds: (detectedItems ?? []).map((item) => item.itemId),
+      s19,
+    });
+  }, [s19, pinnedComp, pinnedRoute, readings, currentHp, boardUnitIds, benchUnitIds, detection, detectedItems, selectedComponentIds]);
+
+  const transitionKey = [...(lockedPlan?.transitionUnitIds ?? [])].sort().join('|');
+  const configReady = config != null;
   useEffect(() => {
-    const ids = recommendationResult.routeTree?.transitionHighlightIds || [];
-    void api.setTransitionUnits(ids);
-  }, [api, recommendationResult.routeTree]);
+    if (!configReady) return;
+    void api.setTransitionUnits(transitionKey ? transitionKey.split('|') : []);
+  }, [api, configReady, pinnedCompId, transitionKey]);
 
   // Live local structured RAG snapshot (used in CompAdvisorTab & ChatTab preview)
   const liveRagResult = useMemo<RagRetrievalResult | null>(() => {
-    if (!s19 || !liveStats) return null;
+    if (!s19 || !liveStats || !hasEconomy) return null;
     return retrieveLocalRagContext({
       query: `${stageLabel} 過渡 進牌 路線 裝備`,
       s19,
@@ -337,6 +323,7 @@ export const App: React.FC = () => {
     s19,
     liveStats,
     stageLabel,
+    hasEconomy,
     stageNum,
     currentLevel,
     goldEvaluation,
@@ -346,16 +333,21 @@ export const App: React.FC = () => {
   ]);
 
   const buildDetectedSummary = useCallback((): string | undefined => {
+    const { readings, currentHp, benchUnitIds } = matchRef.current;
+    const nameById = new Map(s19Ref.current?.catalog.champions.map((unit) => [unit.id, unit.name]));
+    const list = (ids: string[]) => [...countUnits(ids)].map(([id, count]) => `${nameById.get(id) ?? id}×${count}`).join('、');
+    const value = (reading: MatchReadings[keyof MatchReadings]) =>
+      reading.value == null ? '未偵測' : `${reading.value}（${reading.source === 'auto' ? '自動' : '手動'}）`;
+    const parts = [
+      `回合 ${value(readings.round)}／等級 ${value(readings.level)}／金錢 ${value(readings.gold)}`,
+      `血量 ${currentHp == null ? '未偵測' : `${currentHp}（手動）`}`,
+      `上場（手動）${list(boardUnitIdsRef.current) || '尚未登記'}`,
+      `備戰區（手動）${list(benchUnitIds) || '尚未登記'}`,
+    ];
     const det = detectionRef.current;
-    if (!det) return undefined;
-    const parts: string[] = [];
-    if (det.telemetry && (det.telemetry.round || det.telemetry.level != null || det.telemetry.gold != null)) {
-      parts.push(
-        `即時HUD：${det.telemetry.round ?? '?'} / Lv${det.telemetry.level ?? '?'} / ${det.telemetry.gold ?? '?'}金`
-      );
-    }
+    if (!det) return parts.join('｜');
     if (det.activeTraits?.length) {
-      parts.push(`場上羈絆：${det.activeTraits.map((t) => `${t.count ?? ''}${t.name}`).join('、')}`);
+      parts.push(`場上羈絆（自動）${det.activeTraits.map((t) => `${t.count ?? '?'} ${t.name}`).join('、')}`);
     }
     const shopChamps = det.shop
       .filter((s) => s.championId && s.name)
@@ -411,7 +403,7 @@ export const App: React.FC = () => {
         const compNames = compIdsRef.current.map((id) => compNameMap.get(id) || id);
 
         let ragContext: string | undefined;
-        if (s19Ref.current && liveStatsRef.current) {
+        if (s19Ref.current && liveStatsRef.current && matchRef.current.hasEconomy) {
           const retrieved = retrieveLocalRagContext({
             query: text,
             s19: s19Ref.current,
@@ -489,16 +481,20 @@ export const App: React.FC = () => {
     setBugError(null);
     try {
       const tree = routeTreeRef.current;
+      const match = matchRef.current;
       const uiState: BugReportUiSnapshot = {
         activeTab: activeTabRef.current,
-        stageNum: stageNumRef.current,
-        currentRound: roundRef.current,
-        currentLevel: levelRef.current,
-        currentGold: goldRef.current,
-        goldPr: goldEvalRef.current.pr,
-        goldVerdict: goldEvalRef.current.verdictLabel,
+        stageNum: match.readings.round.value ? Number(match.readings.round.value[0]) : null,
+        currentRound: match.readings.round.value,
+        currentLevel: match.readings.level.value,
+        currentGold: match.readings.gold.value,
+        currentHp: match.currentHp,
+        readings: match.readings,
+        goldPr: match.hasEconomy ? goldEvalRef.current.pr : undefined,
+        goldVerdict: match.hasEconomy ? goldEvalRef.current.verdictLabel : undefined,
         selectedComponentIds: [...compIdsRef.current],
         boardUnitIds: [...boardUnitIdsRef.current],
+        benchUnitIds: [...match.benchUnitIds],
         poolUnitIds: [...poolUnitIdsRef.current],
         pinnedCompId: configRef.current?.pinnedCompId || null,
         topBranchesSummary: tree?.branches.slice(0, 3).map((b) => ({
@@ -653,8 +649,19 @@ export const App: React.FC = () => {
 
   const handleSelectComp = useCallback(
     async (comp: LiveCompStat) => {
-      const updated = await api.setPinnedComp(comp.id);
-      setConfig(updated);
+      try {
+        const updated = await api.setPinnedComp(comp.id);
+        setConfig(updated);
+        setActiveTab('live');
+        const copied = Boolean(comp.teamCode) && await api.copyText(comp.teamCode).catch(() => false);
+        setLockNotice(copied
+          ? `已鎖定《${comp.name}》並複製隊伍代碼，可貼入遊戲隊伍規劃器`
+          : `已鎖定《${comp.name}》，請使用「複製代碼」重試`);
+      } catch {
+        setLockNotice(`無法鎖定《${comp.name}》，請重試`);
+      }
+      if (lockNoticeTimer.current != null) window.clearTimeout(lockNoticeTimer.current);
+      lockNoticeTimer.current = window.setTimeout(() => setLockNotice(null), 3600);
     },
     [api]
   );
@@ -885,13 +892,13 @@ export const App: React.FC = () => {
         </button>
       )}
 
-      <nav className={`nav-tabs ${isAndroid ? 'four-cols' : 'five-cols'}`}>
+      <nav className={`nav-tabs ${isAndroid ? 'four-cols' : 'five-cols'} ${config.pinnedCompId ? 'locked' : ''}`}>
         <button className={`nav-tab ${activeTab === 'live' ? 'active' : ''}`} onClick={() => setActiveTab('live')}>
           <Radar size={12} /> {isAndroid ? '實戰' : '自動'}
         </button>
-        <button className={`nav-tab ${activeTab === 'advisor' ? 'active' : ''}`} onClick={() => setActiveTab('advisor')}>
+        {!config.pinnedCompId && <button className={`nav-tab ${activeTab === 'advisor' ? 'active' : ''}`} onClick={() => setActiveTab('advisor')}>
           <Compass size={12} /> {isAndroid ? '全部路線' : '定陣'}
-        </button>
+        </button>}
         <button className={`nav-tab ${activeTab === 'stats' ? 'active' : ''}`} onClick={() => setActiveTab('stats')}>
           <BarChart3 size={12} /> 數據
         </button>
@@ -905,26 +912,41 @@ export const App: React.FC = () => {
         </button>
       </nav>
 
-      {activeTab === 'live' && (
+      {lockNotice && <div className="card card-gold" role="status">{lockNotice}</div>}
+
+      {(activeTab === 'live' || (activeTab === 'advisor' && config.pinnedCompId)) && (
         <LiveHudTab
           s19={s19}
           liveStats={liveStats}
           config={config}
           detection={detection}
-          stageNum={stageNum}
-          currentLevel={currentLevel}
-          goldEvaluation={goldEvaluation}
+          readings={readings}
+          currentHp={currentHp}
+          goldEvaluation={hasEconomy ? goldEvaluation : null}
           boardUnitIds={boardUnitIds}
+          benchUnitIds={benchUnitIds}
+          selectedComponentIds={selectedComponentIds}
+          lockedPlan={lockedPlan}
+          pinnedComp={pinnedComp}
           autoSyncTelemetry={autoSyncTelemetry}
           recommendationResult={recommendationResult}
           onToggleAutoSyncTelemetry={setAutoSyncTelemetry}
-          onChangeStage={handleStageChange}
           onChangeLevel={handleManualLevelChange}
           onChangeRound={handleManualRoundChange}
           onChangeGold={handleManualGoldChange}
+          onChangeHp={setCurrentHp}
           onAddBoardUnit={handleAddBoardUnit}
           onRemoveBoardUnit={handleRemoveBoardUnit}
-          onClearBoardUnits={() => setBoardUnitIds([])}
+          onAddBenchUnit={(id) => setBenchUnitIds((prev) => [...prev, id])}
+          onRemoveBenchUnit={(id) => setBenchUnitIds((prev) => {
+            const index = prev.lastIndexOf(id);
+            return prev.filter((_, current) => current !== index);
+          })}
+          onChangeComponentCount={(id, delta) => setSelectedComponentIds((prev) => {
+            if (delta > 0) return [...prev, id];
+            const index = prev.lastIndexOf(id);
+            return prev.filter((_, current) => current !== index);
+          })}
           onToggleAutoScan={async (enabled) => {
             const updated = await api.setAutoScan(enabled);
             setConfig(updated);
@@ -950,17 +972,16 @@ export const App: React.FC = () => {
             setConfig(updated);
           }}
           onOpenAdvisorTab={() => setActiveTab('advisor')}
-          onOpenStatsTab={() => setActiveTab('stats')}
           onAskAiWithContext={() => setActiveTab('chat')}
         />
       )}
 
-      {activeTab === 'advisor' && (
+      {activeTab === 'advisor' && !config.pinnedCompId && (
         <CompAdvisorTab
           s19={s19}
           stageNum={stageNum}
           currentLevel={currentLevel}
-          goldEvaluation={goldEvaluation}
+          goldEvaluation={hasEconomy ? goldEvaluation : null}
           selectedComponentIds={selectedComponentIds}
           boardUnitIds={boardUnitIds}
           poolUnitIds={poolUnitIds}
@@ -996,8 +1017,9 @@ export const App: React.FC = () => {
             setLiveStats(fresh);
           }}
           onSetPinnedComp={async (compId) => {
-            const updated = await api.setPinnedComp(compId);
-            setConfig(updated);
+            const comp = liveStats.liveComps.find((item) => item.id === compId);
+            if (comp) await handleSelectComp(comp);
+            else setConfig(await api.setPinnedComp(compId));
           }}
         />
       )}
@@ -1062,11 +1084,7 @@ export const App: React.FC = () => {
 
       <footer className="status-bar">
         <span>
-          {isElectronRuntime() ? (config.autoScanEnabled ? '🟢 自動' : '⚪ 暫停') : '預覽'} · {currentRound} Lv
-          {currentLevel} ·{' '}
-          <strong style={{ color: goldEvaluation.statusColor }}>
-            {currentGold}金 PR{goldEvaluation.pr}
-          </strong>
+          {isElectronRuntime() ? (config.autoScanEnabled ? '🟢 自動掃描' : '⚪ 暫停') : '預覽'} · {stageContextFull}
         </span>
         {isAndroid ? (
           <span>📱 點「穿透」可隔板操作棋盤 · 點「浮球」收合</span>

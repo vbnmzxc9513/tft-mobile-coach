@@ -12,12 +12,28 @@ export interface DiagnosticLogEntry {
   message: string;
 }
 
+export type ReadingSource = 'auto' | 'manual' | 'unverified';
+
+export interface SourcedReading<T> {
+  value: T | null;
+  source: ReadingSource;
+}
+
+export interface MatchReadings {
+  round: SourcedReading<string>;
+  level: SourcedReading<number>;
+  gold: SourcedReading<number>;
+}
+
 export interface BugReportUiSnapshot {
   activeTab: string;
-  stageNum: number;
-  currentRound: string;
-  currentLevel: number;
-  currentGold: number;
+  stageNum: number | null;
+  currentRound: string | null;
+  currentLevel: number | null;
+  currentGold: number | null;
+  currentHp: number | null;
+  benchUnitIds: string[];
+  readings: MatchReadings;
   goldPr?: number;
   goldVerdict?: string;
   selectedComponentIds: string[];
@@ -102,6 +118,8 @@ function buildReadableSummary(payload: Record<string, unknown>): string {
     `--- 玩家盤面狀態 ---`,
     `階段／回合：階段 ${ui.stageNum ?? '?'} · ${ui.currentRound ?? '?'} · Lv${ui.currentLevel ?? '?'}`,
     `金錢／經濟：${ui.currentGold ?? '?'} 金 (PR ${ui.goldPr ?? '?'} · ${ui.goldVerdict ?? '?'})`,
+    `血量：${ui.currentHp ?? '未偵測'}`,
+    `備戰區：${ui.benchUnitIds?.join(', ') || '尚未登記'}`,
     `釘選陣容：${ui.pinnedCompId || '無'}`,
     `散件 (${(ui.selectedComponentIds || []).length})：${(ui.selectedComponentIds || []).join(', ') || '無'}`,
     `盤面棋子 (${(ui.boardUnitIds || []).length})：${(ui.boardUnitIds || []).join(', ') || '無'}`,

@@ -33,7 +33,17 @@ private data class PreparedTemplate(
  * - HUD telemetry (Stage/Round "2-7"/"3-3", Level 2..10, Gold 0..199 via bilinear 8x12 digit templates)
  * All thresholds, digit templates, and edge-anchored ROI coordinates load dynamically from S19/vision-config.json.
  */
-class VisionMatcher(private val dataPackManager: DataPackManager) {
+class VisionMatcher internal constructor(
+    private val visionConfig: () -> JSONObject?,
+    private val fingerprints: () -> JSONObject?,
+    private val dataBundle: () -> JSONObject
+) {
+    constructor(dataPackManager: DataPackManager) : this(
+        dataPackManager::getVisionConfigJson,
+        dataPackManager::getVisualFingerprintsJson,
+        dataPackManager::getS19BundleJson
+    )
+
     private var champTemplates: List<PreparedTemplate> = emptyList()
     private var augTemplates: List<PreparedTemplate> = emptyList()
     private var itemTemplates: List<PreparedTemplate> = emptyList()
@@ -74,9 +84,15 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         NormBox(0.055f, 0.155f + idx * 0.068f, 0.024f, 0.052f, "left")
     }
 
-    private var roundBox = NormBox(0.370f, 0.002f, 0.032f, 0.028f, "center")
+    private val defaultRoundBoxes = listOf(
+        NormBox(0.370f, 0.002f, 0.034f, 0.028f, "center"),
+        NormBox(0.406f, 0.002f, 0.034f, 0.028f, "center")
+    )
+    private var roundBoxes = defaultRoundBoxes
+    private val roundPattern = Regex("^(?:1-[1-4]|[2-7]-[1-7])$")
+    private var useMobileShopTemplates = false
     private var levelBox = NormBox(0.118f, 0.922f, 0.018f, 0.038f, "left")
-    private var goldBox = NormBox(0.946f, 0.874f, 0.040f, 0.056f, "right")
+    private var goldBox = NormBox(0.950f, 0.874f, 0.036f, 0.056f, "right")
 
     private var baseTraitSlots = (0 until 7).map { idx ->
         TraitSlotCfg(
@@ -111,7 +127,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
     }
 
     private fun applyVisionConfig() {
-        val cfg = dataPackManager.getVisionConfigJson() ?: return
+        val cfg = visionConfig() ?: return
         val baseThr = cfg.optJSONObject("thresholds")
         val mob = cfg.optJSONObject("android_landscape")
         val mobThr = mob?.optJSONObject("thresholds")
@@ -139,7 +155,9 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         parseBoxList(mob?.optJSONArray("itemSlots"))?.let { baseItemSlots = it }
 
         val tel = mob?.optJSONObject("telemetry")
-        parseBox(tel?.optJSONObject("roundBox"))?.let { roundBox = it }
+        roundBoxes = parseBoxList(tel?.optJSONArray("roundBoxes"))
+            ?: parseBox(tel?.optJSONObject("roundBox"))?.let(::listOf)
+            ?: defaultRoundBoxes
         parseBox(tel?.optJSONObject("levelBox"))?.let { levelBox = it }
         parseBox(tel?.optJSONObject("goldBox"))?.let { goldBox = it }
 
@@ -168,7 +186,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         loaded = true
         applyVisionConfig()
         try {
-            val bundle = dataPackManager.getS19BundleJson()
+            val bundle = dataBundle()
             val traitsArr = bundle.optJSONObject("catalog")?.optJSONArray("traits")
             val map = HashMap<String, String>()
             if (traitsArr != null) {
@@ -184,7 +202,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
             traitNameMap = emptyMap()
         }
 
-        val fp = dataPackManager.getVisualFingerprintsJson() ?: return false
+        val fp = fingerprints() ?: return false
         val dims = fp.optJSONObject("dims")
         val hasMobileChamps = fp.optJSONObject("champions_mobile")?.let { it.length() > 0 } == true
         if (dims != null) {
@@ -197,31 +215,34 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
             dims.optJSONArray("items")?.let { itemDims = intArrayOf(it.optInt(0, 10), it.optInt(1, 10)) }
             dims.optJSONArray("traits")?.let { traitDims = intArrayOf(it.optInt(0, 10), it.optInt(1, 10)) }
         }
-        champTemplates = prepareTemplates(
-            if (hasMobileChamps) fp.optJSONObject("champions_mobile") else fp.optJSONObject("champions")
-        )
+        useMobileShopTemplates = hasMobileChamps && champDims.contentEquals(intArrayOf(10, 8))
+        champTemplates = if (useMobileShopTemplates) {
+            // Both template sets retain the original champion ID.
+            prepareTemplates(fp.optJSONObject("champions_mobile"), maskMobileShop = true) +
+                prepareTemplates(fp.optJSONObject("champions_mobile_alt"), maskMobileShop = true)
+        } else {
+            prepareTemplates(fp.optJSONObject(if (hasMobileChamps) "champions_mobile" else "champions"))
+        }
         augTemplates = prepareTemplates(fp.optJSONObject("augments"))
         itemTemplates = prepareTemplates(fp.optJSONObject("items"))
         traitTemplates = prepareTemplates(fp.optJSONObject("traits"))
         return champTemplates.isNotEmpty()
     }
 
-    private fun prepareTemplates(obj: JSONObject?): List<PreparedTemplate> {
+    private fun prepareTemplates(obj: JSONObject?, maskMobileShop: Boolean = false): List<PreparedTemplate> {
         if (obj == null) return emptyList()
         val out = ArrayList<PreparedTemplate>(obj.length())
         val keys = obj.keys()
         while (keys.hasNext()) {
             val id = keys.next()
             val arr = obj.optJSONArray(id) ?: continue
-            val n = arr.length()
+            val data = FloatArray(arr.length()) { arr.optDouble(it, 0.0).toFloat() }
+            if (maskMobileShop && data.size != 10 * 8 * 3) continue
+            val raw = if (maskMobileShop) maskShopText(data) else data
+            val n = raw.size
             if (n == 0) continue
             var sum = 0f
-            val raw = FloatArray(n)
-            for (i in 0 until n) {
-                val v = arr.optDouble(i, 0.0).toFloat()
-                raw[i] = v
-                sum += v
-            }
+            for (value in raw) sum += value
             val mean = sum / n
             var sq = 0f
             val zm = FloatArray(n)
@@ -366,6 +387,18 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         return Pair(vec, std)
     }
 
+    private fun maskShopText(rgb: FloatArray): FloatArray {
+        val clean = FloatArray(60 * 3)
+        var out = 0
+        for (gy in 0 until 8) {
+            val start = (gy * 10 + if (gy >= 4) 5 else 0) * 3
+            val end = (gy + 1) * 10 * 3
+            rgb.copyInto(clean, out, start, end)
+            out += end - start
+        }
+        return clean
+    }
+
     private fun bestMatch(
         vec: FloatArray,
         templates: List<PreparedTemplate>,
@@ -414,7 +447,8 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         imgH: Int,
         screenBox: NormBox,
         allowedChars: Set<String>,
-        minConf: Float = digitConfidence
+        minConf: Float = digitConfidence,
+        ignoreShortNoise: Boolean = false
     ): Pair<String, Float>? {
         if (digitTemplates.isEmpty()) return null
         val x0 = max(0, min(imgW - 4, (screenBox.x * imgW).toInt()))
@@ -478,7 +512,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
                 }
             }
         }
-        if (runs.isEmpty() || runs.size > 6) return null
+        if (runs.isEmpty()) return null
         val maxGlyphH = runs.maxOf { it.y1 - it.y0 + 1 }
         if (maxGlyphH < 4) return null
 
@@ -494,12 +528,16 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
                 confSum += 0.90f
                 continue
             }
-            if (gh < maxGlyphH * 0.45f) continue
+            if (gh < maxGlyphH * (if (ignoreShortNoise) 0.62f else 0.45f)) continue
 
             // Bilinear resampling into 8x12 normalized [0..255] patch for crisp small mobile HUD fonts
             val patch = FloatArray(tw * th)
             val denomY = max(1, th - 1).toFloat()
-            val denomX = max(1, tw - 1).toFloat()
+            val scaledWidth = if (gw.toFloat() / gh < 0.42f) {
+                (gw * th.toFloat() / gh + 0.5f).toInt().coerceIn(1, tw)
+            } else tw
+            val offsetX = (tw - scaledWidth + 1) / 2
+            val denomX = max(1, scaledWidth - 1).toFloat()
             val spanY = max(0, gh - 1).toFloat()
             val spanX = max(0, gw - 1).toFloat()
             for (py in 0 until th) {
@@ -507,8 +545,8 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
                 val yLo = fy.toInt().coerceIn(r.y0, r.y1)
                 val yHi = min(r.y1, yLo + 1)
                 val wy = fy - yLo
-                for (px in 0 until tw) {
-                    val fx = r.x0 + (px / denomX) * spanX
+                for (px in 0 until scaledWidth) {
+                    val fx = r.x0 + (if (scaledWidth == 1) 0.5f else px / denomX) * spanX
                     val xLo = fx.toInt().coerceIn(r.x0, r.x1)
                     val xHi = min(r.x1, xLo + 1)
                     val wx = fx - xLo
@@ -518,7 +556,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
                     val v11 = luma[yHi * w + xHi]
                     val interp = (v00 * (1f - wx) + v10 * wx) * (1f - wy) +
                         (v01 * (1f - wx) + v11 * wx) * wy
-                    patch[py * tw + px] = ((interp - minL) * 255f) / range
+                    patch[py * tw + offsetX + px] = ((interp - minL) * 255f) / range
                 }
             }
             val m = bestMatch(patch, digitTemplates, false, allowedChars, stripVariantSuffix = true) ?: return null
@@ -526,7 +564,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
             sb.append(m.first)
             confSum += m.second
         }
-        if (sb.isEmpty()) return null
+        if (sb.isEmpty() || sb.length > 5) return null
         val avgConf = ((confSum / sb.length) * 100).toInt() / 100f
         return Pair(sb.toString(), avgConf)
     }
@@ -599,7 +637,11 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
                 slotObj.put("inTransitionPick", false)
                 slotObj.put("unlockable", false)
             } else {
-                val (vec, std) = samplePatchRgb(pixels, imgW, imgH, box, champDims[0], champDims[1])
+                val inner = if (useMobileShopTemplates) box.copy(
+                    x = box.x + box.w * 0.03f, y = box.y + box.h * 0.03f,
+                    w = box.w * 0.94f, h = box.h * 0.94f
+                ) else box
+                val (vec, std) = samplePatchRgb(pixels, imgW, imgH, inner, champDims[0], champDims[1])
                 if (std < shopMinStd) {
                     slotObj.put("empty", true)
                     slotObj.put("championId", JSONObject.NULL)
@@ -614,7 +656,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
                     slotObj.put("inTransitionPick", false)
                     slotObj.put("unlockable", false)
                 } else {
-                    val m = bestMatch(vec, champTemplates)
+                    val m = bestMatch(if (useMobileShopTemplates) maskShopText(vec) else vec, champTemplates)
                     val score = m?.second ?: 0f
                     val stat = if (m != null && score >= shopConfidence) championsMap.optJSONObject(m.first) else null
                     if (m != null && stat != null) {
@@ -739,11 +781,17 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
         var goldConf = 0.0
 
         if (ready && isLandscape && digitTemplates.isNotEmpty()) {
-            val rRes = recognizeDigitsInBox(pixels, imgW, imgH, projectToScreenNorm(roundBox, imgW, imgH), roundChars)
-            if (rRes != null && Regex("^[1-7]-[1-7]$").matches(rRes.first)) {
-                roundVal = rRes.first
-                stageNumVal = rRes.first.substringBefore('-').toIntOrNull()
-                roundConf = rRes.second.toDouble()
+            for ((index, roundBox) in roundBoxes.withIndex()) {
+                val candidate = recognizeDigitsInBox(
+                    pixels, imgW, imgH, projectToScreenNorm(roundBox, imgW, imgH), roundChars
+                ) ?: continue
+                if (!roundPattern.matches(candidate.first)) continue
+                val stage = candidate.first[0].digitToInt()
+                if (roundBoxes.size == 2 && (stage == 1) != (index == 1)) continue
+                roundVal = candidate.first
+                stageNumVal = stage
+                roundConf = candidate.second.toDouble()
+                break
             }
             val lvRes = recognizeDigitsInBox(pixels, imgW, imgH, projectToScreenNorm(levelBox, imgW, imgH), digitsOnly)
             if (lvRes != null && Regex("^\\d{1,2}$").matches(lvRes.first)) {
@@ -753,7 +801,7 @@ class VisionMatcher(private val dataPackManager: DataPackManager) {
                     levelConf = lvRes.second.toDouble()
                 }
             }
-            val gRes = recognizeDigitsInBox(pixels, imgW, imgH, projectToScreenNorm(goldBox, imgW, imgH), digitsOnly)
+            val gRes = recognizeDigitsInBox(pixels, imgW, imgH, projectToScreenNorm(goldBox, imgW, imgH), digitsOnly, ignoreShortNoise = true)
             if (gRes != null && Regex("^\\d{1,3}$").matches(gRes.first)) {
                 val g = gRes.first.toIntOrNull()
                 if (g != null && g in 0..199) {

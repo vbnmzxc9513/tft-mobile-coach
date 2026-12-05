@@ -365,7 +365,8 @@ class LocalVisionMatcher {
     luma: Float32Array,
     w: number,
     h: number,
-    allowedChars: Set<string>
+    allowedChars: Set<string>,
+    ignoreShortNoise = false
   ): { text: string; confidence: number } | null {
     if (this.digitTemplates.length === 0 || w < 6 || h < 6) return null;
     let minL = 255;
@@ -420,7 +421,7 @@ class LocalVisionMatcher {
         }
       }
     }
-    if (runs.length === 0 || runs.length > 5) return null;
+    if (runs.length === 0) return null;
 
     const maxGlyphH = Math.max(...runs.map((r) => r.y1 - r.y0 + 1));
     if (maxGlyphH < 4) return null;
@@ -437,24 +438,24 @@ class LocalVisionMatcher {
         confSum += 0.9;
         continue;
       }
-      if (gh < maxGlyphH * 0.45) continue;
+      if (gh < maxGlyphH * (ignoreShortNoise ? 0.62 : 0.45)) continue;
 
       const patch = new Float32Array(tw * th);
+      const scaledWidth = gw / gh < 0.42 ? Math.max(1, Math.min(tw, Math.round(gw * th / gh))) : tw;
+      const offsetX = Math.ceil((tw - scaledWidth) / 2);
       for (let py = 0; py < th; py += 1) {
-        const sy0 = r.y0 + Math.floor((py * gh) / th);
-        const sy1 = Math.max(sy0 + 1, r.y0 + Math.floor(((py + 1) * gh) / th));
-        for (let px = 0; px < tw; px += 1) {
-          const sx0 = r.x0 + Math.floor((px * gw) / tw);
-          const sx1 = Math.max(sx0 + 1, r.x0 + Math.floor(((px + 1) * gw) / tw));
-          let acc = 0;
-          let cnt = 0;
-          for (let sy = sy0; sy < sy1 && sy <= r.y1; sy += 1) {
-            for (let sx = sx0; sx < sx1 && sx <= r.x1; sx += 1) {
-              acc += ((luma[sy * w + sx] - minL) * 255) / range;
-              cnt += 1;
-            }
-          }
-          patch[py * tw + px] = cnt > 0 ? acc / cnt : 0;
+        const fy = r.y0 + py * (gh - 1) / Math.max(1, th - 1);
+        const y0 = Math.floor(fy);
+        const y1 = Math.min(r.y1, y0 + 1);
+        const wy = fy - y0;
+        for (let px = 0; px < scaledWidth; px += 1) {
+          const fx = r.x0 + (scaledWidth === 1 ? 0.5 : px / (scaledWidth - 1)) * (gw - 1);
+          const x0 = Math.floor(fx);
+          const x1 = Math.min(r.x1, x0 + 1);
+          const wx = fx - x0;
+          const top = luma[y0 * w + x0] * (1 - wx) + luma[y0 * w + x1] * wx;
+          const bottom = luma[y1 * w + x0] * (1 - wx) + luma[y1 * w + x1] * wx;
+          patch[py * tw + offsetX + px] = (top * (1 - wy) + bottom * wy - minL) * 255 / range;
         }
       }
       const match = this.matchBest(patch, this.digitTemplates, false, allowedChars);
@@ -462,14 +463,15 @@ class LocalVisionMatcher {
       text += match.id;
       confSum += match.score;
     }
-    if (!text) return null;
+    if (!text || text.length > 5) return null;
     return { text, confidence: Math.round((confSum / text.length) * 100) / 100 };
   }
 
   private recognizeDigitsInBox(
     image: NativeImage,
     box: NormalizedBox | undefined,
-    allowedChars: Set<string>
+    allowedChars: Set<string>,
+    ignoreShortNoise = false
   ): { text: string; confidence: number } | null {
     if (!box || this.digitTemplates.length === 0) return null;
     const size = image.getSize();
@@ -488,7 +490,7 @@ class LocalVisionMatcher {
       const bIdx = i * 4;
       luma[i] = 0.299 * bgra[bIdx + 2] + 0.587 * bgra[bIdx + 1] + 0.114 * bgra[bIdx];
     }
-    return this.recognizeDigitsFromGrayGrid(luma, w, h, allowedChars);
+    return this.recognizeDigitsFromGrayGrid(luma, w, h, allowedChars, ignoreShortNoise);
   }
 
   public analyzeImage(
@@ -660,11 +662,15 @@ class LocalVisionMatcher {
     let goldConfidence = 0;
 
     if (ready && this.digitTemplates.length > 0) {
-      const rRes = this.recognizeDigitsInBox(image, this.telemetryBoxes.roundBox, ROUND_CHARS);
-      if (rRes && /^[1-7]-[1-7]$/.test(rRes.text)) {
-        round = rRes.text;
-        stageNum = Number(rRes.text.split('-')[0]);
-        roundConfidence = rRes.confidence;
+      const roundBoxes = this.telemetryBoxes.roundBoxes?.length
+        ? this.telemetryBoxes.roundBoxes : [this.telemetryBoxes.roundBox];
+      for (const box of roundBoxes) {
+        const candidate = this.recognizeDigitsInBox(image, box, ROUND_CHARS);
+        if (!candidate || !/^(?:1-[1-4]|[2-7]-[1-7])$/.test(candidate.text)) continue;
+        round = candidate.text;
+        stageNum = Number(candidate.text[0]);
+        roundConfidence = candidate.confidence;
+        break;
       }
       const lvRes = this.recognizeDigitsInBox(image, this.telemetryBoxes.levelBox, DIGITS_ONLY);
       if (lvRes && /^\d{1,2}$/.test(lvRes.text)) {
@@ -674,7 +680,7 @@ class LocalVisionMatcher {
           levelConfidence = lvRes.confidence;
         }
       }
-      const gRes = this.recognizeDigitsInBox(image, this.telemetryBoxes.goldBox, DIGITS_ONLY);
+      const gRes = this.recognizeDigitsInBox(image, this.telemetryBoxes.goldBox, DIGITS_ONLY, true);
       if (gRes && /^\d{1,3}$/.test(gRes.text)) {
         const parsedG = Number(gRes.text);
         if (parsedG >= 0 && parsedG <= 199) {

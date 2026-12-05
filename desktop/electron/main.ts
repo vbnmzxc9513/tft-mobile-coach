@@ -84,10 +84,26 @@ function getPinnedUnitIds(cfg: OverlayConfig): Set<string> {
   if (!cfg.pinnedCompId) return new Set();
   const stats = loadLiveStats();
   const liveMatch = stats.liveComps.find((c) => c.id === cfg.pinnedCompId);
-  if (liveMatch) return new Set(liveMatch.units);
+  if (liveMatch) return new Set(liveMatch.builds.length ? liveMatch.builds.map((build) => build.championId) : liveMatch.units);
   const s19 = loadS19Bundle();
   const curated = s19.comps.comps.find((c) => c.id === cfg.pinnedCompId) as { core_units?: string[] } | undefined;
   return new Set(curated?.core_units || []);
+}
+
+function publishDetection(frame: LiveDetectionFrame, cfg: OverlayConfig): LiveDetectionFrame {
+  const pinned = getPinnedUnitIds(cfg);
+  const updated = {
+    ...frame,
+    shop: frame.shop.map((slot) => ({
+      ...slot,
+      inPinnedComp: Boolean(cfg.pinnedCompId && slot.championId && pinned.has(slot.championId)),
+      inTransitionPick: Boolean(cfg.pinnedCompId && slot.championId &&
+        !pinned.has(slot.championId) && transitionUnitIds.has(slot.championId)),
+    })),
+  };
+  lastDetection = updated;
+  broadcast('vision:detection', updated);
+  return updated;
 }
 
 async function performAutoScan(): Promise<LiveDetectionFrame | null> {
@@ -96,17 +112,8 @@ async function performAutoScan(): Promise<LiveDetectionFrame | null> {
   try {
     const cfg = loadConfig();
     const stats = loadLiveStats();
-    const pinned = getPinnedUnitIds(cfg);
-    const frame = await runLiveScreenDetection(
-      stats,
-      pinned,
-      cfg.calibration,
-      cfg.lowSpecMode,
-      transitionUnitIds
-    );
-    lastDetection = frame;
-    broadcast('vision:detection', frame);
-    return frame;
+    const frame = await runLiveScreenDetection(stats, new Set(), cfg.calibration, cfg.lowSpecMode);
+    return publishDetection(frame, loadConfig());
   } catch (err) {
     console.error('Auto-scan error:', err);
     appendDiagnosticLog('error', `Auto-scan error: ${err instanceof Error ? err.message : String(err)}`);
@@ -539,13 +546,15 @@ function registerIpc(): void {
     return updated;
   });
   ipcMain.handle('hud:setPinnedComp', (_event, compId: string | null) => {
+    transitionUnitIds = new Set();
     const updated = saveConfig({ pinnedCompId: compId });
     broadcast('config:changed', updated);
-    void performAutoScan();
+    if (lastDetection) publishDetection(lastDetection, updated);
     return updated;
   });
   ipcMain.handle('hud:setTransitionUnits', (_event, unitIds: string[]) => {
     transitionUnitIds = new Set(Array.isArray(unitIds) ? unitIds : []);
+    if (lastDetection) publishDetection(lastDetection, loadConfig());
     return true;
   });
   ipcMain.handle('hud:updateCalibration', (_event, cal: Partial<HudCalibration>) => {

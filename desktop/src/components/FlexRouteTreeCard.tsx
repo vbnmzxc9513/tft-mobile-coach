@@ -29,10 +29,8 @@ export const FlexRouteTreeCard: React.FC<FlexRouteTreeCardProps> = ({ routeTree,
   const trans = activeBranch.transitionBoard;
 
   const copyCode = async (code: string, key: string, compToPin?: LiveCompStat) => {
-    await getOverlayApi().copyText(code);
-    if (compToPin) {
-      await onSelectComp(compToPin);
-    }
+    if (compToPin) await onSelectComp(compToPin);
+    else await getOverlayApi().copyText(code);
     setCopiedCodeKey(key);
     setTimeout(() => setCopiedCodeKey((prev) => (prev === key ? null : prev)), 2200);
   };

@@ -371,6 +371,19 @@ export interface DetectedItemSlot {
   top4Rate: number | null;
 }
 
+export type ReadingSource = 'auto' | 'manual' | 'unverified';
+
+export interface SourcedReading<T> {
+  value: T | null;
+  source: ReadingSource;
+}
+
+export interface MatchReadings {
+  round: SourcedReading<string>;
+  level: SourcedReading<number>;
+  gold: SourcedReading<number>;
+}
+
 export interface DetectedTelemetry {
   round: string | null;
   stageNum: number | null;
@@ -481,10 +494,13 @@ export interface AppUpdateApplyResult {
 
 export interface BugReportUiSnapshot {
   activeTab: string;
-  stageNum: number;
-  currentRound: string;
-  currentLevel: number;
-  currentGold: number;
+  stageNum: number | null;
+  currentRound: string | null;
+  currentLevel: number | null;
+  currentGold: number | null;
+  currentHp: number | null;
+  benchUnitIds: string[];
+  readings: MatchReadings;
   goldPr?: number;
   goldVerdict?: string;
   selectedComponentIds: string[];

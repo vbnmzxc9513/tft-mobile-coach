@@ -536,15 +536,15 @@ export function buildCompRoadmap(params: {
     {
       stage: 4,
       stageLabel: '階段 4（核心成型）',
-      targetLevelLabel: actLv >= 8 ? '4-1／4-2 拉 Lv8 啟動' : '成型上 Lv7–8 補羈絆',
+      targetLevelLabel: actLv === 8 ? '4-1／4-2 拉 Lv8 啟動' : actLv >= 9 ? 'Lv8 穩血、為 Lv9 存錢' : '成型上 Lv7–8 補羈絆',
       targetGoldLabel: goldTarget(4),
       isCurrent: currentStageNum === 4,
       isSpikeStage: actLv === 8,
       headline:
-        actLv >= 8
-          ? `8 等大抽啟動！抽出 ${mainCarry?.championName || '主C'}＋${mainTank?.championName || '主坦'} 二星鎖血`
-          : '核心三星成型後拉人口補齊大羈絆與副角',
-      detail: actLv >= 8 ? comp.howToPlay.spike : comp.howToPlay.late,
+        actLv === 8
+          ? `在 Lv8 找 ${mainCarry?.championName || '主C'}＋${mainTank?.championName || '主坦'} 二星`
+          : actLv >= 9 ? '在 Lv8 補前排穩血，保留升 9 後的刷牌預算' : '核心升星成型後，拉人口補齊羈絆與副角',
+      detail: actLv === 8 ? comp.howToPlay.spike : actLv >= 9 ? comp.howToPlay.early : comp.howToPlay.late,
       keyUnits: coreUnitsList,
       unlockReminders: unlocksForStage(4),
     },
@@ -558,7 +558,7 @@ export function buildCompRoadmap(params: {
       headline: lateCapUnits.length
         ? `上 9 補 ${lateCapUnits.map((u) => u.name).join('、')} 拉高吃雞上限`
         : '補齊二星前排＋減抗／減療功能裝拚決戰對位',
-      detail: comp.howToPlay.late,
+      detail: actLv >= 9 ? comp.howToPlay.spike : comp.howToPlay.late,
       keyUnits: lateCapUnits.length ? lateCapUnits : coreUnitsList,
       unlockReminders: unlocksForStage(5),
     },

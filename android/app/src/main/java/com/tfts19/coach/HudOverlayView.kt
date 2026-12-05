@@ -42,6 +42,10 @@ class HudOverlayView(context: Context) : View(context) {
         textSize = 9.5f * density
     }
 
+    private fun showShopLabel(frame: JSONObject, slot: JSONObject): Boolean =
+        !slot.isNull("championId") && (!frame.optBoolean("lockedCompActive", false) ||
+            slot.optBoolean("inPinnedComp", false) || slot.optBoolean("inTransitionPick", false))
+
     fun hasDrawableContent(frame: JSONObject?, showCalibrationBoxes: Boolean): Boolean {
         if (frame == null) return false
         if (showCalibrationBoxes) return true
@@ -50,7 +54,7 @@ class HudOverlayView(context: Context) : View(context) {
         if (shop != null) {
             for (i in 0 until shop.length()) {
                 val slot = shop.optJSONObject(i) ?: continue
-                if (!slot.isNull("championId")) return true
+                if (showShopLabel(frame, slot)) return true
             }
         }
         return false
@@ -80,10 +84,10 @@ class HudOverlayView(context: Context) : View(context) {
                 val bh = box.optDouble("h", 0.0).toFloat() * h
 
                 if (showBoxes) {
-                    canvas.drawRect(bx, by, bx + bw, by + bh, guideBoxPaint)
+                    canvas.drawRect(bx - 3f * density, by - 3f * density, bx + bw + 3f * density, by + bh + 3f * density, guideBoxPaint)
                 }
 
-                if (slot.isNull("championId")) continue
+                if (!showShopLabel(frame, slot)) continue
                 val tier = slot.optString("tier", "B")
                 val inPinned = slot.optBoolean("inPinnedComp", false)
                 val inTransition = slot.optBoolean("inTransitionPick", false)
@@ -112,7 +116,7 @@ class HudOverlayView(context: Context) : View(context) {
                 // PC-style bottom shop: place badge right ABOVE the card.
                 val isTopShop = by < h * 0.25f
                 val pillTop = if (isTopShop) {
-                    (by + bh * 1.50f + 4f * density).coerceAtMost(h - pillH - 4f * density)
+                    (by + bh * 1.82f + 4f * density).coerceAtMost(h - pillH - 4f * density)
                 } else {
                     (by - pillH - 4f * density).coerceAtLeast(4f * density)
                 }
@@ -145,7 +149,7 @@ class HudOverlayView(context: Context) : View(context) {
                 val bh = box.optDouble("h", 0.0).toFloat() * h
 
                 if (showBoxes) {
-                    canvas.drawRect(bx, by, bx + bw, by + bh, guideBoxPaint)
+                    canvas.drawRect(bx - 3f * density, by - 3f * density, bx + bw + 3f * density, by + bh + 3f * density, guideBoxPaint)
                 }
                 if (aug.isNull("augmentId")) continue
 
@@ -180,7 +184,7 @@ class HudOverlayView(context: Context) : View(context) {
                     val by = box.optDouble("y", 0.0).toFloat() * h
                     val bw = box.optDouble("w", 0.0).toFloat() * w
                     val bh = box.optDouble("h", 0.0).toFloat() * h
-                    canvas.drawRect(bx, by, bx + bw, by + bh, guideBoxPaint)
+                    canvas.drawRect(bx - 3f * density, by - 3f * density, bx + bw + 3f * density, by + bh + 3f * density, guideBoxPaint)
                 }
             }
         }

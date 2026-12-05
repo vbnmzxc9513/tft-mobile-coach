@@ -16,7 +16,6 @@ import type { LiveCompStat, LiveDetectionFrame, S19DataBundle } from '../types';
 import type { CompRecommendation, StageRecommendationResult } from '../lib/compEngine';
 import type { GoldPrEvaluation } from '../lib/economyEngine';
 import type { RagRetrievalResult } from '../lib/ragRetriever';
-import { getOverlayApi } from '../lib/bridge';
 import { FlexRouteTreeCard } from './FlexRouteTreeCard';
 import { GoldPrCard } from './GoldPrCard';
 import { NextPickPanel } from './NextPickPanel';
@@ -26,7 +25,7 @@ interface CompAdvisorTabProps {
   s19: S19DataBundle;
   stageNum: number;
   currentLevel: number;
-  goldEvaluation: GoldPrEvaluation;
+  goldEvaluation: GoldPrEvaluation | null;
   selectedComponentIds: string[];
   boardUnitIds: string[];
   poolUnitIds: string[];
@@ -107,7 +106,6 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
   }, [hideTooLate, recommendationResult, boardNote]);
 
   const handleSelectAndCopy = async (comp: LiveCompStat) => {
-    await getOverlayApi().copyText(comp.teamCode);
     await onSelectComp(comp);
     setCopiedId(comp.id);
     setTimeout(() => setCopiedId((prev) => (prev === comp.id ? null : prev)), 2500);
@@ -399,7 +397,7 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 7 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#cbd5e1', cursor: 'pointer' }}>
               <input type="checkbox" checked={hideTooLate} onChange={(e) => setHideTooLate(e.target.checked)} />
-              <span>隱藏已過啟動點的陣容（Lv{currentLevel} 過濾）</span>
+              <span>隱藏已過啟動點的陣容（{currentLevel ? `Lv${currentLevel} 過濾` : '等級未偵測'}）</span>
             </label>
             <div style={{ display: 'flex', gap: 5 }}>
               <button className="icon-btn" onClick={() => void onAskAiDirection(boardNote, true)} title="按需截圖問 AI">
@@ -413,13 +411,13 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
         </div>
 
         {/* Full Gold PR & Economy Evaluation Card */}
-        <GoldPrCard
+        {goldEvaluation && <GoldPrCard
           evaluation={goldEvaluation}
           stageNum={stageNum}
           economyConfig={s19.rules.economy_benchmarks}
           onChangeRound={onChangeRound}
           onChangeGold={onChangeGold}
-        />
+        />}
 
         {/* Hybrid Hero: Version A Flex Route Tree + Version C Vertical 4-Stage Roadmap */}
         {recommendationResult.routeTree && (

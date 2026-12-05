@@ -103,6 +103,10 @@ def main():
     fingerprints = read_json(ROOT / current["fingerprints"])
     require(fingerprints.get("set") == current["set"], "fingerprints set mismatch")
     require(len(fingerprints.get("champions", {})) >= 50, "Expected champion visual fingerprints")
+    mobile_alt = fingerprints.get("champions_mobile_alt", {})
+    require(fingerprints["dims"].get("champions_mobile_alt") == [10, 8], "Invalid alternate mobile fingerprint grid")
+    require(len(mobile_alt) >= 93 and "DA_Ziggs19" in mobile_alt, "Missing alternate mobile portraits")
+    require(all(len(vector) == 10 * 8 * 3 for vector in mobile_alt.values()), "Invalid alternate mobile RGB vector")
     if current.get("vision_config"):
         vcfg = read_json(ROOT / current["vision_config"])
         require(len(vcfg.get("desktop_16x9", {}).get("shopSlots", [])) == 5, "vision_config desktop_16x9 must have 5 shopSlots")

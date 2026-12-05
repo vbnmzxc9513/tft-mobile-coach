@@ -134,7 +134,9 @@ export function computeStageCompRecommendations(params: {
   currentStageNum: number; // 2, 3, 4, 5
   currentLevel: number; // 4..9
   selectedComponentIds: string[];
-  boardUnitIds: string[]; // Units currently owned on player's board/bench
+  boardUnitIds: string[];
+  benchUnitIds?: string[];
+  currentHp?: number | null;
   poolChampionIds: string[]; // Accumulated auto-detected shop units
   detection: LiveDetectionFrame | null;
   pinnedCompId: string | null;
@@ -148,6 +150,8 @@ export function computeStageCompRecommendations(params: {
     currentLevel,
     selectedComponentIds,
     boardUnitIds,
+    benchUnitIds = [],
+    currentHp = null,
     poolChampionIds,
     detection,
     pinnedCompId,
@@ -178,7 +182,7 @@ export function computeStageCompRecommendations(params: {
   const effectiveComponents = new Set<string>(effectiveComponentCounts.keys());
 
   // Combine board units + accumulated pool units + currently visible shop units
-  const seenUnits = new Set<string>([...boardUnitIds, ...poolChampionIds]);
+  const seenUnits = new Set<string>([...boardUnitIds, ...benchUnitIds, ...poolChampionIds]);
   if (detection?.shop) {
     for (const slot of detection.shop) {
       if (slot.championId) seenUnits.add(slot.championId);
@@ -257,6 +261,9 @@ export function computeStageCompRecommendations(params: {
         inShopUnitNames.push(uName);
       }
     });
+    const benchFit = Math.min(12, [...new Set(benchUnitIds)].filter((id) => comp.units.includes(id)).length * 3);
+    const survivalFit = currentHp != null && currentHp <= 35 && comp.activationLevel > currentLevel
+      ? -Math.min(15, (comp.activationLevel - currentLevel) * 5) : 0;
     const liveShopBonus = timing.status !== 'too_late' ? Math.min(15, inShopUnitNames.length * 5) : 0;
     const matchedComponentCount = comp.keyComponents.filter((cid) => effectiveComponents.has(cid)).length;
 
@@ -285,7 +292,7 @@ export function computeStageCompRecommendations(params: {
 
     return {
       comp,
-      score: Math.max(10, Math.min(99, Math.round(dual.totalScore + liveTraitBonus + liveShopBonus + keywordBonus))),
+      score: Math.max(10, Math.min(99, Math.round(dual.totalScore + liveTraitBonus + liveShopBonus + keywordBonus + benchFit + survivalFit))),
       transitionScore: Math.max(10, Math.min(99, Math.round(dual.transitionScore + liveTraitBonus * 0.85 + liveShopBonus))),
       endgameScore: dual.endgameScore,
       econFitScore: dual.econFitScore,

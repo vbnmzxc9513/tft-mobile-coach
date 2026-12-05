@@ -54,7 +54,7 @@ export function evaluateShopPickValues({
   }
 
   const source = board.length ? '已登記盤面' : counts.size ? '辨識羈絆' : '無盤面資料';
-  const fullBoard = board.length >= currentLevel;
+  const fullBoard = currentLevel > 0 && board.length >= currentLevel;
   const hasBoard = board.length > 0 || counts.size > 0;
   const missingBoardStats = board.some((id) => !liveStats.champions[id]);
   const values = new Map<number, ShopPickValue>();
