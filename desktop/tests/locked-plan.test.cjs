@@ -4,7 +4,7 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { loadSource } = require('./load-source.cjs');
 const { computeLockedPlan, rankPivotRoutes } = loadSource('src/lib/lockedPlanEngine.ts');
-const { applyDetectedTelemetry, emptyMatchReadings } = loadSource('src/lib/matchReadings.ts');
+const { ageMatchReadings, applyDetectedTelemetry, emptyMatchReadings } = loadSource('src/lib/matchReadings.ts');
 const { LiveHudTab } = loadSource('src/components/LiveHudTab.tsx');
 const { BoardUnitEditor } = loadSource('src/components/BoardUnitEditor.tsx');
 
@@ -102,31 +102,33 @@ test('pivots are opt-in and rank eligible alternatives by board/bench retention'
     [route.comp.id, retention]), [['reuse', 100], ['meta', 0]]);
 });
 
-test('telemetry marks only valid observed values auto, preserves manual input temporarily, and clears missing auto fields', () => {
+test('valid telemetry is timestamped and missed reads keep the last valid values and manual edits', () => {
   assert.equal(emptyMatchReadings.gold.value, null);
-  const auto = applyDetectedTelemetry(emptyMatchReadings, { round: '1-4', level: 2, gold: 0 }, {}, 1);
-  assert.deepEqual(auto.round, { value: '1-4', source: 'auto' });
+  const auto = applyDetectedTelemetry(emptyMatchReadings, { round: '1-4', level: 2, gold: 0, hp: 89 }, {}, 1);
+  assert.deepEqual(auto.round, { value: '1-4', source: 'auto', observedAt: 1 });
   assert.deepEqual(auto.gold, { value: 0, source: 'auto', observedAt: 1 });
   const manual = { ...auto, level: { value: 3, source: 'manual' } };
-  assert.deepEqual(applyDetectedTelemetry(manual, { round: '1-5', level: 4 }, { level: 100 }, 99), {
-    round: { value: null, source: 'unverified' }, gold: { value: 0, source: 'auto_recent', observedAt: 1 }, level: manual.level,
+  assert.deepEqual(applyDetectedTelemetry(manual, { round: '1-5', level: 4, hp: 101 }, { level: 100 }, 99), {
+    round: { ...auto.round, source: 'auto_recent' },
+    gold: { ...auto.gold, source: 'auto_recent' },
+    level: manual.level,
+    hp: { ...auto.hp, source: 'auto_recent' },
   });
-  assert.deepEqual(applyDetectedTelemetry(manual, { level: 5 }, { level: 100 }, 100).level, { value: 5, source: 'auto' });
+  assert.deepEqual(applyDetectedTelemetry(manual, { level: 5 }, { level: 100 }, 100).level,
+    { value: 5, source: 'auto', observedAt: 100 });
 });
 
-test('gold remains a labelled previous reading for 8 seconds without extending its lifetime', () => {
-  const observed = applyDetectedTelemetry(emptyMatchReadings, { round: '2-2', gold: 11 }, {}, 1000);
-  const hidden = applyDetectedTelemetry(observed, { round: '2-2', gold: null }, {}, 3000);
+test('old frames do not refresh the age and a new match clears unobserved data', () => {
+  const observed = applyDetectedTelemetry(emptyMatchReadings, { round: '3-2', gold: 11, hp: 78 }, {}, 1000);
+  const hidden = applyDetectedTelemetry(observed, { round: '3-3', gold: null }, {}, 3000);
   assert.deepEqual(hidden.gold, { value: 11, source: 'auto_recent', observedAt: 1000 });
-  assert.deepEqual(applyDetectedTelemetry(hidden, { gold: 11 }, {}, 4500, 1000).gold, hidden.gold);
-  assert.deepEqual(applyDetectedTelemetry(hidden, undefined, {}, 9000).gold, emptyMatchReadings.gold);
-  assert.deepEqual(applyDetectedTelemetry(hidden, { round: '2-3', gold: null }, {}, 5000).gold, emptyMatchReadings.gold);
-  assert.deepEqual(applyDetectedTelemetry(hidden, { gold: 15 }, {}, 5000).gold,
-    { value: 15, source: 'auto', observedAt: 5000 });
-  const manual = { ...hidden, gold: { value: 23, source: 'manual' } };
-  assert.deepEqual(applyDetectedTelemetry(manual, { gold: 15 }, { gold: 5000 }, 5500, 4500).gold, manual.gold);
+  assert.deepEqual(applyDetectedTelemetry(hidden, { gold: 11 }, {}, 45_000, 1000).gold, hidden.gold);
+  assert.deepEqual(applyDetectedTelemetry(hidden, undefined, {}, 50_000).gold, hidden.gold);
+  assert.deepEqual(ageMatchReadings(observed, 6000).hp, { ...observed.hp, source: 'auto_recent' });
+  assert.deepEqual(applyDetectedTelemetry(hidden, { round: '1-2', level: 2 }, {}, 55_000).gold, emptyMatchReadings.gold);
+  assert.deepEqual(applyDetectedTelemetry(hidden, { hp: 39 }, {}, 5100).hp,
+    { value: 39, source: 'auto', observedAt: 5100 });
 });
-
 test('just reaching two stars does not show a three-star reminder', () => {
   assert.doesNotMatch(plan({ benchUnitIds: ['carry', 'carry'] }).upgradeProgress, /三星/);
   assert.match(plan({ benchUnitIds: Array(6).fill('carry') }).upgradeProgress, /差 2 張三星/);

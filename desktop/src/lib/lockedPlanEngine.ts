@@ -41,6 +41,7 @@ export interface LockedPlanInput {
   gold: number | null;
   hp: number | null;
   boardUnitIds: string[];
+  boardCopyIds?: string[];
   benchUnitIds: string[];
   shop: DetectedShopSlot[];
   transitionUnitIds: string[];
@@ -55,7 +56,7 @@ export function computeLockedPlan(input: LockedPlanInput) {
   const core = new Set(comp.builds.length ? comp.builds.map((unit) => unit.championId) : comp.units);
   const target = new Set(comp.units);
   const transitions = new Set(input.transitionUnitIds.filter((id) => !core.has(id)));
-  const owned = countUnits([...new Set(boardUnitIds), ...benchUnitIds]);
+  const owned = countUnits([...(input.boardCopyIds ?? new Set(boardUnitIds)), ...benchUnitIds]);
   const names = new Map(s19.catalog.champions.map((unit) => [unit.id, unit.name]));
   const missingCore = [...core].filter((id) => !owned.has(id)).map((id) => names.get(id) ?? id);
   const trackedUpgrades = [...owned].filter(([id, count]) =>

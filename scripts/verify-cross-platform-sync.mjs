@@ -111,6 +111,14 @@ if (!visionFile) {
     } else {
       ok(`${visionRel} defines thresholds + 5 desktop_16x9 & 5 android_landscape shopSlots`);
     }
+    const benchBoxesValid = [vcfg.desktop_16x9, vcfg.android_landscape].every((layout) =>
+      layout?.benchSlots?.length === 9 && layout.benchSlots.every((box) =>
+        box.x >= 0 && box.y >= 0 && box.w > 0 && box.h > 0 && box.x + box.w <= 1 && box.y + box.h <= 1));
+    if (!benchBoxesValid || vcfg.android_landscape?.traitTextBox?.anchor !== 'left') {
+      fail(`${visionRel} must define 9 valid benchSlots per layout and a left-anchored mobile traitTextBox`);
+    } else {
+      ok(`${visionRel} defines shared bench slots and the mobile trait OCR crop`);
+    }
     const expectedHash = manifest.sha256?.[visionFile];
     const actualHash = sha256File(visionRel);
     if (!expectedHash || expectedHash !== actualHash) {

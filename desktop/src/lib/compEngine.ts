@@ -138,6 +138,7 @@ export function computeStageCompRecommendations(params: {
   currentLevel: number; // 4..9
   selectedComponentIds: string[];
   boardUnitIds: string[];
+  boardCopyIds?: string[];
   benchUnitIds?: string[];
   currentHp?: number | null;
   gold?: number | null;
@@ -153,6 +154,7 @@ export function computeStageCompRecommendations(params: {
     currentLevel,
     selectedComponentIds,
     boardUnitIds,
+    boardCopyIds,
     benchUnitIds = [],
     currentHp = null,
     gold = null,
@@ -163,7 +165,7 @@ export function computeStageCompRecommendations(params: {
   } = params;
 
   const liveComps = liveStats.liveComps;
-  const evidence = collectExplorationEvidence(s19.catalog, boardUnitIds, benchUnitIds, selectedComponentIds, detection, gold);
+  const evidence = collectExplorationEvidence(s19.catalog, boardUnitIds, benchUnitIds, selectedComponentIds, detection, gold, boardCopyIds);
   const effectiveComponentCounts = evidence.components;
   const effectiveComponents = new Set(effectiveComponentCounts.keys());
   const shopAndBenchIds = new Set([...evidence.affordableShop, ...benchUnitIds]);

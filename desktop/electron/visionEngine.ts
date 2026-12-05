@@ -1,4 +1,5 @@
 import { desktopCapturer, NativeImage, screen } from 'electron';
+import { scanBenchSlot, shopGlow, classifyShopGlow } from './rosterVision';
 import type { HudCalibration } from './configStore';
 import type { LiveStatsBundle } from './liveStatsService';
 import {
@@ -31,6 +32,7 @@ export interface DetectedShopSlot {
   top4Rate: number | null;
   inPinnedComp: boolean;
   inTransitionPick?: boolean;
+  upgradeHighlight?: 'pair' | 'upgrade' | null;
   unlockable: boolean;
 }
 
@@ -75,6 +77,13 @@ export interface DetectedTraitSlot {
   confidence: number;
 }
 
+export interface DetectedBenchSlot {
+  slot: number;
+  occupied: boolean;
+  starLevel: 1 | 2 | 3 | null;
+  confidence: number;
+}
+
 export interface LiveDetectionFrame {
   timestamp: number;
   sourceName: string;
@@ -86,6 +95,10 @@ export interface LiveDetectionFrame {
   items: DetectedItemSlot[];
   telemetry?: DetectedTelemetry;
   activeTraits?: DetectedTraitSlot[];
+  traitPanelVisible?: boolean;
+  hiddenTraitCount?: number;
+  benchSlots?: DetectedBenchSlot[];
+  benchBarVisible?: boolean;
 }
 
 // Standard 16:9 TFT normalized ROI coordinates (fallback defaults; overridden by hot-updatable S19/vision-config.json)
@@ -192,6 +205,8 @@ class LocalVisionMatcher {
   private baseAugmentSlots: NormalizedBox[] = DEFAULT_AUGMENT_SLOTS;
   private baseItemSlots: NormalizedBox[] = DEFAULT_ITEM_BENCH_SLOTS;
   private telemetryBoxes: SharedVisionTelemetryBoxes = DEFAULT_TELEMETRY_BOXES;
+  private benchSlots: NormalizedBox[] = [];
+  private mobileBenchSlots: NormalizedBox[] = [];
   private traitSlots: SharedVisionTraitSlot[] = DEFAULT_TRAIT_SLOTS;
   private thresholds = {
     shopMinStd: 14,
@@ -229,6 +244,8 @@ class LocalVisionMatcher {
     if (desk.augmentSlots?.length === 3) this.baseAugmentSlots = desk.augmentSlots;
     if (desk.itemSlots?.length) this.baseItemSlots = desk.itemSlots;
     if (desk.telemetry) this.telemetryBoxes = { ...DEFAULT_TELEMETRY_BOXES, ...desk.telemetry };
+    this.benchSlots = desk.benchSlots?.length === 9 ? desk.benchSlots : [];
+    this.mobileBenchSlots = cfg.android_landscape?.benchSlots?.length === 9 ? cfg.android_landscape.benchSlots : [];
     if (desk.traitSlots?.length) this.traitSlots = desk.traitSlots;
     if (cfg.digitTemplates?.glyphs) {
       this.digitDims = cfg.digitTemplates.dims || [8, 12];
@@ -747,9 +764,22 @@ class LocalVisionMatcher {
       }
     }
 
+    const size = image.getSize();
+    const pixelData = ready && !augmentModalActive && size.width >= 320 && size.height >= 200 ? image.toBitmap() : null;
+    const pixels = pixelData && pixelData.length === size.width * size.height * 4
+      ? { data: pixelData, width: size.width, height: size.height } : null;
+    const benchBoxes = Math.abs(size.width / size.height - 2.1695) < 0.035 ? this.mobileBenchSlots : this.benchSlots;
+    const benchSlots = pixels && benchBoxes.length === 9 ? benchBoxes.map((box, slot) => scanBenchSlot(pixels, box, slot)) : undefined;
+    if (pixels) {
+      const glows = shop.flatMap((slot) => slot.championId ? [{ slot, signal: shopGlow(pixels, slot.box) }] : []);
+      for (const { slot, signal } of glows) {
+        slot.upgradeHighlight = classifyShopGlow(signal, glows.filter((other) => other.slot !== slot).map((other) => other.signal));
+      }
+    }
+
     // Automatic left-side trait bar scan (polarity-invariant 10x10 shape NCC + count digit)
     const activeTraits: DetectedTraitSlot[] = [];
-    if (ready && this.traits.length > 0) {
+    if (ready && !augmentModalActive && !items.length && this.traits.length > 0) {
       const traitDims = this.dims.traits || [10, 10];
       const seenTraits = new Set<string>();
       this.traitSlots.forEach((slotCfg, idx) => {
@@ -794,6 +824,9 @@ class LocalVisionMatcher {
         goldConfidence,
       },
       activeTraits,
+      traitPanelVisible: activeTraits.length > 0,
+      benchSlots,
+      benchBarVisible: benchSlots && (benchSlots.some((slot) => slot.occupied) || shop.filter((slot) => slot.championId).length >= 2),
     };
   }
 }

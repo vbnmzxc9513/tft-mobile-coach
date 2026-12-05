@@ -9,6 +9,7 @@ export function collectExplorationEvidence(
   selected: string[],
   detection: LiveDetectionFrame | null,
   gold: number | null,
+  boardCopies: string[] = [...new Set(board)],
 ) {
   const champions = new Map(catalog.champions.map((unit) => [unit.id, unit]));
   const recipes = new Map(catalog.craftable_items.map((item) => [item.id, item]));
@@ -34,7 +35,7 @@ export function collectExplorationEvidence(
   return {
     champions, recipes, components, shopCosts, affordableShop, gold,
     board: new Set(board),
-    owned: countUnits([...new Set(board), ...bench]),
+    owned: countUnits([...boardCopies, ...bench]),
     finished: new Set(detectedItems.filter((id) => !componentIds.has(id))),
   };
 }

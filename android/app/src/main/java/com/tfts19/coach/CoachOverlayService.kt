@@ -48,6 +48,10 @@ import androidx.webkit.WebViewAssetLoader
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -89,6 +93,15 @@ class CoachOverlayService : Service() {
     private lateinit var dataPackManager: DataPackManager
     private lateinit var visionMatcher: VisionMatcher
     private val aiClient = AiCoachClient()
+    private val traitTextOcr = TraitTextOcr()
+    private val rosterHistory = RosterFrameHistory()
+    private val rosterSyncBusy = AtomicBoolean(false)
+    private var rosterMatch = -1
+    private var rosterSyncCount = 0
+    private var rosterSyncLast = 0L
+    private var rosterSyncRound = ""
+    private val untrackedBench = mutableMapOf<Int, Long>()
+    private var priorOccupied = emptySet<Int>()
 
     private var hudView: HudOverlayView? = null
     private var bubbleView: View? = null
@@ -114,7 +127,9 @@ class CoachOverlayService : Service() {
     private var capturePixelsH = 0
     private var rowTempBytes = ByteArray(0)
 
-    private val isScanning = AtomicBoolean(false)
+    private val scanMutex = Mutex()
+    private val captureMutex = Mutex()
+    @Volatile private var cleanCaptureActive = false
     private val captureArmed = AtomicBoolean(false)
     @Volatile
     private var pendingCaptureDeferred: CompletableDeferred<Boolean>? = null
@@ -137,7 +152,7 @@ class CoachOverlayService : Service() {
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         configStore = ConfigStore(this)
         dataPackManager = DataPackManager(this)
-        visionMatcher = VisionMatcher(dataPackManager)
+        visionMatcher = VisionMatcher(dataPackManager, traitTextOcr)
         cachedLiveStats = runCatching { dataPackManager.getLiveStatsJson() }.getOrNull()
         val ct = HandlerThread("tft-capture", Process.THREAD_PRIORITY_BACKGROUND)
         ct.start()
@@ -602,7 +617,7 @@ class CoachOverlayService : Service() {
                 }
                 panelContainer?.let { v -> runCatching { windowManager.updateViewLayout(v, p) } }
             }
-            lastDetectionJson?.let { frame ->
+            rosterHistory.attachTo(lastDetectionJson)?.let { frame ->
                 pushEventToWeb("vision:detection", frame.toString())
             }
         } else {
@@ -799,8 +814,8 @@ class CoachOverlayService : Service() {
         }
     }
 
-    private suspend fun captureSingleFrameSuspend(timeoutMs: Long = 350L): Boolean {
-        val handler = captureHandler ?: return false
+    private suspend fun captureSingleFrameSuspend(timeoutMs: Long = 350L): Boolean = captureMutex.withLock {
+        val handler = captureHandler ?: return@withLock false
         val deferred = CompletableDeferred<Boolean>()
 
         handler.post {
@@ -835,7 +850,7 @@ class CoachOverlayService : Service() {
                 pendingCaptureDeferred = null
             }
         }
-        return deferred.await()
+        deferred.await()
     }
 
     private fun snapshotCapturedPixels(): Triple<IntArray, Int, Int>? {
@@ -858,7 +873,7 @@ class CoachOverlayService : Service() {
                 val cfg = configStore.load()
                 val interval = cfg.optLong("scanIntervalMs", 2000L).coerceIn(1000L, 4500L)
                 if (cfg.optBoolean("autoScanEnabled", true) && mediaProjection != null) {
-                    if (!isScanning.get()) {
+                    if (!scanMutex.isLocked) {
                         scope.launch(Dispatchers.Default) { runScanOnceInternal() }
                     }
                 }
@@ -893,13 +908,32 @@ class CoachOverlayService : Service() {
         return emptySet()
     }
 
-    private suspend fun runScanOnceInternal(): JSONObject? {
-        if (!isScanning.compareAndSet(false, true)) return lastDetectionJson
+    private suspend fun captureWithoutCoach(): Triple<IntArray, Int, Int>? {
+        val hidden = withContext(Dispatchers.Main) {
+            cleanCaptureActive = true
+            listOfNotNull(panelContainer, hudView, bubbleView).filter { it.visibility == View.VISIBLE }
+                .onEach { it.visibility = View.INVISIBLE }
+        }
         return try {
-            if (mediaProjection != null) {
-                captureSingleFrameSuspend(350L)
+            // Give the compositor time to remove the overlay before arming one frame.
+            delay(70)
+            if (captureSingleFrameSuspend(550L)) snapshotCapturedPixels() else null
+        } finally {
+            withContext(NonCancellable + Dispatchers.Main) {
+                for (view in hidden) {
+                    if (view.visibility == View.INVISIBLE && view.isAttachedToWindow) view.visibility = View.VISIBLE
+                }
+                cleanCaptureActive = false
             }
-            val snap = snapshotCapturedPixels() ?: return lastDetectionJson
+        }
+    }
+
+    private suspend fun runScanOnceInternal(cleanCapture: Boolean = false): JSONObject? {
+        if (cleanCapture) scanMutex.lock() else if (!scanMutex.tryLock()) return null
+        return try {
+            if (mediaProjection == null) return null
+            val snap = (if (cleanCapture) captureWithoutCoach()
+                else if (captureSingleFrameSuspend()) snapshotCapturedPixels() else null) ?: return null
             val stats = cachedLiveStats ?: runCatching { dataPackManager.getLiveStatsJson() }.getOrNull()?.also { cachedLiveStats = it } ?: return null
             val cfg = configStore.load()
             val cal = cfg.optJSONObject("calibration") ?: JSONObject()
@@ -911,14 +945,103 @@ class CoachOverlayService : Service() {
                 pinnedUnitIds = emptySet(),
                 transitionUnitIds = emptySet(),
                 shopYOffset = cal.optDouble("shopYOffset", 0.0).toFloat(),
-                augmentYOffset = cal.optDouble("augmentYOffset", 0.0).toFloat()
+                augmentYOffset = cal.optDouble("augmentYOffset", 0.0).toFloat(),
+                playerName = cfg.optString("playerName").trim().take(32),
+                cleanCapture = cleanCapture
             )
+            rosterHistory.append(frame)
             publishDetection(frame)
+            if (!cleanCapture) maybeSyncRoster(frame, cfg, snap)
             frame
         } finally {
-            isScanning.set(false)
+            scanMutex.unlock()
         }
     }
+
+    private fun maybeSyncRoster(frame: JSONObject, cfg: JSONObject, snap: Triple<IntArray, Int, Int>) {
+        if (!cfg.optBoolean("autoVlmRosterSync") || frame.optBoolean("augmentModalActive")) return
+        val key = if (cfg.optString("provider") == "openai") "openaiApiKey" else "geminiApiKey"
+        if (cfg.optString(key).isBlank()) return
+        if (rosterMatch != rosterHistory.match) {
+            rosterMatch = rosterHistory.match
+            rosterSyncCount = 0
+            rosterSyncRound = ""
+            untrackedBench.clear()
+            priorOccupied = emptySet()
+            lastRosterShop = null
+        }
+        val telemetry = frame.optJSONObject("telemetry") ?: return
+        val round = telemetry.optString("round")
+        if (!round.matches(Regex("""[1-9]-[1-7]"""))) return
+        val timestamp = frame.optLong("timestamp")
+        val atStageStart = round in setOf("2-1", "3-1", "4-1", "5-1") && round != rosterSyncRound
+        val bench = frame.optJSONArray("benchSlots") ?: JSONArray()
+        val occupied = (0 until bench.length()).filter { bench.getJSONObject(it).optBoolean("occupied") }.toSet()
+        val previous = priorOccupied
+        if (occupied.isNotEmpty()) priorOccupied = occupied
+        val oldShop = lastRosterShop
+        val currentShop = frame.optJSONArray("shop") ?: JSONArray()
+        lastRosterShop = currentShop
+        val observedPurchase = oldShop != null && (0 until currentShop.length()).any { i ->
+            currentShop.getJSONObject(i).optBoolean("empty") && oldShop.optJSONObject(i)?.isNull("championId") == false
+        }
+        if (occupied.isNotEmpty()) {
+            val dropped = untrackedBench.keys.filter { it !in occupied }
+            val added = occupied - previous
+            val movedAt = if (occupied.size == previous.size && dropped.size == 1 && added.size == 1)
+                untrackedBench[dropped.single()] else null
+            dropped.forEach(untrackedBench::remove)
+            if (!observedPurchase) for (slot in added) untrackedBench[slot] = movedAt ?: timestamp
+        }
+        val unknownReady = occupied.any { slot -> untrackedBench[slot]?.let { timestamp - it > 4000 } == true }
+        if ((!atStageStart && !unknownReady) || rosterSyncCount >= 3 ||
+            timestamp - rosterSyncLast <= 45_000 || !rosterSyncBusy.compareAndSet(false, true)) return
+        val match = rosterMatch
+        val signature = rosterFrameSignature(frame)
+        rosterSyncRound = round
+        rosterSyncCount++
+        rosterSyncLast = timestamp
+        untrackedBench.clear()
+        scope.launch {
+            try {
+                val config = configStore.loadForAi()
+                if (!config.optBoolean("autoVlmRosterSync") || config.optString(key).isBlank()) return@launch
+                val champions = dataPackManager.getS19BundleJson().getJSONObject("catalog").getJSONArray("champions")
+                val names = (0 until champions.length()).joinToString("、") { i ->
+                    val unit = champions.getJSONObject(i)
+                    unit.getString("name") + "=" + unit.getString("id")
+                }
+                val bitmap = Bitmap.createBitmap(snap.first, snap.second, snap.third, Bitmap.Config.ARGB_8888)
+                val image = try {
+                    val buffer = ByteArrayOutputStream()
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 78, buffer)
+                    "data:image/jpeg;base64,${Base64.encodeToString(buffer.toByteArray(), Base64.NO_WRAP)}"
+                } finally {
+                    bitmap.recycle()
+                }
+                val prompt = "只辨識自己棋盤與備戰區。備戰區由左到右，不確定或被遮擋就留空或省略。只回傳 JSON："+
+                    """{"board":[{"id":"合法ID","stars":1}],"bench":[{"id":"合法ID","stars":1}]}""" +
+                    "。合法名稱與 ID：$names"
+                val payload = JSONObject().put("mode", "roster_sync")
+                    .put("messages", JSONArray().put(JSONObject().put("text", prompt).put("imageDataUrl", image)))
+                val result = aiClient.askCoach(config, payload)
+                synchronized(this@CoachOverlayService) {
+                    val latest = lastDetectionJson
+                    if (latest != null && result.length <= 12_000 && rosterHistory.match == match &&
+                        rosterFrameSignature(latest) == signature && configStore.load().optBoolean("autoVlmRosterSync")) {
+                        rosterHistory.markReconciled(latest, result)
+                        publishDetection(JSONObject(latest.toString()).put("rosterSync", result))
+                    }
+                }
+            } catch (_: Exception) {
+                // Local roster tracking continues when an optional reconciliation fails.
+            } finally {
+                rosterSyncBusy.set(false)
+            }
+        }
+    }
+
+    private var lastRosterShop: JSONArray? = null
 
     @Synchronized
     private fun publishDetection(frame: JSONObject) {
@@ -939,6 +1062,7 @@ class CoachOverlayService : Service() {
         val showBoxes = cfg.optJSONObject("calibration")?.optBoolean("showBoxes", false) ?: false
         mainHandler.post {
             val hv = hudView ?: return@post
+            if (cleanCaptureActive) return@post
             val shouldShow = showHud && hv.hasDrawableContent(frame, showBoxes)
             hv.visibility = if (shouldShow) View.VISIBLE else View.GONE
             if (shouldShow) hv.updateFrame(frame, showBoxes)
@@ -1038,8 +1162,8 @@ class CoachOverlayService : Service() {
                 applyRuntimeConfig(updated)
                 updated
             }
-            "vision:getLast" -> lastDetectionJson
-            "vision:scanOnce" -> runScanOnceInternal()
+            "vision:getLast" -> rosterHistory.attachTo(lastDetectionJson)
+            "vision:scanOnce" -> runScanOnceInternal(cleanCapture = true)
             "vision:setAutoScan" -> {
                 val updated = configStore.savePartial(JSONObject().put("autoScanEnabled", args.optBoolean("enabled", true)))
                 applyRuntimeConfig(updated)
@@ -1232,6 +1356,7 @@ class CoachOverlayService : Service() {
         isRunning = false
         stopCaptureResources()
         scope.cancel()
+        runCatching { traitTextOcr.close() }
         mainHandler.post {
             hudView?.let { runCatching { windowManager.removeView(it) } }
             bubbleView?.let { runCatching { windowManager.removeView(it) } }

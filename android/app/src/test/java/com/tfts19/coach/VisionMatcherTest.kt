@@ -155,6 +155,102 @@ class VisionMatcherTest {
         }
     }
 
+    @Test fun ocrRecoversExactShopNamesInMiddleAndRightSlotsWhenPortraitsFail() {
+        val slots = mobile.getJSONArray("shopSlots")
+        val pixels = frame()
+        for (index in listOf(2, 4)) {
+            val slot = area(slots.getJSONObject(index))
+            for (y in 0 until slot.h) for (x in 0 until slot.w) {
+                val color = if ((x * 10 / slot.w + y * 8 / slot.h) % 2 == 0) 0xff202020 else 0xffc0c0c0
+                setPixel(pixels, slot.x + x, slot.y + y, color.toInt())
+            }
+        }
+        val before = scan(pixels).getJSONArray("shop")
+        for (index in listOf(2, 4)) {
+            assertTrue(before.getJSONObject(index).isNull("championId"))
+            assertEquals(false, before.getJSONObject(index).getBoolean("empty"))
+        }
+        val fakeOcr = TraitTextRecognizer { _, _, atlasHeight, _ ->
+            listOf(OcrTextLine("希格斯", 6, 18), OcrTextLine("柔依", atlasHeight / 2 + 6, atlasHeight / 2 + 18))
+        }
+        val withOcr = VisionMatcher({ config }, { fingerprints }, { JSONObject().put("catalog", catalog) }, fakeOcr)
+        val after = withOcr.analyzePixels(pixels, width, height, stats, setOf("DA_Ziggs19"), emptySet(),
+            0f, 0f, cleanCapture = true).getJSONArray("shop")
+        assertEquals("DA_Ziggs19", after.getJSONObject(2).getString("championId"))
+        assertEquals(true, after.getJSONObject(2).getBoolean("inPinnedComp"))
+        assertEquals("DA_Zoe19", after.getJSONObject(4).getString("championId"))
+        assertTrue(after.getJSONObject(3).isNull("championId"))
+    }
+
+    @Test fun combatRoundAndHealthUseTheNamedVisiblePlayerRow() {
+        val pixels = frame()
+        val telemetry = mobile.getJSONObject("telemetry")
+        drawText(pixels, telemetry.getJSONObject("combatRoundBox"), "2-7")
+        drawText(pixels, telemetry.getJSONObject("goldBox"), "62", noise = true)
+        val rows = listOf(
+            OcrTextLine("Other", 9, 20, 16), OcrTextLine("100", 23, 32, 52),
+            OcrTextLine("阿皮卡丘勃", 42, 54, 12), OcrTextLine("89", 58, 68, 56),
+            OcrTextLine("Another", 77, 89, 20), OcrTextLine("74", 92, 103, 56),
+        )
+        val fakeOcr = TraitTextRecognizer { _, _, _, crop ->
+            if (crop.x > .8f) rows else emptyList()
+        }
+        val withOcr = VisionMatcher({ config }, { fingerprints }, { JSONObject().put("catalog", catalog) }, fakeOcr)
+        val frame = withOcr.analyzePixels(pixels, width, height, stats, emptySet(), emptySet(), 0f, 0f, "阿皮卡丘勃")
+        assertEquals("2-7", frame.getJSONObject("telemetry").getString("round"))
+        assertEquals(62, frame.getJSONObject("telemetry").getInt("gold"))
+        assertEquals(89, frame.getJSONObject("telemetry").getInt("hp"))
+        assertEquals(null, readOwnHealth(rows, "未顯示的玩家"))
+        assertEquals(null, readOwnHealth(rows.filter { it.text != "89" }, "阿皮卡丘勃"))
+        assertEquals(78, readOwnHealth(listOf(OcrTextLine("阿皮卡丘勃 78", 10, 24, 12)), "阿皮卡丘勃"))
+    }
+
+    @Test fun traitOcrPairsChineseAndEnglishNamesWithCountsAndFoldedRows() {
+        val traits = mapOf("v" to "重裝戰士", "a" to "奧術大師", "i" to "IllBeats",
+            "t" to "True Damage", "k" to "K/DA", "bit" to "8-Bit", "s" to "Ionic Spark")
+        val lines = listOf("重裝戰土", "4 / 6", "IllBeats l/2", "奧術大師", "1", "True Damage 2/3",
+            "K/DA", "1/3", "8-Bit 1/2", "Ionic Spark", "1/3", "1+").mapIndexed { i, text ->
+            OcrTextLine(text, i * 12, i * 12 + 9)
+        }.reversed()
+        val panel = parseTraitOcrLines(lines, traits)
+        assertTrue(panel.visible)
+        assertEquals(1, panel.hiddenTraitCount)
+        assertEquals(mapOf("v" to 4, "i" to 1, "a" to 1, "t" to 2, "k" to 1, "bit" to 1, "s" to 1),
+            panel.traits.associate { it.id to it.count })
+        assertEquals(false, parseTraitOcrLines(lines, traits, itemsVisible = true).visible)
+        assertEquals(false, parseTraitOcrLines(listOf(OcrTextLine("未知", 1, 9)), traits).visible)
+    }
+
+    @Test fun nineBenchRegionsReadBarsAndCopperSilverGoldBadgesAtCaptureSize() {
+        val w = 960
+        val h = 442
+        val pixels = IntArray(w * h) { 0xff171717.toInt() }
+        val boxes = mobile.getJSONArray("benchSlots")
+        val colors = listOf(0xffbf8636.toInt(), 0xffd7e6f3.toInt(), 0xfff5d34f.toInt())
+        for (i in 0 until boxes.length()) {
+            val box = boxes.getJSONObject(i)
+            val x0 = (box.getDouble("x") * w).toInt() + 9
+            val y0 = (box.getDouble("y") * h).toInt() + 9
+            if (i != 4) for (dy in 0..2) for (dx in 0..33) pixels[(y0 + dy) * w + x0 + dx] = 0xff31d34b.toInt()
+            for (dy in 0..3) for (dx in 2..9) pixels[(y0 + dy) * w + x0 - dx] = colors[i % 3]
+        }
+        val observed = matcher.analyzePixels(pixels, w, h, stats, emptySet(), emptySet(), 0f, 0f)
+        val bench = observed.getJSONArray("benchSlots")
+        assertEquals(9, bench.length())
+        assertTrue(observed.getBoolean("benchBarVisible"))
+        for (i in 0 until bench.length()) {
+            val slot = bench.getJSONObject(i)
+            assertEquals(i != 4, slot.getBoolean("occupied"))
+            assertEquals(if (i == 4) 0 else i % 3 + 1, slot.optInt("starLevel", 0))
+        }
+    }
+
+    @Test fun shopGlowRequiresAVisibleIncreaseOverPeerFrames() {
+        assertEquals(null, classifyShopGlow(GlowSignal(.30, .0), listOf(GlowSignal(.29, .0), GlowSignal(.28, .0))))
+        assertEquals("upgrade", classifyShopGlow(GlowSignal(.45, .05), listOf(GlowSignal(.12, .06), GlowSignal(.08, .03))))
+        assertEquals("pair", classifyShopGlow(GlowSignal(.08, .40), listOf(GlowSignal(.1, .05), GlowSignal(.08, .05))))
+    }
+
     @Test fun realScreenshotsMatchAtNativeAndCaptureSize() {
         val manifestPath = System.getenv("TFT_VISION_SCREENSHOT_MANIFEST")
         assumeTrue("Set TFT_VISION_SCREENSHOT_MANIFEST to enable the real-frame suite", !manifestPath.isNullOrBlank())

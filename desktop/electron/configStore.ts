@@ -22,6 +22,8 @@ export interface OverlayConfig {
   alwaysOnTop: boolean;
   // Non-LLM automation settings
   autoScanEnabled: boolean;
+  autoVlmRosterSync: boolean;
+  playerName: string;
   scanIntervalMs: number;
   showOnScreenHud: boolean;
   lowSpecMode: boolean;
@@ -47,6 +49,8 @@ export const DEFAULT_CONFIG: OverlayConfig = {
   autoSendOnHotkey: true,
   alwaysOnTop: true,
   autoScanEnabled: true,
+  autoVlmRosterSync: false,
+  playerName: '',
   scanIntervalMs: 1600,
   showOnScreenHud: true,
   lowSpecMode: true,
@@ -125,6 +129,8 @@ export function loadConfig(): OverlayConfig {
       opacity: typeof raw.opacity === 'number' ? Math.min(1.0, Math.max(0.25, raw.opacity)) : DEFAULT_CONFIG.opacity,
       autoSendOnHotkey: typeof raw.autoSendOnHotkey === 'boolean' ? raw.autoSendOnHotkey : DEFAULT_CONFIG.autoSendOnHotkey,
       alwaysOnTop: typeof raw.alwaysOnTop === 'boolean' ? raw.alwaysOnTop : DEFAULT_CONFIG.alwaysOnTop,
+      autoVlmRosterSync: raw.autoVlmRosterSync === true,
+      playerName: typeof raw.playerName === 'string' ? raw.playerName.trim().slice(0, 32) : '',
       autoScanEnabled: typeof raw.autoScanEnabled === 'boolean' ? raw.autoScanEnabled : DEFAULT_CONFIG.autoScanEnabled,
       scanIntervalMs:
         typeof raw.scanIntervalMs === 'number'
@@ -187,6 +193,8 @@ export function saveConfig(next: Partial<OverlayConfig>): OverlayConfig {
     autoSendOnHotkey: merged.autoSendOnHotkey,
     alwaysOnTop: merged.alwaysOnTop,
     autoScanEnabled: merged.autoScanEnabled,
+    autoVlmRosterSync: merged.autoVlmRosterSync === true,
+    playerName: merged.playerName.trim().slice(0, 32),
     scanIntervalMs: merged.scanIntervalMs,
     showOnScreenHud: merged.showOnScreenHud,
     lowSpecMode: merged.lowSpecMode,

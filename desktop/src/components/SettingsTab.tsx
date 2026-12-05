@@ -1,3 +1,4 @@
+import { isAndroidRuntime } from '../lib/bridge';
 import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
@@ -359,6 +360,13 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
             </span>
           </div>
 
+          {isAndroidRuntime() && <label className="field">
+            <span>遊戲內玩家名稱（自動讀血量）</span>
+            <input value={draft.playerName ?? ''} maxLength={32} autoComplete="off"
+              onChange={(event) => setDraft({ ...draft, playerName: event.target.value })} />
+            <small>填寫右側玩家列表上的名稱。列表可見時才會更新你的血量。</small>
+          </label>}
+
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, cursor: 'pointer' }}>
             <input
               type="checkbox"
@@ -409,6 +417,14 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               <KeyRound size={12} /> 按需 AI 問答設定（選填，不影響自動偵測與數據榜單）
             </span>
           </div>
+
+          <label className="field">
+            <span><input type="checkbox" checked={draft.autoVlmRosterSync === true}
+              onChange={(event) => setDraft({ ...draft, autoVlmRosterSync: event.target.checked })} />
+              階段切換／開球後自動用 AI 對帳盤面與備戰區
+            </span>
+            <small>需先設定 API Key。開啟後會傳送遊戲截圖給所選服務商，每場最多 3 次，可能產生費用。</small>
+          </label>
 
           <div className="chip-row" style={{ marginBottom: 10 }}>
             <button

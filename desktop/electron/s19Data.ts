@@ -187,6 +187,8 @@ export interface SharedVisionLayout {
   itemSlots?: SharedVisionBox[];
   telemetry?: SharedVisionTelemetryBoxes;
   traitSlots?: SharedVisionTraitSlot[];
+  traitTextBox?: SharedVisionBox;
+  benchSlots?: SharedVisionBox[];
 }
 
 export interface SharedVisionConfig {

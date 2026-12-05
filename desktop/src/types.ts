@@ -18,6 +18,8 @@ export interface OverlayConfig {
   autoSendOnHotkey: boolean;
   alwaysOnTop: boolean;
   autoScanEnabled: boolean;
+  autoVlmRosterSync: boolean;
+  playerName: string;
   scanIntervalMs: number;
   showOnScreenHud: boolean;
   lowSpecMode: boolean;
@@ -346,6 +348,7 @@ export interface DetectedShopSlot {
   top4Rate: number | null;
   inPinnedComp: boolean;
   inTransitionPick?: boolean;
+  upgradeHighlight?: 'pair' | 'upgrade' | null;
   unlockable: boolean;
 }
 
@@ -371,7 +374,7 @@ export interface DetectedItemSlot {
   top4Rate: number | null;
 }
 
-export type ReadingSource = 'auto' | 'auto_recent' | 'manual' | 'unverified';
+export type ReadingSource = 'auto' | 'auto_recent' | 'manual' | 'inferred' | 'unverified';
 
 export interface SourcedReading<T> {
   value: T | null;
@@ -383,6 +386,7 @@ export interface MatchReadings {
   round: SourcedReading<string>;
   level: SourcedReading<number>;
   gold: SourcedReading<number>;
+  hp: SourcedReading<number>;
 }
 
 export interface DetectedTelemetry {
@@ -393,6 +397,7 @@ export interface DetectedTelemetry {
   roundConfidence: number;
   levelConfidence: number;
   goldConfidence: number;
+  hp?: number | null;
 }
 
 export interface DetectedTraitSlot {
@@ -401,6 +406,13 @@ export interface DetectedTraitSlot {
   traitId: string;
   name: string;
   count: number | null;
+  confidence: number;
+}
+
+export interface DetectedBenchSlot {
+  slot: number;
+  occupied: boolean;
+  starLevel: 1 | 2 | 3 | null;
   confidence: number;
 }
 
@@ -415,6 +427,12 @@ export interface LiveDetectionFrame {
   items: DetectedItemSlot[];
   telemetry?: DetectedTelemetry;
   activeTraits?: DetectedTraitSlot[];
+  traitPanelVisible?: boolean;
+  hiddenTraitCount?: number;
+  benchSlots?: DetectedBenchSlot[];
+  benchBarVisible?: boolean;
+  rosterHistory?: LiveDetectionFrame[];
+  rosterSync?: unknown;
 }
 
 export interface ChatTurn {
@@ -443,7 +461,7 @@ export interface AskCoachPayload {
   detectedSummary?: string;
   pinnedCompSummary?: string;
   ragContext?: string;
-  mode?: 'chat' | 'comp_direction';
+  mode?: 'chat' | 'comp_direction' | 'roster_sync';
 }
 
 export interface DataPackUpdatedEvent {
@@ -507,6 +525,11 @@ export interface BugReportUiSnapshot {
   selectedComponentIds: string[];
   boardUnitIds: string[];
   poolUnitIds: string[];
+  unknownBenchCount?: number;
+  boardSource?: ReadingSource;
+  benchSource?: ReadingSource;
+  inferredBoard?: import('./lib/boardInferenceEngine').BoardInferenceResult | null;
+  benchSlots?: DetectedBenchSlot[];
   pinnedCompId: string | null;
   topBranchesSummary?: Array<{
     id: string;

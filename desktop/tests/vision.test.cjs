@@ -79,3 +79,28 @@ test('gold OCR uses the middle strokes to distinguish a flat-top 3 from a close 
   assert.equal(localVisionMatcher.recognizeDigitsFromGrayGrid(pixels, width, height, digits)?.text, '5');
   assert.equal(localVisionMatcher.recognizeDigitsFromGrayGrid(pixels, width, height, digits, true, 'gold')?.text, '3');
 });
+
+test('desktop bench pixels use the shared nine-slot layout and classify star badges', () => {
+  const { scanBenchSlot, classifyShopGlow } = loadSource('electron/rosterVision.ts');
+  const width = 960;
+  const height = 540;
+  const data = new Uint8Array(width * height * 4);
+  const stars = [[54, 132, 192], [244, 229, 216], [72, 213, 249]];
+  const boxes = cfg.desktop_16x9.benchSlots;
+  const fill = (x, y, w, h, color) => {
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
+      data.set(color, ((y + dy) * width + x + dx) * 4);
+    }
+  };
+  boxes.forEach((box, slot) => {
+    const x = Math.round(box.x * width) + 8;
+    const y = Math.round(box.y * height) + 10;
+    fill(x - 10, y, 8, 4, stars[slot % 3]);
+    fill(x, y, 33, slot === 4 ? 1 : 3, [72, 208, 39]);
+  });
+  const results = boxes.map((box, slot) => scanBenchSlot({ width, height, data }, box, slot));
+  assert.deepEqual(results.map((slot) => slot.starLevel), [1, 2, 3, 1, null, 3, 1, 2, 3]);
+  assert.equal(results[4].occupied, false);
+  assert.equal(classifyShopGlow({ gold: 0.4, cyan: 0 }, [{ gold: 0.38, cyan: 0 }]), null);
+  assert.equal(classifyShopGlow({ gold: 0.43, cyan: 0 }, [{ gold: 0.07, cyan: 0 }]), 'upgrade');
+});

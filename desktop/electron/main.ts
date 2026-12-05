@@ -45,7 +45,7 @@ let isClickThrough = false;
 let isCompact = false;
 let expandedBounds: { width: number; height: number } = { width: 420, height: 700 };
 let scanTimer: NodeJS.Timeout | null = null;
-let isScanning = false;
+let scanInFlight: Promise<LiveDetectionFrame | null> | null = null;
 let lastDetection: LiveDetectionFrame | null = null;
 let transitionUnitIds: Set<string> = new Set();
 
@@ -106,21 +106,19 @@ function publishDetection(frame: LiveDetectionFrame, cfg: OverlayConfig): LiveDe
   return updated;
 }
 
-async function performAutoScan(): Promise<LiveDetectionFrame | null> {
-  if (isScanning) return lastDetection;
-  isScanning = true;
-  try {
+function performAutoScan(): Promise<LiveDetectionFrame | null> {
+  if (scanInFlight) return scanInFlight;
+  scanInFlight = Promise.resolve().then(async () => {
     const cfg = loadConfig();
     const stats = loadLiveStats();
     const frame = await runLiveScreenDetection(stats, new Set(), cfg.calibration, cfg.lowSpecMode);
     return publishDetection(frame, loadConfig());
-  } catch (err) {
+  }).catch((err: unknown) => {
     console.error('Auto-scan error:', err);
     appendDiagnosticLog('error', `Auto-scan error: ${err instanceof Error ? err.message : String(err)}`);
     return null;
-  } finally {
-    isScanning = false;
-  }
+  }).finally(() => { scanInFlight = null; });
+  return scanInFlight;
 }
 
 function restartAutoScanLoop(): void {
@@ -171,7 +169,7 @@ function updateHudVisibility(visible: boolean): void {
   }
 }
 
-async function captureTftScreen(): Promise<{ imageDataUrl: string; sourceName: string }> {
+async function captureTftScreen(onlyTft = false): Promise<{ imageDataUrl: string; sourceName: string }> {
   const display = screen.getPrimaryDisplay();
   const targetWidth = Math.min(1600, display.size.width);
   const targetHeight = Math.min(900, display.size.height);
@@ -189,8 +187,8 @@ async function captureTftScreen(): Promise<{ imageDataUrl: string; sourceName: s
       fetchWindowIcons: false,
     });
 
-    const { chosen } = pickBestTftCaptureSource(sources);
-    if (!chosen) throw new Error('找不到可擷取的螢幕或遊戲視窗。');
+    const { chosen, tftWindowFound } = pickBestTftCaptureSource(sources);
+    if (!chosen || (onlyTft && !tftWindowFound)) throw new Error('找不到可擷取的遊戲視窗。');
 
     const jpegBuffer = chosen.thumbnail.toJPEG(82);
     return {
@@ -567,7 +565,14 @@ function registerIpc(): void {
 
   // Optional on-demand LLM handlers
   ipcMain.handle('ai:ask', async (_event, payload: AskCoachPayload) => {
-    return askCoach(loadConfig(), loadS19Bundle(), loadLiveStats(), payload);
+    const config = loadConfig();
+    if (payload.mode === 'roster_sync') {
+      const key = config.provider === 'openai' ? config.openaiApiKey : config.geminiApiKey;
+      if (!config.autoVlmRosterSync || !key.trim()) throw new Error('尚未啟用自動 AI 對帳。');
+      const { imageDataUrl } = await captureTftScreen(true);
+      payload = { mode: 'roster_sync', messages: [{ role: 'user', text: '辨識自己的上場棋子與備戰區。', imageDataUrl }] };
+    }
+    return askCoach(config, loadS19Bundle(), loadLiveStats(), payload);
   });
   ipcMain.handle('ai:transcribe', async (_event, payload: TranscribeAudioPayload) => {
     return transcribeAudioWithGemini(loadConfig(), payload);

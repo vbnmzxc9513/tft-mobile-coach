@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import type { DetectedTraitSlot, MatchReadings, ReadingSource } from '../types';
 
-const sourceLabels: Record<ReadingSource, string> = { auto: '自動', auto_recent: '上次自動', manual: '手動', unverified: '未偵測' };
+const sourceLabels: Record<ReadingSource, string> = { auto: '自動', auto_recent: '上次自動', manual: '手動', inferred: '推論', unverified: '未偵測' };
 const rounds = Array.from({ length: 7 }, (_, stage) =>
   Array.from({ length: stage === 0 ? 4 : 7 }, (_, round) => `${stage + 1}-${round + 1}`)
 ).flat();
@@ -28,45 +29,69 @@ function NumberReadingInput({ label, value, max, onChange }: {
 }
 
 export function MatchStatusCard({
-  readings, hp, goldPr, traits, itemsVisible, board, bench, children, onChangeRound, onChangeLevel, onChangeGold, onChangeHp,
+  readings, goldPr, traits, itemsVisible, board, bench, traitSource, boardSource, benchSource, children,
+  onRefresh, refreshing, refreshMessage, onChangeRound, onChangeLevel, onChangeGold, onChangeHp,
 }: {
   readings: MatchReadings;
-  hp: number | null;
   goldPr: number | null;
   traits: DetectedTraitSlot[];
   itemsVisible: boolean;
   board: string;
   bench: string;
+  boardSource?: ReadingSource;
+  benchSource?: ReadingSource;
+  traitSource?: ReadingSource;
   children: React.ReactNode;
+  onRefresh?: () => void;
+  refreshing?: boolean;
+  refreshMessage?: string;
   onChangeRound: (round: string) => void;
   onChangeLevel: (level: number) => void;
   onChangeGold: (gold: number) => void;
   onChangeHp: (hp: number | null) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const rows: Array<[string, string | null, ReadingSource]> = [
-    ['回合', readings.round.value, readings.round.source],
-    ['等級', readings.level.value == null ? null : `Lv${readings.level.value}`, readings.level.source],
-    ['金錢', readings.gold.value == null ? null : `${readings.gold.value}金${goldPr == null ? '' : ` · PR${goldPr}`}`, readings.gold.source],
-    ['血量', hp == null ? null : `HP ${hp}`, hp == null ? 'unverified' : 'manual'],
+  const hp = readings.hp?.value ?? null;
+  const [now, setNow] = useState(() => Date.now());
+  const hasTimedReadings = Object.values(readings).some((reading) => reading.observedAt != null);
+  useEffect(() => {
+    if (!hasTimedReadings) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [hasTimedReadings]);
+  const rows: Array<[string, string | null, ReadingSource, number?]> = [
+    ['回合', readings.round.value, readings.round.source, readings.round.observedAt],
+    ['等級', readings.level.value == null ? null : `Lv${readings.level.value}`, readings.level.source, readings.level.observedAt],
+    ['金錢', readings.gold.value == null ? null : `${readings.gold.value}金${goldPr == null ? '' : ` · PR${goldPr}`}`, readings.gold.source, readings.gold.observedAt],
+    ['血量', hp == null ? null : `HP ${hp}`, readings.hp?.source ?? 'unverified', readings.hp?.observedAt],
     ['羈絆', traits.length ? traits.map((trait) => `${trait.count ?? '?'} ${trait.name}`).join('、')
-      : itemsVisible ? '未顯示羈絆欄' : null, traits.length ? 'auto' : 'unverified'],
-    ['上場', board || '尚未登記（3D 棋盤需點選快加）', 'manual'],
-    ['備戰區', bench || '尚未登記', 'manual'],
+      : itemsVisible ? '未顯示羈絆欄' : null, traitSource ?? (traits.length ? 'auto' : 'unverified')],
+    ['上場', board || (boardSource === 'manual' ? '空' : null), boardSource ?? (board ? 'manual' : 'unverified')],
+    ['備戰區', bench || (benchSource === 'manual' || benchSource === 'auto' ? '空' : null), benchSource ?? (bench ? 'manual' : 'unverified')],
   ];
   return (
     <section className="card card-gold match-status" aria-label="目前讀取狀態">
       <div className="match-heading">
         <strong>目前讀取狀態</strong>
-        <button className="chip" onClick={() => setEditing((value) => !value)} aria-expanded={editing}>
-          {editing ? '收起微調' : '微調'}
-        </button>
+        <div className="chip-row">
+          {onRefresh && <button className="chip" onClick={onRefresh} disabled={refreshing}>
+            <RefreshCw size={11} /> {refreshing ? '更新中…' : '立即更新'}
+          </button>}
+          <button className="chip" onClick={() => setEditing((value) => !value)} aria-expanded={editing}>
+            {editing ? '收起微調' : '微調'}
+          </button>
+        </div>
       </div>
+      {refreshMessage && <small role="status">{refreshMessage}</small>}
       <dl>
-        {rows.map(([label, value, source]) => (
+        {rows.map(([label, value, source, observedAt]) => (
           <div key={label}>
             <dt>{label}</dt>
-            <dd>{value ?? '—'} <span className={`match-source match-source-${source}`}>{sourceLabels[source]}</span></dd>
+            <dd>{value ?? '—'} <span className={`match-source match-source-${source}`}>{sourceLabels[source]}</span>
+              {observedAt != null && <small className="match-reading-age">
+                {Math.max(0, Math.floor((now - observedAt) / 1000))} 秒前
+              </small>}
+            </dd>
           </div>
         ))}
       </dl>

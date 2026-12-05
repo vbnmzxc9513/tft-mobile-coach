@@ -1,4 +1,5 @@
 import type { DetectedShopSlot, DetectedTraitSlot, LiveStatsBundle, S19DataBundle } from '../types';
+import { countUnits } from './lockedPlanEngine';
 import { getStageHorizonWeights } from './scoringEngine';
 
 interface ShopPickValue {
@@ -12,6 +13,8 @@ export function evaluateShopPickValues({
   shop,
   detectedTraits,
   boardUnitIds,
+  boardCopyIds = [...new Set(boardUnitIds)],
+  benchUnitIds = [],
   pinnedCompId,
   currentLevel,
   stageNum,
@@ -21,11 +24,14 @@ export function evaluateShopPickValues({
   shop: DetectedShopSlot[];
   detectedTraits: DetectedTraitSlot[];
   boardUnitIds: string[];
+  boardCopyIds?: string[];
+  benchUnitIds?: string[];
   pinnedCompId: string | null;
   currentLevel: number;
   stageNum: number;
 }) {
   const board = [...new Set(boardUnitIds)];
+  const copies = countUnits([...boardCopyIds, ...benchUnitIds]);
   const names = new Map(s19.catalog.champions.map((champion) => [champion.id, champion.name]));
   const traitsById = new Map(s19.catalog.traits.map((trait) => [trait.id, trait]));
   const uniqueTraits = new Set(s19.catalog.traits.filter((trait) => trait.unique).map((trait) => trait.name));
@@ -53,7 +59,7 @@ export function evaluateShopPickValues({
     }
   }
 
-  const source = board.length ? '已登記盤面' : counts.size ? '辨識羈絆' : '無盤面資料';
+  const source = board.length ? '目前上場棋子' : counts.size ? '辨識羈絆' : '無盤面資料';
   const fullBoard = currentLevel > 0 && board.length >= currentLevel;
   const hasBoard = board.length > 0 || counts.size > 0;
   const missingBoardStats = board.some((id) => !liveStats.champions[id]);
@@ -66,8 +72,16 @@ export function evaluateShopPickValues({
   for (const slot of shop) {
     const id = slot.championId;
     if (!id) continue;
+    const owned = copies.get(id) ?? 0;
+    const upgrade = owned === 2 ? { score: 36, reason: '已有兩張，可補二星' }
+      : owned === 8 ? { score: 49, reason: '已有八張，可補三星' }
+      : owned === 1 ? { score: 9, reason: '已有一張，可留對子' } : null;
     if (board.includes(id)) {
-      values.set(slot.slot, { score: null, reason: '已上場，缺少星級與備戰區張數' });
+      values.set(slot.slot, upgrade ?? { score: 0, reason: '已上場，這張不會立即升星' });
+      continue;
+    }
+    if (!hasBoard && upgrade) {
+      values.set(slot.slot, upgrade);
       continue;
     }
     if (!hasBoard || !liveStats.champions[id] || missingBoardStats) {
@@ -93,7 +107,8 @@ export function evaluateShopPickValues({
       if (goalDelta > 0) details.push(coreIds.has(id) ? '補目標核心' : '補目標陣容');
       if (goalDelta < 0) details.push('減少目標陣容成員價值');
       if (outgoing) details.unshift(`替換 ${names.get(outgoing) ?? outgoing}`);
-      const score = wNow * traitDelta + wEnd * goalDelta;
+      if (upgrade) details.push(upgrade.reason);
+      const score = wNow * traitDelta + wEnd * goalDelta + (upgrade?.score ?? 0);
       if (!best || score > best.score) best = { score, details };
     }
     if (best) {

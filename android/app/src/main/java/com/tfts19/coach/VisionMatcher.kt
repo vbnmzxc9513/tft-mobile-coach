@@ -36,12 +36,13 @@ private data class PreparedTemplate(
 class VisionMatcher internal constructor(
     private val visionConfig: () -> JSONObject?,
     private val fingerprints: () -> JSONObject?,
-    private val dataBundle: () -> JSONObject
+    private val dataBundle: () -> JSONObject,
+    private val traitTextRecognizer: TraitTextRecognizer? = null
 ) {
-    constructor(dataPackManager: DataPackManager) : this(
+    constructor(dataPackManager: DataPackManager, traitTextRecognizer: TraitTextRecognizer? = null) : this(
         dataPackManager::getVisionConfigJson,
         dataPackManager::getVisualFingerprintsJson,
-        dataPackManager::getS19BundleJson
+        dataPackManager::getS19BundleJson, traitTextRecognizer
     )
 
     private var champTemplates: List<PreparedTemplate> = emptyList()
@@ -50,6 +51,7 @@ class VisionMatcher internal constructor(
     private var itemTemplates: List<PreparedTemplate> = emptyList()
     private var traitTemplates: List<PreparedTemplate> = emptyList()
     private var digitTemplates: List<PreparedTemplate> = emptyList()
+    private var championNameMap: Map<String, String> = emptyMap()
     private var traitNameMap: Map<String, String> = emptyMap()
 
     private var champDims = intArrayOf(10, 8)
@@ -90,6 +92,10 @@ class VisionMatcher internal constructor(
         NormBox(0.406f, 0.002f, 0.034f, 0.028f, "center")
     )
     private var roundBoxes = defaultRoundBoxes
+    private var combatRoundBox = NormBox(0.396f, 0.004f, 0.030f, 0.038f, "center")
+    private var playerHealthBox = NormBox(0.881f, 0.116f, 0.081f, 0.608f, "right")
+    private var shopNameY = 0.314f
+    private var shopNameHeight = 0.050f
     private val roundPattern = Regex("^(?:1-[1-4]|[2-7]-[1-7])$")
     private var useMobileShopTemplates = false
     private var levelBox = NormBox(0.118f, 0.922f, 0.018f, 0.038f, "left")
@@ -106,6 +112,9 @@ class VisionMatcher internal constructor(
     fun invalidate() {
         loaded = false
     }
+
+    private var traitTextBox: NormBox? = null
+    private var benchSlots: List<NormBox> = emptyList()
 
     private fun parseBox(o: JSONObject?): NormBox? {
         if (o == null) return null
@@ -125,6 +134,23 @@ class VisionMatcher internal constructor(
             parseBox(arr.optJSONObject(i))?.let { out.add(it) }
         }
         return if (out.isNotEmpty()) out else null
+    }
+
+    private fun putShopChampion(
+        slot: JSONObject, id: String, stat: JSONObject, confidence: Double, pinned: Set<String>, transition: Set<String>
+    ) {
+        slot.put("empty", false)
+        slot.put("championId", id)
+        slot.put("name", stat.optString("name", id))
+        slot.put("cost", stat.optInt("cost", 1))
+        slot.put("confidence", confidence)
+        slot.put("tier", stat.optString("tier", "B"))
+        slot.put("avgPlace", stat.optDouble("avgPlace", 4.5))
+        slot.put("winRate", stat.optDouble("winRate", 12.5))
+        slot.put("top4Rate", stat.optDouble("top4Rate", 50.0))
+        slot.put("inPinnedComp", id in pinned)
+        slot.put("inTransitionPick", id !in pinned && id in transition)
+        slot.put("unlockable", stat.optBoolean("unlockable", false))
     }
 
     private fun applyVisionConfig() {
@@ -155,12 +181,20 @@ class VisionMatcher internal constructor(
         parseBoxList(mob?.optJSONArray("augmentSlots"))?.takeIf { it.size == 3 }?.let { baseAugmentSlots = it }
         parseBoxList(mob?.optJSONArray("itemSlots"))?.let { baseItemSlots = it }
 
+        traitTextBox = parseBox(mob?.optJSONObject("traitTextBox"))
+        benchSlots = parseBoxList(mob?.optJSONArray("benchSlots"))?.takeIf { it.size == 9 }.orEmpty()
         val tel = mob?.optJSONObject("telemetry")
         roundBoxes = parseBoxList(tel?.optJSONArray("roundBoxes"))
             ?: parseBox(tel?.optJSONObject("roundBox"))?.let(::listOf)
             ?: defaultRoundBoxes
         parseBox(tel?.optJSONObject("levelBox"))?.let { levelBox = it }
         parseBox(tel?.optJSONObject("goldBox"))?.let { goldBox = it }
+        parseBox(tel?.optJSONObject("combatRoundBox"))?.let { combatRoundBox = it }
+        parseBox(tel?.optJSONObject("playerHealthBox"))?.let { playerHealthBox = it }
+        mob?.optJSONObject("shopNameBand")?.let {
+            shopNameY = it.optDouble("y", .314).toFloat()
+            shopNameHeight = it.optDouble("h", .050).toFloat()
+        }
 
         val tArr = mob?.optJSONArray("traitSlots")
         if (tArr != null && tArr.length() > 0) {
@@ -188,7 +222,17 @@ class VisionMatcher internal constructor(
         applyVisionConfig()
         try {
             val bundle = dataBundle()
-            val traitsArr = bundle.optJSONObject("catalog")?.optJSONArray("traits")
+            val catalog = bundle.optJSONObject("catalog")
+            val champions = catalog?.optJSONArray("champions") ?: JSONArray()
+            championNameMap = buildMap {
+                for (i in 0 until champions.length()) {
+                    val champion = champions.optJSONObject(i) ?: continue
+                    val id = champion.optString("id")
+                    val name = champion.optString("name")
+                    if (id.isNotBlank() && name.isNotBlank()) put(id, name)
+                }
+            }
+            val traitsArr = catalog?.optJSONArray("traits")
             val map = HashMap<String, String>()
             if (traitsArr != null) {
                 for (i in 0 until traitsArr.length()) {
@@ -510,13 +554,21 @@ class VisionMatcher internal constructor(
         }
         val range = maxL - minL
         if (range < 40f) return null
-        val thr = minL + range * 0.54f
+        val digitFloor = when (digitContext) { "gold" -> 115f; "round" -> 110f; else -> 0f }
+        val thr = max(minL + range * 0.54f, digitFloor)
 
         val mask = BooleanArray(w * h)
         val colCounts = IntArray(w)
         for (y in 0 until h) {
             for (x in 0 until w) {
                 if (luma[y * w + x] >= thr) {
+                    if (digitContext == "round" || digitContext == "gold") {
+                        val pixel = pixels[(y0 + y) * imgW + x0 + x]
+                        val r = pixel shr 16 and 255
+                        val g = pixel shr 8 and 255
+                        val b = pixel and 255
+                        if (r < 110 || abs(r - g) > 65 || g - b > 92 || b - r > 55) continue
+                    }
                     mask[y * w + x] = true
                     colCounts[x]++
                 }
@@ -656,7 +708,9 @@ class VisionMatcher internal constructor(
         pinnedUnitIds: Set<String>,
         transitionUnitIds: Set<String>,
         shopYOffset: Float,
-        augmentYOffset: Float
+        augmentYOffset: Float,
+        playerName: String = "",
+        cleanCapture: Boolean = false
     ): JSONObject {
         val started = System.currentTimeMillis()
         val ready = ensureLoaded()
@@ -666,6 +720,8 @@ class VisionMatcher internal constructor(
 
         val isLandscape = imgW >= imgH
         val shopArray = JSONArray()
+        val shopGlows = mutableMapOf<Int, GlowSignal>()
+        val unreadShopLabels = mutableMapOf<Int, NormBox>()
         for ((slotIdx, rawBox) in baseShopSlots.withIndex()) {
             val shifted = rawBox.copy(y = min(0.92f, max(0.05f, rawBox.y + shopYOffset)))
             val box = projectToScreenNorm(shifted, imgW, imgH)
@@ -716,19 +772,11 @@ class VisionMatcher internal constructor(
                     val stat = if (m != null && score >= shopConfidence) championsMap.optJSONObject(m.first) else null
                     if (m != null && stat != null) {
                         val cid = m.first
-                        slotObj.put("empty", false)
-                        slotObj.put("championId", cid)
-                        slotObj.put("name", stat.optString("name", cid))
-                        slotObj.put("cost", stat.optInt("cost", 1))
-                        slotObj.put("confidence", (score * 1000).toInt() / 1000.0)
-                        slotObj.put("tier", stat.optString("tier", "B"))
-                        slotObj.put("avgPlace", stat.optDouble("avgPlace", 4.5))
-                        slotObj.put("winRate", stat.optDouble("winRate", 12.5))
-                        slotObj.put("top4Rate", stat.optDouble("top4Rate", 50.0))
-                        slotObj.put("inPinnedComp", pinnedUnitIds.contains(cid))
-                        slotObj.put("inTransitionPick", !pinnedUnitIds.contains(cid) && transitionUnitIds.contains(cid))
-                        slotObj.put("unlockable", stat.optBoolean("unlockable", false))
+                        shopGlows[slotIdx] = shopGlow(pixels, imgW, imgH, box)
+                        putShopChampion(slotObj, cid, stat, (score * 1000).toInt() / 1000.0, pinnedUnitIds, transitionUnitIds)
                     } else {
+                        unreadShopLabels[slotIdx] = box.copy(x = box.x + box.w * .005f, y = shopNameY + shopYOffset,
+                            w = box.w * .76f, h = shopNameHeight)
                         slotObj.put("empty", false)
                         slotObj.put("championId", JSONObject.NULL)
                         slotObj.put("name", JSONObject.NULL)
@@ -745,6 +793,11 @@ class VisionMatcher internal constructor(
                 }
             }
             shopArray.put(slotObj)
+        }
+
+        for ((slot, signal) in shopGlows) {
+            val highlight = classifyShopGlow(signal, shopGlows.filterKeys { it != slot }.values.toList())
+            if (highlight != null) shopArray.getJSONObject(slot).put("upgradeHighlight", highlight)
         }
 
         // Augments
@@ -824,6 +877,16 @@ class VisionMatcher internal constructor(
             }
         }
 
+        val shopVisible = shopGlows.isNotEmpty()
+        if (ready && isLandscape && !augmentModalActive && traitTextRecognizer != null &&
+            (shopVisible || cleanCapture && unreadShopLabels.size >= 2)) {
+            val recovered = readShopNames(pixels, imgW, imgH, unreadShopLabels, championNameMap, traitTextRecognizer)
+            for ((slot, id) in recovered) {
+                val stat = championsMap.optJSONObject(id) ?: continue
+                putShopChampion(shopArray.getJSONObject(slot), id, stat, 0.90, pinnedUnitIds, transitionUnitIds)
+            }
+        }
+
         // Automatic HUD telemetry (Stage/Round, Level, Gold)
         val digitsOnly = setOf("0", "1", "2", "3", "4", "5", "6", "7", "8", "9")
         val roundChars = digitsOnly + "-"
@@ -836,13 +899,15 @@ class VisionMatcher internal constructor(
         var goldConf = 0.0
 
         if (ready && isLandscape && digitTemplates.isNotEmpty()) {
-            for ((index, roundBox) in roundBoxes.withIndex()) {
+            val stageBoxes = if (shopVisible) roundBoxes else roundBoxes + combatRoundBox
+            for ((index, roundBox) in stageBoxes.withIndex()) {
                 val candidate = recognizeDigitsInBox(
                     pixels, imgW, imgH, projectToScreenNorm(roundBox, imgW, imgH), roundChars, digitContext = "round"
                 ) ?: continue
                 if (!roundPattern.matches(candidate.first)) continue
                 val stage = candidate.first[0].digitToInt()
                 if (roundBoxes.size == 2 && (stage == 1) != (index == 1)) continue
+                if (index >= roundBoxes.size && stage == 1) continue
                 roundVal = candidate.first
                 stageNumVal = stage
                 roundConf = candidate.second.toDouble()
@@ -866,11 +931,17 @@ class VisionMatcher internal constructor(
             }
         }
 
+        val hp = if (ready && isLandscape && !augmentModalActive && !shopVisible &&
+            roundVal != null && playerName.isNotBlank() && traitTextRecognizer != null) {
+            val playerBox = projectToScreenNorm(playerHealthBox, imgW, imgH)
+            readOwnHealth(traitTextRecognizer.recognizeLines(pixels, imgW, imgH, playerBox), playerName)
+        } else null
         val telemetryObj = JSONObject().apply {
             put("round", roundVal ?: JSONObject.NULL)
             put("stageNum", stageNumVal ?: JSONObject.NULL)
             put("level", levelVal ?: JSONObject.NULL)
             put("gold", goldVal ?: JSONObject.NULL)
+            put("hp", hp ?: JSONObject.NULL)
             put("roundConfidence", roundConf)
             put("levelConfidence", levelConf)
             put("goldConfidence", goldConf)
@@ -878,7 +949,25 @@ class VisionMatcher internal constructor(
 
         // Automatic left-side trait bar scan
         val traitsArray = JSONArray()
-        if (ready && isLandscape && traitTemplates.isNotEmpty()) {
+        val textBox = traitTextBox?.let { projectToScreenNorm(it, imgW, imgH) }
+        val itemsVisible = itemsArray.length() > 0
+        val traitsAllowed = ready && isLandscape && !itemsVisible && !augmentModalActive
+        val text = if (traitsAllowed && textBox != null && traitTextRecognizer != null) {
+            parseTraitOcrLines(traitTextRecognizer.recognizeLines(pixels, imgW, imgH, textBox), traitNameMap)
+        } else OcrTraitPanel(emptyList(), null, false)
+        if (text.visible && textBox != null) {
+            for ((slot, trait) in text.traits.withIndex()) {
+                traitsArray.put(JSONObject().apply {
+                    put("slot", slot)
+                    put("traitId", trait.id)
+                    put("name", trait.name)
+                    put("count", trait.count ?: JSONObject.NULL)
+                    put("confidence", if (trait.count == null) 0.75 else 0.9)
+                    put("box", JSONObject().put("x", textBox.x.toDouble()).put("w", textBox.w.toDouble())
+                        .put("y", textBox.y + trait.top.toDouble() / imgH).put("h", (trait.bottom - trait.top).toDouble() / imgH))
+                })
+            }
+        } else if (traitsAllowed && traitTemplates.isNotEmpty()) {
             val seenTraits = HashSet<String>()
             for ((slotIdx, tSlot) in baseTraitSlots.withIndex()) {
                 val iconBox = projectToScreenNorm(tSlot.iconBox, imgW, imgH)
@@ -912,6 +1001,16 @@ class VisionMatcher internal constructor(
             }
         }
 
+        val benchArray = JSONArray()
+        var benchVisible = false
+        if (ready && isLandscape && !augmentModalActive) {
+            for ((slot, raw) in benchSlots.withIndex()) {
+                val signal = scanBenchSlot(pixels, imgW, imgH, projectToScreenNorm(raw, imgW, imgH))
+                benchVisible = benchVisible || signal.occupied
+                benchArray.put(JSONObject().put("slot", slot).put("occupied", signal.occupied)
+                    .put("starLevel", signal.starLevel ?: JSONObject.NULL).put("confidence", signal.confidence))
+            }
+        }
         return JSONObject().apply {
             put("timestamp", System.currentTimeMillis())
             put("sourceName", "Android 螢幕 (${imgW}x${imgH}${if (isLandscape) " 橫向" else " 直向"})")
@@ -923,6 +1022,14 @@ class VisionMatcher internal constructor(
             put("items", itemsArray)
             put("telemetry", telemetryObj)
             put("activeTraits", traitsArray)
+            put("traitPanelVisible", traitsAllowed && (text.visible || traitTextRecognizer == null && traitsArray.length() > 0))
+            val hiddenTraits = text.hiddenTraitCount
+                ?: 0.takeIf { text.visible && text.traits.size < 7 && text.traits.all { it.count != null } }
+            hiddenTraits?.let { put("hiddenTraitCount", it) }
+            if (benchArray.length() == 9) {
+                put("benchSlots", benchArray)
+                put("benchBarVisible", benchVisible || shopGlows.size >= 2)
+            }
         }
     }
 }

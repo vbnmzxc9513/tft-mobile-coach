@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Compass, Copy, Crosshair, RefreshCw, Sparkles } from 'lucide-react';
-import type { HudCalibration, LiveCompStat, LiveDetectionFrame, LiveStatsBundle, MatchReadings, OverlayConfig, S19DataBundle } from '../types';
+import { Compass, Copy, Crosshair, Sparkles } from 'lucide-react';
+import type { DetectedTraitSlot, ReadingSource, HudCalibration, LiveCompStat, LiveDetectionFrame, LiveStatsBundle, MatchReadings, OverlayConfig, S19DataBundle } from '../types';
 import type { CompRecommendation, StageRecommendationResult } from '../lib/compEngine';
 import { rankExplorationRoutes } from '../lib/explorationEngine';
 import type { GoldPrEvaluation } from '../lib/economyEngine';
@@ -16,10 +16,19 @@ interface LiveHudTabProps {
   config: OverlayConfig;
   detection: LiveDetectionFrame | null;
   readings: MatchReadings;
-  currentHp: number | null;
   goldEvaluation: GoldPrEvaluation | null;
   boardUnitIds: string[];
   benchUnitIds: string[];
+  boardCopyIds?: string[];
+  boardSource?: ReadingSource;
+  benchSource?: ReadingSource;
+  traitSource?: ReadingSource;
+  displayTraits?: DetectedTraitSlot[];
+  boardStars?: Array<{ championId: string; starLevel: number | null }>;
+  benchStars?: Array<{ championId: string | null; starLevel: number | null }>;
+  inferredBoardNote?: string;
+  unknownBenchCount?: number;
+  onRestoreRoster?: () => void;
   selectedComponentIds: string[];
   lockedPlan: ReturnType<typeof computeLockedPlan> | null;
   pinnedComp?: LockedCompTarget;
@@ -37,7 +46,7 @@ interface LiveHudTabProps {
   onChangeComponentCount: (id: string, delta: number) => void;
   onToggleAutoScan: (enabled: boolean) => Promise<void>;
   onToggleShowHud: (visible: boolean) => Promise<void>;
-  onScanOnce: () => Promise<void>;
+  onScanOnce: () => Promise<boolean>;
   onSelectComp: (comp: LiveCompStat) => Promise<void>;
   onSetPinnedComp: (compId: string | null) => Promise<void>;
   onUpdateCalibration: (cal: Partial<HudCalibration>) => Promise<void>;
@@ -46,7 +55,9 @@ interface LiveHudTabProps {
 }
 
 export function LiveHudTab({
-  s19, liveStats, config, detection, readings, currentHp, goldEvaluation, boardUnitIds, benchUnitIds,
+  s19, liveStats, config, detection, readings, goldEvaluation, boardUnitIds, benchUnitIds,
+  boardCopyIds, boardSource, benchSource, traitSource, displayTraits, boardStars, benchStars,
+  inferredBoardNote, unknownBenchCount = 0, onRestoreRoster,
   selectedComponentIds, lockedPlan, pinnedComp, autoSyncTelemetry, recommendationResult,
   onToggleAutoSyncTelemetry, onChangeLevel, onChangeRound, onChangeGold, onChangeHp, onAddBoardUnit,
   onRemoveBoardUnit, onAddBenchUnit, onRemoveBenchUnit, onChangeComponentCount, onToggleAutoScan, onToggleShowHud,
@@ -54,6 +65,7 @@ export function LiveHudTab({
 }: LiveHudTabProps) {
   const [showCalibration, setShowCalibration] = useState(false);
   const [scanningNow, setScanningNow] = useState(false);
+  const [refreshMessage, setRefreshMessage] = useState('');
   const [pivotFor, setPivotFor] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const isAndroid = isAndroidRuntime();
@@ -69,15 +81,19 @@ export function LiveHudTab({
   const shop = detection?.shop ?? [];
   const componentCounts = countUnits(selectedComponentIds);
   const shopEvaluation = useMemo(() => evaluateShopPickValues({
-    s19, liveStats, shop: detection?.shop ?? [], detectedTraits: detection?.activeTraits ?? [],
-    boardUnitIds, pinnedCompId: pinnedId, currentLevel, stageNum,
-  }), [s19, liveStats, detection, boardUnitIds, pinnedId, currentLevel, stageNum]);
+    s19, liveStats, shop: detection?.shop ?? [], detectedTraits: detection?.traitPanelVisible === false && detection.items.length ? [] : detection?.activeTraits ?? [],
+    boardUnitIds, boardCopyIds, benchUnitIds, pinnedCompId: pinnedId, currentLevel, stageNum,
+  }), [s19, liveStats, detection, boardUnitIds, boardCopyIds, benchUnitIds, pinnedId, currentLevel, stageNum]);
 
   const scan = async () => {
     setScanningNow(true);
-    setNotice('');
-    try { await onScanOnce(); }
-    catch { setNotice('掃描失敗，請確認畫面擷取權限。'); }
+    setRefreshMessage('');
+    try {
+      const changed = await onScanOnce();
+      setRefreshMessage(changed ? '已掃描新畫面' : '本次未讀到數值，仍顯示上次讀值');
+    } catch {
+      setRefreshMessage('未取得新畫面，請確認畫面擷取權限');
+    }
     finally { setScanningNow(false); }
   };
   const lock = async (comp: LiveCompStat) => {
@@ -137,18 +153,29 @@ export function LiveHudTab({
     );
   };
 
+  const labeledUnit = (id: string, star: number | null) => `${nameOf(id)}${star ? `★${star}` : ''}`;
+  const benchText = benchStars
+    ? [...countUnits(benchStars.flatMap((unit) => unit.championId ? labeledUnit(unit.championId, unit.starLevel) : []))]
+      .map(([label, count]) => count > 1 ? `${label}×${count}` : label).join('、')
+    : [...countUnits(benchUnitIds)].map(([id, count]) => `${nameOf(id)}×${count}`).join('、');
+
   return (
     <div className="tab-body">
       <div className={`scroll-pane match-pane ${isAndroid ? 'match-mobile' : ''}`}>
         <MatchStatusCard
-          readings={readings} hp={currentHp} goldPr={goldEvaluation?.pr ?? null}
-          traits={detection?.activeTraits ?? []} itemsVisible={Boolean(detection?.items.length)}
-          board={boardUnitIds.map(nameOf).join('、')}
-          bench={[...countUnits(benchUnitIds)].map(([id, count]) => `${nameOf(id)}×${count}`).join('、')}
+          readings={readings} onRefresh={() => void scan()} refreshing={scanningNow} refreshMessage={refreshMessage} goldPr={goldEvaluation?.pr ?? null}
+          traits={displayTraits ?? detection?.activeTraits ?? []}
+          itemsVisible={detection?.traitPanelVisible === false || Boolean(detection?.items.length)}
+          traitSource={traitSource} boardSource={boardSource} benchSource={benchSource}
+          board={boardStars ? boardStars.map((unit) => labeledUnit(unit.championId, unit.starLevel)).join('、') : boardUnitIds.map(nameOf).join('、')}
+          bench={[benchText, unknownBenchCount ? `＋${unknownBenchCount} 未知` : ''].filter(Boolean).join(' ')}
           onChangeRound={onChangeRound} onChangeLevel={onChangeLevel} onChangeGold={onChangeGold} onChangeHp={onChangeHp}
         >
+          {inferredBoardNote && <small>{inferredBoardNote}</small>}
           <details>
-            <summary>登記上場／備戰區棋子</summary>
+            <summary>手動微調棋子</summary>
+            {(boardSource === 'manual' || benchSource === 'manual') && onRestoreRoster &&
+              <button className="chip" onClick={onRestoreRoster}>恢復自動辨識</button>}
             <BoardUnitEditor s19={s19} detection={detection} boardUnitIds={boardUnitIds} benchUnitIds={benchUnitIds}
               onAddBoardUnit={onAddBoardUnit} onRemoveBoardUnit={onRemoveBoardUnit}
               onAddBenchUnit={onAddBenchUnit} onRemoveBenchUnit={onRemoveBenchUnit} />
@@ -274,7 +301,6 @@ export function LiveHudTab({
           <summary><Crosshair size={11} /> 掃描與座標校準</summary>
           <div className="match-editor">
             <div className="chip-row">
-              <button className="chip" onClick={() => void scan()} disabled={scanningNow}><RefreshCw size={11} /> 掃描</button>
               <button className={`chip ${config.autoScanEnabled ? 'selected' : ''}`} onClick={() => void onToggleAutoScan(!config.autoScanEnabled)}>自動掃描</button>
               <button className={`chip ${config.showOnScreenHud ? 'selected' : ''}`} onClick={() => void onToggleShowHud(!config.showOnScreenHud)}>螢幕浮標</button>
               <button className={`chip ${autoSyncTelemetry ? 'selected' : ''}`} onClick={() => onToggleAutoSyncTelemetry(!autoSyncTelemetry)}>自動同步數值</button>

@@ -15,7 +15,7 @@ export interface AskCoachPayload {
   detectedSummary?: string;
   pinnedCompSummary?: string;
   ragContext?: string;
-  mode?: 'chat' | 'comp_direction';
+  mode?: 'chat' | 'comp_direction' | 'roster_sync';
 }
 
 export interface TranscribeAudioPayload {
@@ -122,6 +122,7 @@ async function callGemini(
 
   const response = await fetch(url, {
     method: 'POST',
+    signal: payload.mode === 'roster_sync' ? AbortSignal.timeout(20_000) : undefined,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       system_instruction: { parts: [{ text: systemPrompt }] },
@@ -177,6 +178,7 @@ async function callOpenAiCompatible(
 
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
+    signal: payload.mode === 'roster_sync' ? AbortSignal.timeout(20_000) : undefined,
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${config.openaiApiKey.trim()}`,
@@ -203,7 +205,11 @@ export async function askCoach(
   liveStats: LiveStatsBundle,
   payload: AskCoachPayload
 ): Promise<string> {
-  const systemPrompt = buildSystemPrompt(s19, liveStats);
+  const systemPrompt = payload.mode === 'roster_sync'
+    ? '只辨識玩家自己的盤面與備戰區，備戰區由左到右。省略看不清的棋子。只回傳 JSON ' +
+      '{"board":[{"id":"合法ID","stars":1}],"bench":[{"id":"合法ID","stars":1}]}。合法名稱與 ID：' +
+      s19.catalog.champions.map((unit) => `${unit.name}=${unit.id}`).join('、')
+    : buildSystemPrompt(s19, liveStats);
   if (config.provider === 'openai') {
     return callOpenAiCompatible(config, systemPrompt, payload);
   }

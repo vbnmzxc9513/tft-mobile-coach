@@ -111,6 +111,11 @@ def main():
         vcfg = read_json(ROOT / current["vision_config"])
         require(len(vcfg.get("desktop_16x9", {}).get("shopSlots", [])) == 5, "vision_config desktop_16x9 must have 5 shopSlots")
         require(len(vcfg.get("android_landscape", {}).get("shopSlots", [])) == 5, "vision_config android_landscape must have 5 shopSlots")
+        for layout in ("desktop_16x9", "android_landscape"):
+            require(len(vcfg[layout].get("benchSlots", [])) == 9, f"vision_config {layout} must have 9 benchSlots")
+        text_box = vcfg["android_landscape"].get("traitTextBox", {})
+        require(text_box.get("anchor") == "left" and text_box.get("w", 0) > 0 and text_box.get("h", 0) > 0,
+                "vision_config android_landscape must have a left-anchored traitTextBox")
 
     for comp in comps["comps"]:
         require(set(comp["key_components"]) <= comp_ids, f"Unknown component in comp {comp['id']}")

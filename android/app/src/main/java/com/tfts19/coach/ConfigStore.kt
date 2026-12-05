@@ -29,6 +29,8 @@ class ConfigStore(context: Context) {
         put("autoSendOnHotkey", true)
         put("alwaysOnTop", true)
         put("autoScanEnabled", true)
+        put("autoVlmRosterSync", false)
+        put("playerName", "")
         put("scanIntervalMs", 2000)
         put("showOnScreenHud", true)
         put("lowSpecMode", true)

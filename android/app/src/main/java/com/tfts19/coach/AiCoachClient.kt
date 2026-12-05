@@ -39,7 +39,11 @@ class AiCoachClient {
         val userText = lastMsg?.optString("text", "") ?: "請給我這回合建議"
         val imageDataUrl = lastMsg?.optString("imageDataUrl", "")?.takeIf { it.startsWith("data:image/") }
 
-        val ctx = buildString {
+        val rosterSync = payload.optString("mode") == "roster_sync"
+        if (rosterSync && (!config.optBoolean("autoVlmRosterSync") || imageDataUrl == null)) {
+            throw IllegalStateException("尚未開啟自動 AI 對帳。")
+        }
+        val ctx = if (rosterSync) userText else buildString {
             appendLine("你是聯盟戰棋 TFT S19 繁體中文專業教練，回答精簡、可立刻操作（最多 6 行重點）。")
             val stage = payload.optString("stageContext", "")
             if (stage.isNotBlank()) appendLine("目前盤面：$stage")
@@ -61,16 +65,16 @@ class AiCoachClient {
             if (apiKey.isEmpty()) throw IllegalStateException("請先至設定頁填入 API Key。")
             val model = config.optString("openaiModel", "gpt-4o-mini").trim()
             val baseUrl = config.optString("openaiBaseUrl", "https://api.openai.com/v1").trim().trimEnd('/')
-            callOpenAi(baseUrl, apiKey, model, ctx, imageDataUrl)
+            callOpenAi(baseUrl, apiKey, model, ctx, imageDataUrl, rosterSync)
         } else {
             val apiKey = config.optString("geminiApiKey", "").trim()
             if (apiKey.isEmpty()) throw IllegalStateException("請先至設定頁填入 Gemini API Key。")
             val model = config.optString("geminiModel", "gemini-2.5-flash").trim()
-            callGemini(apiKey, model, ctx, imageDataUrl)
+            callGemini(apiKey, model, ctx, imageDataUrl, rosterSync)
         }
     }
 
-    private fun callGemini(apiKey: String, model: String, prompt: String, imageDataUrl: String?): String {
+    private fun callGemini(apiKey: String, model: String, prompt: String, imageDataUrl: String?, rosterSync: Boolean = false): String {
         val parts = JSONArray().apply {
             put(JSONObject().put("text", prompt))
             if (imageDataUrl != null) {
@@ -93,7 +97,9 @@ class AiCoachClient {
         }
         val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey"
         val req = Request.Builder().url(url).post(body.toString().toRequestBody(jsonMedia)).build()
-        http.newCall(req).execute().use { res ->
+        val call = http.newCall(req)
+        if (rosterSync) call.timeout().timeout(20, TimeUnit.SECONDS)
+        call.execute().use { res ->
             val raw = res.body?.string() ?: ""
             if (!res.isSuccessful) throw RuntimeException("Gemini HTTP ${res.code}: ${raw.take(200)}")
             val root = JSONObject(raw)
@@ -104,7 +110,7 @@ class AiCoachClient {
         }
     }
 
-    private fun callOpenAi(baseUrl: String, apiKey: String, model: String, prompt: String, imageDataUrl: String?): String {
+    private fun callOpenAi(baseUrl: String, apiKey: String, model: String, prompt: String, imageDataUrl: String?, rosterSync: Boolean = false): String {
         val content: Any = if (imageDataUrl != null) {
             JSONArray().apply {
                 put(JSONObject().put("type", "text").put("text", prompt))
@@ -125,7 +131,9 @@ class AiCoachClient {
             .header("Authorization", "Bearer $apiKey")
             .post(body.toString().toRequestBody(jsonMedia))
             .build()
-        http.newCall(req).execute().use { res ->
+        val call = http.newCall(req)
+        if (rosterSync) call.timeout().timeout(20, TimeUnit.SECONDS)
+        call.execute().use { res ->
             val raw = res.body?.string() ?: ""
             if (!res.isSuccessful) throw RuntimeException("OpenAI HTTP ${res.code}: ${raw.take(200)}")
             val root = JSONObject(raw)

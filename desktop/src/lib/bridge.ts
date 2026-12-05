@@ -32,6 +32,8 @@ const DEFAULT_WEB_CONFIG: OverlayConfig = {
   autoSendOnHotkey: true,
   alwaysOnTop: true,
   autoScanEnabled: true,
+  autoVlmRosterSync: false,
+  playerName: '',
   scanIntervalMs: 1600,
   showOnScreenHud: true,
   lowSpecMode: true,
