@@ -59,7 +59,7 @@ export function computeLockedPlan(input: LockedPlanInput) {
   const names = new Map(s19.catalog.champions.map((unit) => [unit.id, unit.name]));
   const missingCore = [...core].filter((id) => !owned.has(id)).map((id) => names.get(id) ?? id);
   const trackedUpgrades = [...owned].filter(([id, count]) =>
-    (target.has(id) || transitions.has(id)) && [2, 3, 7, 8].includes(count)
+    (target.has(id) || transitions.has(id)) && [2, 7, 8].includes(count)
   ).map(([id, count]) => `${names.get(id) ?? id}差 ${count < 3 ? 3 - count : 9 - count} 張${count < 3 ? '二星' : '三星'}`);
 
   const shopCopies = new Map<string, number>();

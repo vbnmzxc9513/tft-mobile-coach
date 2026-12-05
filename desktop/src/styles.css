@@ -819,6 +819,7 @@ body,
 .match-status small { color: #a8b8ce; }
 .match-source { font-size: 9px; white-space: nowrap; border-radius: 4px; padding: 1px 3px; }
 .match-source-auto { color: #a7f3d0; background: #064e3b99; }
+.match-source-auto_recent { color: #fde68a; background: #713f1299; }
 .match-source-manual { color: #bae6fd; background: #07598599; }
 .match-source-unverified { color: #cbd5e1; background: #33415599; }
 .match-pane summary { cursor: pointer; color: #a5e8fa; font-size: 11px; }

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { DetectedTraitSlot, MatchReadings, ReadingSource } from '../types';
 
-const sourceLabels: Record<ReadingSource, string> = { auto: '自動', manual: '手動', unverified: '未偵測' };
+const sourceLabels: Record<ReadingSource, string> = { auto: '自動', auto_recent: '上次自動', manual: '手動', unverified: '未偵測' };
 const rounds = Array.from({ length: 7 }, (_, stage) =>
   Array.from({ length: stage === 0 ? 4 : 7 }, (_, round) => `${stage + 1}-${round + 1}`)
 ).flat();

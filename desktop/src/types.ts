@@ -371,11 +371,12 @@ export interface DetectedItemSlot {
   top4Rate: number | null;
 }
 
-export type ReadingSource = 'auto' | 'manual' | 'unverified';
+export type ReadingSource = 'auto' | 'auto_recent' | 'manual' | 'unverified';
 
 export interface SourcedReading<T> {
   value: T | null;
   source: ReadingSource;
+  observedAt?: number;
 }
 
 export interface MatchReadings {

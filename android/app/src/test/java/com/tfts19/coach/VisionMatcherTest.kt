@@ -4,6 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
 
@@ -89,6 +90,29 @@ class VisionMatcherTest {
         assertTrue(scan(frame()).getJSONObject("telemetry").isNull("round"))
     }
 
+    @Test fun goldReadsWiderOnesAndRejectsOverlayBoundaries() {
+        val box = mobile.getJSONObject("telemetry").getJSONObject("goldBox")
+        val pixels = frame()
+        val region = area(box)
+        for (start in listOf(3, 14)) {
+            for (row in 0 until 17) {
+                for (column in 5..7) setPixel(pixels, region.x + start + column, region.y + 5 + row, -1)
+                if (row < 4) for (column in 0..4) {
+                    if (column + row >= 3) setPixel(pixels, region.x + start + column, region.y + 5 + row, -1)
+                }
+            }
+        }
+        assertEquals(11, scan(pixels).getJSONObject("telemetry").getInt("gold"))
+        for (row in 0 until region.h - 1) for (column in 29..35) {
+            setPixel(pixels, region.x + column, region.y + row, -1)
+        }
+        assertEquals(11, scan(pixels).getJSONObject("telemetry").getInt("gold"))
+        for (row in 0 until region.h) for (column in 0..28) {
+            setPixel(pixels, region.x + column, region.y + row, 0xff101010.toInt())
+        }
+        assertTrue(scan(pixels).getJSONObject("telemetry").isNull("gold"))
+    }
+
     @Test fun mobileShopMasksThreeTraitRowsAndMatchesBothPortraitCrops() {
         val slots = mobile.getJSONArray("shopSlots")
         val originalShop = listOf("DA_Sett19", "DA_Lillia19", "DA_Kayn19", "DA_Varus19", "DA_Olaf19")
@@ -99,20 +123,14 @@ class VisionMatcherTest {
                 val crop = fingerprints.getJSONObject(
                     if (id == "DA_Ziggs19") "champions_mobile_alt" else "champions_mobile"
                 ).getJSONArray(id)
-                val insetX = (slot.w * .03f).toInt()
-                val insetY = (slot.h * .03f).toInt()
-                val innerW = (slot.w * .94f).toInt()
-                val innerH = (slot.h * .94f).toInt()
-                for (y in 0 until slot.h) for (x in 0 until slot.w) {
-                    if (x < 2 || y < 2) setPixel(frame, slot.x + x, slot.y + y, 0xffff90d0.toInt())
-                }
+                val maskedTest = id == "DA_Ziggs19"
                 for (gy in 0 until 8) for (gx in 0 until 10) {
                     val cell = (gy * 10 + gx) * 3
-                    val rgb = if (gx < 5 && gy >= 4) 0xffffe8ff.toInt()
+                    val rgb = if (maskedTest && gx < 5 && gy >= 4) 0xffffe8ff.toInt()
                         else 0xff000000.toInt() or (crop.getInt(cell) shl 16) or (crop.getInt(cell + 1) shl 8) or crop.getInt(cell + 2)
-                    for (y in gy * innerH / 8 until (gy + 1) * innerH / 8) {
-                        for (x in gx * innerW / 10 until (gx + 1) * innerW / 10) {
-                            setPixel(frame, slot.x + insetX + x, slot.y + insetY + y, rgb)
+                    for (y in gy * slot.h / 8 until (gy + 1) * slot.h / 8) {
+                        for (x in gx * slot.w / 10 until (gx + 1) * slot.w / 10) {
+                            setPixel(frame, slot.x + x, slot.y + y, rgb)
                         }
                     }
                 }
@@ -121,4 +139,50 @@ class VisionMatcherTest {
             assertEquals(result.toString(), ids, (0 until result.length()).map { result.getJSONObject(it).optString("championId") })
         }
     }
+
+    @Test fun realScreenshotsMatchAtNativeAndCaptureSize() {
+        val manifestPath = System.getenv("TFT_VISION_SCREENSHOT_MANIFEST")
+        assumeTrue("Set TFT_VISION_SCREENSHOT_MANIFEST to enable the real-frame suite", !manifestPath.isNullOrBlank())
+        val fixture = File(manifestPath!!).absoluteFile
+        val directory = requireNotNull(fixture.parentFile)
+        val frames = JSONObject(fixture.readText()).getJSONArray("frames")
+        require(frames.length() == 6) { "Expected six real screenshots" }
+        val failures = mutableListOf<String>()
+        for (index in 0 until frames.length()) {
+            val frame = frames.getJSONObject(index)
+            val imagePath = File(frame.getString("file"))
+            val expected = frame.getJSONObject("expected")
+            val expectedTelemetry = expected.getJSONObject("telemetry")
+            val expectedShop = expected.getJSONObject("shop")
+            require(expectedTelemetry.length() + expectedShop.length() > 0)
+            val sizes = frame.getJSONObject("sizes")
+            for (label in listOf("native", "capture")) {
+                val image = sizes.getJSONObject(label)
+                val width = image.getInt("width")
+                val height = image.getInt("height")
+                if (label == "capture") require(maxOf(width, height) <= 960)
+                val rgb = directory.resolve(image.getString("rgb")).readBytes()
+                require(rgb.size == width * height * 3)
+                val pixels = IntArray(width * height) { index ->
+                    val base = index * 3
+                    0xff000000.toInt() or ((rgb[base].toInt() and 255) shl 16) or
+                        ((rgb[base + 1].toInt() and 255) shl 8) or (rgb[base + 2].toInt() and 255)
+                }
+                val observed = matcher.analyzePixels(pixels, width, height, stats, emptySet(), emptySet(), 0f, 0f)
+                val actualTelemetry = observed.getJSONObject("telemetry")
+                for (field in expectedTelemetry.keys()) {
+                    val wanted = expectedTelemetry.get(field)
+                    val actual = actualTelemetry.get(field)
+                    if (wanted != actual) failures.add("${imagePath.name} $label $field: expected $wanted, got $actual")
+                }
+                for (slot in expectedShop.keys()) {
+                    val wanted = expectedShop.get(slot)
+                    val actual = observed.getJSONArray("shop").getJSONObject(slot.toInt()).get("championId")
+                    if (wanted != actual) failures.add("${imagePath.name} $label slot $slot: expected $wanted, got $actual")
+                }
+            }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
 }

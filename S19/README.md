@@ -22,3 +22,33 @@ python3 S19/validate_snapshot.py
 ```
 
 > 說明：19.1 起的 Data Dragon 改由 TFT Unreal 管線匯出，目前首版匯出尚未包含「英雄對應特性陣列」欄位，因此英雄名冊聚焦於名稱、費用、方型／立繪圖檔與官方解鎖條件；待官方補上欄位後可直接由 `build_catalog.py` 擴充。
+
+## 手機 OCR 實拍回歸
+
+實拍圖與人工標註放在工作目錄外。建立含六筆影格的 JSON，每筆提供相對於 JSON 的檔名，以及可確認的回合、等級、金錢和商店格標註。欄位寫成 `null` 表示預期沒有讀值，省略則不評分。商店索引從 0 開始。
+
+```json
+{
+  "frames": [
+    {
+      "file": "Screenshot_20261205_111018_TFT.jpg",
+      "expected": {
+        "telemetry": { "round": "1-3", "level": 2, "gold": 3 },
+        "shop": { "0": "DA_Neeko19", "1": "DA_Ziggs19", "2": null, "3": null, "4": "DA_Elise19" }
+      }
+    }
+  ]
+}
+```
+
+```sh
+fixture_dir=$(mktemp -d)
+python3 S19/vision_screenshot_fixtures.py prepare /path/to/labels.json "$fixture_dir"
+TFT_VISION_SCREENSHOT_MANIFEST="$fixture_dir/frames.json" gradle -p android testReleaseUnitTest --tests '*realScreenshotsMatchAtNativeAndCaptureSize' --rerun-tasks
+```
+
+測試使用 Android 的 `VisionMatcher` 跑原圖及最長邊 960px 的雙線性縮圖。它可檢查縮圖敏感度，實機 MediaProjection 的像素差異仍須以擷取原檔確認。欲建立實拍字形模板，可從一個字元的像素框擷取並把輸出合併到 `digitTemplates.glyphs`，再更新 `current.json` 的設定檔 SHA-256。用另外的影格驗證辨識，避免讓訓練裁切與測試樣本相同。
+
+```sh
+python3 S19/vision_screenshot_fixtures.py extract /path/to/screenshot.jpg 1_round LEFT TOP RIGHT BOTTOM
+```

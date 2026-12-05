@@ -37,10 +37,30 @@ test('desktop OCR preserves narrow digits, reads round/level fixtures, and drops
   const rounds = new Set([...digits, '-']);
   const recognize = (sample, chars, removeNoise) => {
     const { pixels, width, height } = glyphRow(sample, removeNoise);
-    return localVisionMatcher.recognizeDigitsFromGrayGrid(pixels, width, height, chars, removeNoise)?.text;
+    return localVisionMatcher.recognizeDigitsFromGrayGrid(pixels, width, height, chars, removeNoise, removeNoise ? "gold" : "round")?.text;
   };
   for (const round of ['1-3', '1-4', '2-2', '2-7', '3-3', '4-3']) assert.equal(recognize(round, rounds, false), round);
   for (const level of ['2','3','4','5','6']) assert.equal(recognize(level, digits, false), level);
   for (const gold of ['3','11','29','47']) assert.equal(recognize(gold, digits, true), gold);
   assert.equal(recognize('', digits, false), undefined);
+});
+
+test('8×17 ones survive aspect correction while a nearly full-height overlay boundary is rejected', () => {
+  const width = 38;
+  const height = 26;
+  const pixels = new Float32Array(width * height).fill(13);
+  for (const x of [3, 14]) {
+    for (let y = 5; y < 22; y += 1) {
+      for (let col = 0; col < 3; col += 1) pixels[y * width + x + 5 + col] = 232;
+    }
+    for (let row = 0; row < 4; row += 1) {
+      for (let col = 0; col < 5; col += 1) if (col + row >= 3) pixels[(5 + row) * width + x + col] = 232;
+    }
+  }
+  const scan = () => localVisionMatcher.recognizeDigitsFromGrayGrid(pixels, width, height, digits, true, 'gold')?.text;
+  assert.equal(scan(), '11');
+  for (let row = 1; row <= 23; row += 1) for (let col = 0; col < 10; col += 1) pixels[row * width + 27 + col] = 255;
+  assert.equal(scan(), '11');
+  for (let row = 0; row < height; row += 1) pixels.fill(13, row * width, row * width + 27);
+  assert.equal(scan(), undefined);
 });

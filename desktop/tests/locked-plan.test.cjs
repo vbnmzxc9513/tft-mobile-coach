@@ -106,12 +106,30 @@ test('telemetry marks only valid observed values auto, preserves manual input te
   assert.equal(emptyMatchReadings.gold.value, null);
   const auto = applyDetectedTelemetry(emptyMatchReadings, { round: '1-4', level: 2, gold: 0 }, {}, 1);
   assert.deepEqual(auto.round, { value: '1-4', source: 'auto' });
-  assert.deepEqual(auto.gold, { value: 0, source: 'auto' });
+  assert.deepEqual(auto.gold, { value: 0, source: 'auto', observedAt: 1 });
   const manual = { ...auto, level: { value: 3, source: 'manual' } };
   assert.deepEqual(applyDetectedTelemetry(manual, { round: '1-5', level: 4 }, { level: 100 }, 99), {
-    round: { value: null, source: 'unverified' }, gold: { value: null, source: 'unverified' }, level: manual.level,
+    round: { value: null, source: 'unverified' }, gold: { value: 0, source: 'auto_recent', observedAt: 1 }, level: manual.level,
   });
   assert.deepEqual(applyDetectedTelemetry(manual, { level: 5 }, { level: 100 }, 100).level, { value: 5, source: 'auto' });
+});
+
+test('gold remains a labelled previous reading for 8 seconds without extending its lifetime', () => {
+  const observed = applyDetectedTelemetry(emptyMatchReadings, { round: '2-2', gold: 11 }, {}, 1000);
+  const hidden = applyDetectedTelemetry(observed, { round: '2-2', gold: null }, {}, 3000);
+  assert.deepEqual(hidden.gold, { value: 11, source: 'auto_recent', observedAt: 1000 });
+  assert.deepEqual(applyDetectedTelemetry(hidden, { gold: 11 }, {}, 4500, 1000).gold, hidden.gold);
+  assert.deepEqual(applyDetectedTelemetry(hidden, undefined, {}, 9000).gold, emptyMatchReadings.gold);
+  assert.deepEqual(applyDetectedTelemetry(hidden, { round: '2-3', gold: null }, {}, 5000).gold, emptyMatchReadings.gold);
+  assert.deepEqual(applyDetectedTelemetry(hidden, { gold: 15 }, {}, 5000).gold,
+    { value: 15, source: 'auto', observedAt: 5000 });
+  const manual = { ...hidden, gold: { value: 23, source: 'manual' } };
+  assert.deepEqual(applyDetectedTelemetry(manual, { gold: 15 }, { gold: 5000 }, 5500, 4500).gold, manual.gold);
+});
+
+test('just reaching two stars does not show a three-star reminder', () => {
+  assert.doesNotMatch(plan({ benchUnitIds: ['carry', 'carry'] }).upgradeProgress, /三星/);
+  assert.match(plan({ benchUnitIds: Array(6).fill('carry') }).upgradeProgress, /差 2 張三星/);
 });
 
 test('mobile and desktop show the locked comp even outside the top three, with no alternatives or fabricated telemetry', () => {

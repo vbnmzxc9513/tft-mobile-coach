@@ -8,9 +8,9 @@
   "patch": "19.1",
   "live_patch": "19.1b",
   "data_dragon_build": "16.23.1",
-  "pack_version": "19.1-16.23.1-20261205-0354",
+  "pack_version": "19.1-16.23.1-20261205-0431",
   "checked_on": "2026-12-04",
-  "updated_at": "2026-12-05T03:54:55Z",
+  "updated_at": "2026-12-05T04:31:30Z",
   "timezone": "Asia/Taipei",
   "target_server": "TW2",
   "mode": "standard",
@@ -34,7 +34,7 @@
     "sources/19.1/manifest.json": "a4f6690ceadac5744c8ae5d4397414b1a42e8deef745e28dfcad3a7c22db5d16",
     "19.1-live-stats.json": "060e58805623cb6b21a70b57ff530d7b59105f2346b2399ee87eb76114f747f6",
     "19.1-fingerprints.json": "c7cd18dabd4c96011ddfee5b35864a1785706ece56fff3ffc8b257e5afb7d01d",
-    "vision-config.json": "b9f88fae101851bfd663e8624577b6db1e6d041b554a4046d889e3739e41d9a0"
+    "vision-config.json": "a5adb8c05709cc468089f5b88e8c494a6c51d8dfbb402da3ca52fb4924eae717"
   },
   "vision_config": "vision-config.json"
 }

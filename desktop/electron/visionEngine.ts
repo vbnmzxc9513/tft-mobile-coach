@@ -131,6 +131,48 @@ interface PrecomputedTemplate {
   norm: number;
 }
 
+// Match the mobile fallback for a narrow stem with a head extending to the left.
+function looksLikeOne(mask: Uint8Array, stride: number, x: number, y: number, w: number, h: number): boolean {
+  if (w < 2 || h < 5 || w / h >= 0.52) return false;
+  let left = w;
+  let right = -1;
+  for (let row = Math.floor(h / 3); row < Math.floor(h * 0.76); row += 1) {
+    let rowLeft = w;
+    let rowRight = -1;
+    for (let col = 0; col < w; col += 1) {
+      if (!mask[(y + row) * stride + x + col]) continue;
+      rowLeft = Math.min(rowLeft, col);
+      rowRight = col;
+    }
+    if (rowRight < 0) return false;
+    left = Math.min(left, rowLeft);
+    right = Math.max(right, rowRight);
+  }
+  if (left === 0 || right - left + 1 > Math.ceil(w / 2)) return false;
+  for (let row = 0; row < Math.floor(h / 3); row += 1) {
+    for (let col = 0; col < left; col += 1) {
+      if (mask[(y + row) * stride + x + col]) return true;
+    }
+  }
+  return false;
+}
+
+function upperLeftIsOpen(mask: Uint8Array, stride: number, x: number, y: number, w: number, h: number): boolean {
+  const start = Math.floor(h * 0.25);
+  const end = Math.floor(h * 0.47);
+  const side = Math.max(1, Math.floor(w / 3));
+  let left = 0;
+  let right = 0;
+  for (let row = start; row < end; row += 1) {
+    for (let col = 0; col < side; col += 1) {
+      left += mask[(y + row) * stride + x + col];
+      right += mask[(y + row) * stride + x + w - 1 - col];
+    }
+  }
+  const area = (end - start) * side;
+  return area > 0 && left * 10 <= area && right * 3 >= area;
+}
+
 class LocalVisionMatcher {
   private champions: PrecomputedTemplate[] = [];
   private augments: PrecomputedTemplate[] = [];
@@ -366,7 +408,8 @@ class LocalVisionMatcher {
     w: number,
     h: number,
     allowedChars: Set<string>,
-    ignoreShortNoise = false
+    ignoreShortNoise = false,
+    digitContext?: "round" | "gold"
   ): { text: string; confidence: number } | null {
     if (this.digitTemplates.length === 0 || w < 6 || h < 6) return null;
     let minL = 255;
@@ -415,7 +458,8 @@ class LocalVisionMatcher {
               }
             }
           }
-          if (y1 >= y0) {
+          const glyphHeight = y1 - y0 + 1;
+          if (glyphHeight > 0 && (!ignoreShortNoise || glyphHeight <= h * 0.88)) {
             runs.push({ x0: runStart, x1, y0, y1 });
           }
         }
@@ -427,6 +471,10 @@ class LocalVisionMatcher {
     if (maxGlyphH < 4) return null;
 
     const [tw, th] = this.digitDims;
+    const templates = this.digitTemplates.filter((template) => {
+      const variant = template.id.split('_')[1];
+      return (variant !== 'round' && variant !== 'gold') || variant === digitContext;
+    });
     let text = '';
     let confSum = 0;
     for (const r of runs) {
@@ -441,7 +489,7 @@ class LocalVisionMatcher {
       if (gh < maxGlyphH * (ignoreShortNoise ? 0.62 : 0.45)) continue;
 
       const patch = new Float32Array(tw * th);
-      const scaledWidth = gw / gh < 0.42 ? Math.max(1, Math.min(tw, Math.round(gw * th / gh))) : tw;
+      const scaledWidth = gw / gh < 0.52 ? Math.max(1, Math.min(tw, Math.round(gw * th / gh))) : tw;
       const offsetX = Math.ceil((tw - scaledWidth) / 2);
       for (let py = 0; py < th; py += 1) {
         const fy = r.y0 + py * (gh - 1) / Math.max(1, th - 1);
@@ -458,7 +506,14 @@ class LocalVisionMatcher {
           patch[py * tw + offsetX + px] = (top * (1 - wy) + bottom * wy - minL) * 255 / range;
         }
       }
-      const match = this.matchBest(patch, this.digitTemplates, false, allowedChars);
+      let match = this.matchBest(patch, templates, false, allowedChars);
+      if (allowedChars.has('1') && (match?.score ?? 0) < 0.82 && looksLikeOne(mask, w, r.x0, r.y0, gw, gh)) {
+        match = { id: '1', score: 0.82 };
+      }
+      if (digitContext === 'gold' && match?.id === '5' && upperLeftIsOpen(mask, w, r.x0, r.y0, gw, gh)) {
+        const three = this.matchBest(patch, templates, false, new Set(['3']));
+        if (three && three.score >= this.thresholds.digitConfidence && three.score >= match.score - 0.06) match = three;
+      }
       if (!match || match.score < this.thresholds.digitConfidence) return null;
       text += match.id;
       confSum += match.score;
@@ -471,7 +526,8 @@ class LocalVisionMatcher {
     image: NativeImage,
     box: NormalizedBox | undefined,
     allowedChars: Set<string>,
-    ignoreShortNoise = false
+    ignoreShortNoise = false,
+    digitContext?: "round" | "gold"
   ): { text: string; confidence: number } | null {
     if (!box || this.digitTemplates.length === 0) return null;
     const size = image.getSize();
@@ -490,7 +546,7 @@ class LocalVisionMatcher {
       const bIdx = i * 4;
       luma[i] = 0.299 * bgra[bIdx + 2] + 0.587 * bgra[bIdx + 1] + 0.114 * bgra[bIdx];
     }
-    return this.recognizeDigitsFromGrayGrid(luma, w, h, allowedChars, ignoreShortNoise);
+    return this.recognizeDigitsFromGrayGrid(luma, w, h, allowedChars, ignoreShortNoise, digitContext);
   }
 
   public analyzeImage(
@@ -665,7 +721,7 @@ class LocalVisionMatcher {
       const roundBoxes = this.telemetryBoxes.roundBoxes?.length
         ? this.telemetryBoxes.roundBoxes : [this.telemetryBoxes.roundBox];
       for (const box of roundBoxes) {
-        const candidate = this.recognizeDigitsInBox(image, box, ROUND_CHARS);
+        const candidate = this.recognizeDigitsInBox(image, box, ROUND_CHARS, false, "round");
         if (!candidate || !/^(?:1-[1-4]|[2-7]-[1-7])$/.test(candidate.text)) continue;
         round = candidate.text;
         stageNum = Number(candidate.text[0]);
@@ -680,7 +736,7 @@ class LocalVisionMatcher {
           levelConfidence = lvRes.confidence;
         }
       }
-      const gRes = this.recognizeDigitsInBox(image, this.telemetryBoxes.goldBox, DIGITS_ONLY, true);
+      const gRes = this.recognizeDigitsInBox(image, this.telemetryBoxes.goldBox, DIGITS_ONLY, true, "gold");
       if (gRes && /^\d{1,3}$/.test(gRes.text)) {
         const parsedG = Number(gRes.text);
         if (parsedG >= 0 && parsedG <= 199) {

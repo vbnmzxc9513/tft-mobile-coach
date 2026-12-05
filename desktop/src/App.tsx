@@ -31,7 +31,7 @@ import type {
   S19DataBundle,
 } from './types';
 import { getOverlayApi, isAndroidRuntime, isElectronRuntime } from './lib/bridge';
-import { applyDetectedTelemetry, emptyMatchReadings, validRound } from './lib/matchReadings';
+import { applyDetectedTelemetry, emptyMatchReadings, GOLD_READING_TTL_MS, validRound } from './lib/matchReadings';
 import { computeLockedPlan, countUnits, targetFromGuide } from './lib/lockedPlanEngine';
 import { computeStageCompRecommendations } from './lib/compEngine';
 import { evaluateGoldPr, getDefaultRoundForStage } from './lib/economyEngine';
@@ -105,7 +105,7 @@ export const App: React.FC = () => {
   const messagesRef = useRef<ChatMessage[]>(messages);
   messagesRef.current = messages;
   const stageLabel = `${currentRound || '回合未偵測'} · ${currentLevel ? `Lv${currentLevel}` : '等級未偵測'}`;
-  const stageContextFull = `${stageLabel} · ${readings.gold.value == null ? '金錢未偵測' : `${currentGold}金`}${hasEconomy ? `（PR ${goldEvaluation.pr}）` : ''}`;
+  const stageContextFull = `${stageLabel} · ${readings.gold.value == null ? '金錢未偵測' : `${currentGold}金${readings.gold.source === 'auto_recent' ? '（上次自動）' : ''}`}${hasEconomy ? `（PR ${goldEvaluation.pr}）` : ''}`;
   const matchRef = useRef({ readings, hasEconomy, currentHp, benchUnitIds });
   matchRef.current = { readings, hasEconomy, currentHp, benchUnitIds };
   const stageRef = useRef(stageContextFull);
@@ -159,7 +159,7 @@ export const App: React.FC = () => {
 
     if (autoSyncTelemetryRef.current) {
       const now = Date.now();
-      setReadings((prev) => applyDetectedTelemetry(prev, frame.telemetry, manualHold.current, now));
+      setReadings((prev) => applyDetectedTelemetry(prev, frame.telemetry, manualHold.current, now, frame.timestamp));
     }
   }, []);
 
@@ -185,6 +185,17 @@ export const App: React.FC = () => {
         setLoadError(err instanceof Error ? err.message : '無法載入資料包');
       });
   }, [api, accumulatePoolFromFrame]);
+
+  useEffect(() => {
+    const { source, observedAt } = readings.gold;
+    if (source !== 'auto_recent' || observedAt == null) return;
+    const timer = window.setTimeout(() => {
+      setReadings((prev) => prev.gold.source === source && prev.gold.observedAt === observedAt
+        ? { ...prev, gold: emptyMatchReadings.gold }
+        : prev);
+    }, Math.max(0, observedAt + GOLD_READING_TTL_MS - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [readings.gold.source, readings.gold.observedAt]);
 
   const handleManualRoundChange = useCallback((round: string) => {
     if (!validRound(round)) return;
@@ -337,7 +348,7 @@ export const App: React.FC = () => {
     const nameById = new Map(s19Ref.current?.catalog.champions.map((unit) => [unit.id, unit.name]));
     const list = (ids: string[]) => [...countUnits(ids)].map(([id, count]) => `${nameById.get(id) ?? id}×${count}`).join('、');
     const value = (reading: MatchReadings[keyof MatchReadings]) =>
-      reading.value == null ? '未偵測' : `${reading.value}（${reading.source === 'auto' ? '自動' : '手動'}）`;
+      reading.value == null ? '未偵測' : `${reading.value}（${reading.source === 'auto' ? '自動' : reading.source === 'auto_recent' ? '上次自動' : '手動'}）`;
     const parts = [
       `回合 ${value(readings.round)}／等級 ${value(readings.level)}／金錢 ${value(readings.gold)}`,
       `血量 ${currentHp == null ? '未偵測' : `${currentHp}（手動）`}`,

@@ -45,6 +45,7 @@ class VisionMatcher internal constructor(
     )
 
     private var champTemplates: List<PreparedTemplate> = emptyList()
+    private var maskedChampTemplates: List<PreparedTemplate> = emptyList()
     private var augTemplates: List<PreparedTemplate> = emptyList()
     private var itemTemplates: List<PreparedTemplate> = emptyList()
     private var traitTemplates: List<PreparedTemplate> = emptyList()
@@ -216,13 +217,12 @@ class VisionMatcher internal constructor(
             dims.optJSONArray("traits")?.let { traitDims = intArrayOf(it.optInt(0, 10), it.optInt(1, 10)) }
         }
         useMobileShopTemplates = hasMobileChamps && champDims.contentEquals(intArrayOf(10, 8))
-        champTemplates = if (useMobileShopTemplates) {
-            // Both template sets retain the original champion ID.
-            prepareTemplates(fp.optJSONObject("champions_mobile"), maskMobileShop = true) +
-                prepareTemplates(fp.optJSONObject("champions_mobile_alt"), maskMobileShop = true)
-        } else {
-            prepareTemplates(fp.optJSONObject(if (hasMobileChamps) "champions_mobile" else "champions"))
-        }
+        val primary = fp.optJSONObject(if (hasMobileChamps) "champions_mobile" else "champions")
+        val alternate = if (useMobileShopTemplates) fp.optJSONObject("champions_mobile_alt") else null
+        champTemplates = prepareTemplates(primary) + prepareTemplates(alternate)
+        maskedChampTemplates = if (useMobileShopTemplates) {
+            prepareTemplates(primary, maskMobileShop = true) + prepareTemplates(alternate, maskMobileShop = true)
+        } else emptyList()
         augTemplates = prepareTemplates(fp.optJSONObject("augments"))
         itemTemplates = prepareTemplates(fp.optJSONObject("items"))
         traitTemplates = prepareTemplates(fp.optJSONObject("traits"))
@@ -441,6 +441,44 @@ class VisionMatcher internal constructor(
         return if (bestId.isNotEmpty()) Pair(bestId, bestScore) else null
     }
 
+    // A thin digit one has a stable upright stem and a head that projects left.
+    private fun looksLikeOne(mask: BooleanArray, stride: Int, x: Int, y: Int, w: Int, h: Int): Boolean {
+        if (w < 2 || h < 5 || w.toFloat() / h >= 0.52f) return false
+        var left = w
+        var right = -1
+        for (row in h / 3 until (h * 0.76f).toInt()) {
+            var rowLeft = w
+            var rowRight = -1
+            for (col in 0 until w) {
+                if (!mask[(y + row) * stride + x + col]) continue
+                rowLeft = min(rowLeft, col)
+                rowRight = col
+            }
+            if (rowRight < 0) return false
+            left = min(left, rowLeft)
+            right = max(right, rowRight)
+        }
+        if (left == 0 || right - left + 1 > (w + 1) / 2) return false
+        for (row in 0 until h / 3) for (col in 0 until left) {
+            if (mask[(y + row) * stride + x + col]) return true
+        }
+        return false
+    }
+
+    // On gold glyphs only, an open upper-left is evidence for 3 over a close 5 match.
+    private fun upperLeftIsOpen(mask: BooleanArray, stride: Int, x: Int, y: Int, w: Int, h: Int): Boolean {
+        val rows = (h * .25f).toInt() until (h * .47f).toInt()
+        val side = max(1, w / 3)
+        var left = 0
+        var right = 0
+        for (row in rows) for (col in 0 until side) {
+            if (mask[(y + row) * stride + x + col]) left++
+            if (mask[(y + row) * stride + x + w - 1 - col]) right++
+        }
+        val area = rows.count() * side
+        return area > 0 && left * 10 <= area && right * 3 >= area
+    }
+
     private fun recognizeDigitsInBox(
         pixels: IntArray,
         imgW: Int,
@@ -448,7 +486,8 @@ class VisionMatcher internal constructor(
         screenBox: NormBox,
         allowedChars: Set<String>,
         minConf: Float = digitConfidence,
-        ignoreShortNoise: Boolean = false
+        ignoreShortNoise: Boolean = false,
+        digitContext: String? = null
     ): Pair<String, Float>? {
         if (digitTemplates.isEmpty()) return null
         val x0 = max(0, min(imgW - 4, (screenBox.x * imgW).toInt()))
@@ -508,7 +547,10 @@ class VisionMatcher internal constructor(
                             }
                         }
                     }
-                    if (gy1 >= gy0) runs.add(GlyphRun(start, x1, gy0, gy1))
+                    val glyphHeight = gy1 - gy0 + 1
+                    if (glyphHeight > 0 && (!ignoreShortNoise || glyphHeight <= h * 0.88f)) {
+                        runs.add(GlyphRun(start, x1, gy0, gy1))
+                    }
                 }
             }
         }
@@ -518,6 +560,10 @@ class VisionMatcher internal constructor(
 
         val tw = digitDims[0]
         val th = digitDims[1]
+        val templates = digitTemplates.filter {
+            val variant = it.id.substringAfter('_', "")
+            variant != "round" && variant != "gold" || variant == digitContext
+        }
         val sb = StringBuilder()
         var confSum = 0f
         for (r in runs) {
@@ -533,7 +579,7 @@ class VisionMatcher internal constructor(
             // Bilinear resampling into 8x12 normalized [0..255] patch for crisp small mobile HUD fonts
             val patch = FloatArray(tw * th)
             val denomY = max(1, th - 1).toFloat()
-            val scaledWidth = if (gw.toFloat() / gh < 0.42f) {
+            val scaledWidth = if (gw.toFloat() / gh < 0.52f) {
                 (gw * th.toFloat() / gh + 0.5f).toInt().coerceIn(1, tw)
             } else tw
             val offsetX = (tw - scaledWidth + 1) / 2
@@ -559,8 +605,17 @@ class VisionMatcher internal constructor(
                     patch[py * tw + offsetX + px] = ((interp - minL) * 255f) / range
                 }
             }
-            val m = bestMatch(patch, digitTemplates, false, allowedChars, stripVariantSuffix = true) ?: return null
-            if (m.second < minConf) return null
+            var m = bestMatch(patch, templates, false, allowedChars, stripVariantSuffix = true)
+            if ("1" in allowedChars && (m?.second ?: 0f) < 0.82f &&
+                looksLikeOne(mask, w, r.x0, r.y0, gw, gh)) {
+                m = "1" to 0.82f
+            }
+            if (digitContext == "gold" && m?.first == "5" &&
+                upperLeftIsOpen(mask, w, r.x0, r.y0, gw, gh)) {
+                val three = bestMatch(patch, templates, allowedIds = setOf("3"), stripVariantSuffix = true)
+                if (three != null && three.second >= minConf && three.second >= m.second - 0.06f) m = three
+            }
+            if (m == null || m.second < minConf) return null
             sb.append(m.first)
             confSum += m.second
         }
@@ -637,11 +692,7 @@ class VisionMatcher internal constructor(
                 slotObj.put("inTransitionPick", false)
                 slotObj.put("unlockable", false)
             } else {
-                val inner = if (useMobileShopTemplates) box.copy(
-                    x = box.x + box.w * 0.03f, y = box.y + box.h * 0.03f,
-                    w = box.w * 0.94f, h = box.h * 0.94f
-                ) else box
-                val (vec, std) = samplePatchRgb(pixels, imgW, imgH, inner, champDims[0], champDims[1])
+                val (vec, std) = samplePatchRgb(pixels, imgW, imgH, box, champDims[0], champDims[1])
                 if (std < shopMinStd) {
                     slotObj.put("empty", true)
                     slotObj.put("championId", JSONObject.NULL)
@@ -656,7 +707,11 @@ class VisionMatcher internal constructor(
                     slotObj.put("inTransitionPick", false)
                     slotObj.put("unlockable", false)
                 } else {
-                    val m = bestMatch(if (useMobileShopTemplates) maskShopText(vec) else vec, champTemplates)
+                    val full = bestMatch(vec, champTemplates)
+                    val masked = if (maskedChampTemplates.isNotEmpty()) {
+                        bestMatch(maskShopText(vec), maskedChampTemplates)
+                    } else null
+                    val m = if (masked != null && masked.second > (full?.second ?: -1f)) masked else full
                     val score = m?.second ?: 0f
                     val stat = if (m != null && score >= shopConfidence) championsMap.optJSONObject(m.first) else null
                     if (m != null && stat != null) {
@@ -783,7 +838,7 @@ class VisionMatcher internal constructor(
         if (ready && isLandscape && digitTemplates.isNotEmpty()) {
             for ((index, roundBox) in roundBoxes.withIndex()) {
                 val candidate = recognizeDigitsInBox(
-                    pixels, imgW, imgH, projectToScreenNorm(roundBox, imgW, imgH), roundChars
+                    pixels, imgW, imgH, projectToScreenNorm(roundBox, imgW, imgH), roundChars, digitContext = "round"
                 ) ?: continue
                 if (!roundPattern.matches(candidate.first)) continue
                 val stage = candidate.first[0].digitToInt()
@@ -801,7 +856,7 @@ class VisionMatcher internal constructor(
                     levelConf = lvRes.second.toDouble()
                 }
             }
-            val gRes = recognizeDigitsInBox(pixels, imgW, imgH, projectToScreenNorm(goldBox, imgW, imgH), digitsOnly, ignoreShortNoise = true)
+            val gRes = recognizeDigitsInBox(pixels, imgW, imgH, projectToScreenNorm(goldBox, imgW, imgH), digitsOnly, ignoreShortNoise = true, digitContext = "gold")
             if (gRes != null && Regex("^\\d{1,3}$").matches(gRes.first)) {
                 val g = gRes.first.toIntOrNull()
                 if (g != null && g in 0..199) {
