@@ -160,7 +160,7 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
         ? recommendationResult.viableRecommendations
         : recommendationResult.recommendations
     ).slice(0, 3);
-    const activeRoute = adaptiveRoutes.find((route) => route.isPinned) ?? adaptiveRoutes[0];
+    const activeRoute = recommendationResult.recommendations.find((route) => route.isPinned) ?? adaptiveRoutes[0];
     const actionTip = activeRoute?.actionNow || goldEvaluation.actionTip;
     const detectedShop = (detection?.shop || []).filter((s) => s.championId && s.name);
     const detectedShopIds = new Set(detectedShop.map((s) => s.championId!));
