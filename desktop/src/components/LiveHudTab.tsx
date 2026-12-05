@@ -96,6 +96,7 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
   const isAndroid = isAndroidRuntime();
   const [showCalibration, setShowCalibration] = useState(false);
   const [showMobileControls, setShowMobileControls] = useState(false);
+  const [showFullActionTip, setShowFullActionTip] = useState(false);
   const [scanningNow, setScanningNow] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -159,6 +160,8 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
         ? recommendationResult.viableRecommendations
         : recommendationResult.recommendations
     ).slice(0, 3);
+    const activeRoute = adaptiveRoutes.find((route) => route.isPinned) ?? adaptiveRoutes[0];
+    const actionTip = activeRoute?.actionNow || goldEvaluation.actionTip;
     const detectedShop = (detection?.shop || []).filter((s) => s.championId && s.name);
     const detectedShopIds = new Set(detectedShop.map((s) => s.championId!));
     const activeTraits = detection?.activeTraits || [];
@@ -201,6 +204,20 @@ export const LiveHudTab: React.FC<LiveHudTabProps> = ({
                 </button>
               </div>
             </div>
+
+            <button
+              type="button"
+              aria-expanded={showFullActionTip}
+              onClick={() => setShowFullActionTip((shown) => !shown)}
+              style={{
+                display: 'block', width: '100%', marginTop: 4, padding: '3px 0',
+                background: 'none', border: 0, textAlign: 'left', cursor: 'pointer',
+                fontSize: 11, color: '#fde68a', overflow: 'hidden', textOverflow: 'ellipsis',
+                whiteSpace: showFullActionTip ? 'normal' : 'nowrap',
+              }}
+            >
+              {showFullActionTip ? '▾' : '▸'} 回合提示 · {actionTip}
+            </button>
 
             {activeTraits.length > 0 && (
               <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>

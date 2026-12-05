@@ -55,6 +55,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
 }) => {
   const [draft, setDraft] = useState<OverlayConfig>(config);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [testing, setTesting] = useState(false);
   const [checkingPack, setCheckingPack] = useState(false);
@@ -68,9 +69,15 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   }, [config]);
 
   const handleSave = async () => {
-    await onSaveConfig(draft);
-    setSaveMessage('設定已儲存（API Key 僅保存在本機）');
-    setTimeout(() => setSaveMessage(null), 2400);
+    setSaveMessage(null);
+    setSaveError(null);
+    try {
+      await onSaveConfig(draft);
+      setSaveMessage('設定已儲存（API Key 僅保存在本機）');
+      setTimeout(() => setSaveMessage(null), 2400);
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : '儲存設定失敗');
+    }
   };
 
   const handleTest = async () => {
@@ -510,6 +517,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           </div>
 
           {saveMessage && <div style={{ marginTop: 6, fontSize: 11.5, color: '#34d399' }}>{saveMessage}</div>}
+          {saveError && <div role="alert" style={{ marginTop: 6, fontSize: 11.5, color: '#fb7185' }}>{saveError}</div>}
           {testResult && (
             <div
               style={{

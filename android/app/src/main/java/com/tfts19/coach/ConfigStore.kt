@@ -1,12 +1,14 @@
 package com.tfts19.coach
 
 import android.content.Context
+import android.content.SharedPreferences
 import org.json.JSONObject
 
 class ConfigStore(context: Context) {
     private val secrets = CoachSecrets(context)
     private val prefs = context.getSharedPreferences("tft_s19_coach_config", Context.MODE_PRIVATE)
     private var cached: JSONObject? = null
+    private val pendingLegacyKeys = mutableMapOf<String, String>()
 
     companion object {
         private val keyFields = listOf("geminiApiKey", "openaiApiKey")
@@ -57,14 +59,18 @@ class ConfigStore(context: Context) {
         }
         var migrated = false
         for (field in keyFields) {
-            val legacy = loaded.optString(field)
+            val legacy = loaded.opt(field) as? String ?: ""
             if (legacy.isNotEmpty() && legacy != SAVED_KEY) {
-                secrets.write(field, legacy)
-                migrated = true
+                try {
+                    secrets.write(field, legacy)
+                    migrated = true
+                } catch (_: Exception) {
+                    pendingLegacyKeys[field] = legacy
+                }
             }
-            loaded.put(field, if (secrets.contains(field)) SAVED_KEY else "")
+            loaded.put(field, savedKeyMarker(field))
         }
-        if (migrated) check(prefs.edit().putString(KEY_JSON, loaded.toString()).commit())
+        if (migrated) persist(loaded).commit()
         cached = loaded
         return JSONObject(loaded.toString())
     }
@@ -72,7 +78,12 @@ class ConfigStore(context: Context) {
     @Synchronized
     fun loadForAi(): JSONObject = load().apply {
         val field = if (optString("provider") == "openai") "openaiApiKey" else "geminiApiKey"
-        put(field, secrets.read(field))
+        pendingLegacyKeys[field]?.let { savePartial(JSONObject().put(field, it)) }
+        val value = secrets.read(field)
+        check(value != null) {
+            "暫時無法讀取已儲存的 API Key。請解鎖裝置再試一次，或到設定重新輸入。"
+        }
+        put(field, value)
     }
 
     @Synchronized
@@ -81,13 +92,20 @@ class ConfigStore(context: Context) {
         val changes = JSONObject(partial.toString())
         for (field in keyFields) {
             if (!changes.has(field)) continue
-            val value = changes.getString(field)
-            if (value != SAVED_KEY) secrets.write(field, value)
-            changes.put(field, if (secrets.contains(field)) SAVED_KEY else "")
+            val value = changes.opt(field) as? String
+            if (value != null && value != SAVED_KEY) {
+                try {
+                    secrets.write(field, value)
+                } catch (_: Exception) {
+                    error("無法安全儲存 API Key。請解鎖裝置後再試一次。")
+                }
+                pendingLegacyKeys.remove(field)
+            }
+            changes.put(field, savedKeyMarker(field))
         }
         val merged = mergeInto(current, changes)
         cached = JSONObject(merged.toString())
-        prefs.edit().putString(KEY_JSON, merged.toString()).apply()
+        persist(merged).apply()
         return merged
     }
 
@@ -102,8 +120,17 @@ class ConfigStore(context: Context) {
         }
         current.put("calibration", cal)
         cached = JSONObject(current.toString())
-        prefs.edit().putString(KEY_JSON, current.toString()).apply()
+        persist(current).apply()
         return current
+    }
+
+    private fun savedKeyMarker(field: String): String =
+        if (secrets.contains(field) || field in pendingLegacyKeys) SAVED_KEY else ""
+
+    private fun persist(config: JSONObject): SharedPreferences.Editor {
+        val stored = JSONObject(config.toString())
+        for ((field, value) in pendingLegacyKeys) stored.put(field, value)
+        return prefs.edit().putString(KEY_JSON, stored.toString())
     }
 
     private fun mergeInto(target: JSONObject, source: JSONObject): JSONObject {

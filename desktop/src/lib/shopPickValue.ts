@@ -47,8 +47,9 @@ export function evaluateShopPickValues({
   if (!board.length) {
     for (const detected of detectedTraits) {
       const trait = traitsById.get(detected.traitId);
-      if (!trait || trait.unique || detected.count == null || detected.count <= 0) continue;
-      counts.set(trait.name, Math.max(counts.get(trait.name) ?? 0, detected.count));
+      const count = detected.count ?? 1;
+      if (!trait || trait.unique || count <= 0) continue;
+      counts.set(trait.name, Math.max(counts.get(trait.name) ?? 0, count));
     }
   }
 
