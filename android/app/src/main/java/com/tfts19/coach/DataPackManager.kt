@@ -1,6 +1,7 @@
 package com.tfts19.coach
 
 import android.content.Context
+import androidx.core.content.pm.PackageInfoCompat
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -15,10 +16,14 @@ import java.util.concurrent.TimeUnit
 
 class DataPackManager internal constructor(
     private val filesDir: File,
+    private val installedVersionCode: Long = 0,
     private val readAsset: (String) -> ByteArray
 ) {
+    @Suppress("DEPRECATION")
     constructor(context: Context) : this(
-        context.filesDir, { assetPath -> context.assets.open(assetPath).use { it.readBytes() } }
+        context.filesDir,
+        PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0)),
+        { assetPath -> context.assets.open(assetPath).use { it.readBytes() } }
     )
 
     private val http = OkHttpClient.Builder()
@@ -206,8 +211,7 @@ class DataPackManager internal constructor(
             val remote = JSONObject(raw)
             val remoteSha = remote.optString("gitSha", "")
             val localSha = local.optString("gitSha", "")
-            val hasUpdate = remoteSha.isNotBlank() && localSha.isNotBlank() &&
-                !remoteSha.equals(localSha, ignoreCase = true)
+            val hasUpdate = isAndroidUpdateAvailable(installedVersionCode, remote.optLong("versionCode"), localSha, remoteSha)
 
             JSONObject().apply {
                 put("status", if (hasUpdate) "update_available" else "up_to_date")
@@ -249,6 +253,16 @@ class DataPackManager internal constructor(
             return res.body?.bytes() ?: throw RuntimeException("Empty response")
         }
     }
+}
+
+internal fun isAndroidUpdateAvailable(
+    installedVersionCode: Long,
+    remoteVersionCode: Long,
+    installedSha: String,
+    remoteSha: String
+): Boolean {
+    if (installedVersionCode > 0 && remoteVersionCode > 0) return remoteVersionCode > installedVersionCode
+    return installedSha.isNotBlank() && remoteSha.isNotBlank() && !installedSha.equals(remoteSha, ignoreCase = true)
 }
 
 private class PackManifest(val raw: String) {

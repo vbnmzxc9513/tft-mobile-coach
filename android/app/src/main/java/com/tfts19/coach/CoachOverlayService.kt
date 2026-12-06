@@ -140,7 +140,7 @@ class CoachOverlayService : Service() {
     private var lastDetectionJson: JSONObject? = null
     @Volatile
     private var cachedLiveStats: JSONObject? = null
-    @Volatile private var cachedCompGuides: JSONArray? = null
+    private var cachedCompGuides: JSONArray? = null
     private var pinnedShopHints: PinnedShopHints? = null
 
     private var scanRunnable: Runnable? = null
@@ -218,9 +218,7 @@ class CoachOverlayService : Service() {
                 )
                 if (res.optString("status") == "updated") {
                     visionMatcher.invalidate()
-                    cachedLiveStats = runCatching { dataPackManager.getLiveStatsJson() }.getOrNull()
-                    cachedCompGuides = null
-                    refreshShopLabels()
+                    refreshPinnedData(runCatching { dataPackManager.getLiveStatsJson() }.getOrNull())
                     val ev = JSONObject().apply {
                         put("s19", dataPackManager.getS19BundleJson())
                         put("liveStats", cachedLiveStats ?: JSONObject())
@@ -1046,6 +1044,13 @@ class CoachOverlayService : Service() {
         lastDetectionJson?.let { publishDetection(JSONObject(it.toString())) }
     }
 
+    @Synchronized
+    private fun refreshPinnedData(stats: JSONObject?) {
+        cachedLiveStats = stats
+        cachedCompGuides = null
+        refreshShopLabels()
+    }
+
     private fun pushEventToWeb(channel: String, payloadJson: String) {
         mainHandler.post {
             dispatchWebEvent(channel, payloadJson)
@@ -1121,9 +1126,7 @@ class CoachOverlayService : Service() {
                 )
                 if (res.optString("status") == "updated") {
                     visionMatcher.invalidate()
-                    cachedLiveStats = dataPackManager.getLiveStatsJson()
-                    cachedCompGuides = null
-                    refreshShopLabels()
+                    refreshPinnedData(dataPackManager.getLiveStatsJson())
                 }
                 res
             }

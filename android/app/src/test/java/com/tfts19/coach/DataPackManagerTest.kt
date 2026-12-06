@@ -18,6 +18,12 @@ import java.security.MessageDigest
 import java.util.Collections
 
 class DataPackManagerTest {
+    @Test fun anOlderPublicReleaseIsNotOfferedAsAnUpdateToACandidate() {
+        assertFalse(isAndroidUpdateAvailable(21, 20, "candidate", "release"))
+        assertFalse(isAndroidUpdateAvailable(21, 21, "candidate", "different-commit"))
+        assertTrue(isAndroidUpdateAvailable(21, 22, "same-commit", "same-commit"))
+        assertTrue(isAndroidUpdateAvailable(21, 0, "legacy-local", "legacy-remote"))
+    }
     @get:Rule val temp = TemporaryFolder()
 
     private val suffixes = linkedMapOf(
