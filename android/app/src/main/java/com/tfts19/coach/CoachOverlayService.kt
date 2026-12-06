@@ -19,6 +19,7 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.hardware.input.InputManager
 import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
@@ -89,6 +90,7 @@ class CoachOverlayService : Service() {
     private var captureHandler: Handler? = null
 
     private lateinit var windowManager: WindowManager
+    private lateinit var overlayAppearance: OverlayAppearance
     private lateinit var configStore: ConfigStore
     private lateinit var dataPackManager: DataPackManager
     private lateinit var visionMatcher: VisionMatcher
@@ -115,7 +117,7 @@ class CoachOverlayService : Service() {
     private var isClickThrough = false
     private var isPanelFocusable = false
 
-    private var mediaProjection: MediaProjection? = null
+    @Volatile private var mediaProjection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
     private var captureWidth = 640
@@ -130,8 +132,7 @@ class CoachOverlayService : Service() {
     private val scanMutex = Mutex()
     private val captureMutex = Mutex()
     @Volatile private var cleanCaptureActive = false
-    private val captureArmed = AtomicBoolean(false)
-    @Volatile
+    // Capture requests, the reader and the virtual display are owned by the capture handler.
     private var pendingCaptureDeferred: CompletableDeferred<Boolean>? = null
     private var captureTimeoutRunnable: Runnable? = null
 
@@ -139,10 +140,8 @@ class CoachOverlayService : Service() {
     private var lastDetectionJson: JSONObject? = null
     @Volatile
     private var cachedLiveStats: JSONObject? = null
-    @Volatile
-    private var transitionUnitIds: Set<String> = emptySet()
-    @Volatile
-    private var allowPinnedHighlights = false
+    @Volatile private var cachedCompGuides: JSONArray? = null
+    private var pinnedShopHints: PinnedShopHints? = null
 
     private var scanRunnable: Runnable? = null
 
@@ -152,6 +151,9 @@ class CoachOverlayService : Service() {
         super.onCreate()
         isRunning = true
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        overlayAppearance = OverlayAppearance(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSystemService(InputManager::class.java)?.maximumObscuringOpacityForTouch ?: 0.8f
+        } else null)
         configStore = ConfigStore(this)
         dataPackManager = DataPackManager(this)
         visionMatcher = VisionMatcher(dataPackManager, traitTextOcr)
@@ -190,24 +192,9 @@ class CoachOverlayService : Service() {
         val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED) ?: Activity.RESULT_CANCELED
         @Suppress("DEPRECATION")
         val resultData: Intent? = intent?.getParcelableExtra(EXTRA_RESULT_DATA)
-
-        val notif = buildNotification(enableCapture)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val fgsType = if (enableCapture && resultCode == Activity.RESULT_OK && resultData != null) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            } else {
-                0
-            }
-            if (fgsType != 0) {
-                startForeground(NOTIF_ID, notif, fgsType)
-            } else {
-                startForeground(NOTIF_ID, notif)
-            }
-        } else {
-            startForeground(NOTIF_ID, notif)
-        }
+        val captureData = resultData?.takeIf { enableCapture && resultCode == Activity.RESULT_OK }
+        if (mediaProjection != null) stopCaptureResources()
+        promoteForeground(captureData != null)
 
         mainHandler.post {
             ensureHudOverlay()
@@ -215,8 +202,8 @@ class CoachOverlayService : Service() {
             // Lazy-init WebView on first expand so TFT Mobile starts with 0 MB Chromium overhead
         }
 
-        if (enableCapture && resultCode == Activity.RESULT_OK && resultData != null) {
-            startMediaProjection(resultCode, resultData)
+        if (captureData != null) {
+            startMediaProjection(resultCode, captureData)
         } else {
             BugReportManager.appendLog("info", "懸浮教練以「免抓圖模式」啟動")
         }
@@ -232,6 +219,8 @@ class CoachOverlayService : Service() {
                 if (res.optString("status") == "updated") {
                     visionMatcher.invalidate()
                     cachedLiveStats = runCatching { dataPackManager.getLiveStatsJson() }.getOrNull()
+                    cachedCompGuides = null
+                    refreshShopLabels()
                     val ev = JSONObject().apply {
                         put("s19", dataPackManager.getS19BundleJson())
                         put("liveStats", cachedLiveStats ?: JSONObject())
@@ -244,6 +233,21 @@ class CoachOverlayService : Service() {
         }
 
         return START_STICKY
+    }
+
+    private fun promoteForeground(capturing: Boolean) {
+        val notification = buildNotification(capturing)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            @Suppress("DEPRECATION") // API 29–33 allow a foreground overlay without a capture service type.
+            val type = when {
+                capturing -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                else -> ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE
+            }
+            startForeground(NOTIF_ID, notification, type)
+        } else {
+            startForeground(NOTIF_ID, notification)
+        }
     }
 
     private fun createNotificationChannel() {
@@ -315,6 +319,7 @@ class CoachOverlayService : Service() {
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         ).apply {
+            alpha = overlayAppearance.hudAlpha
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -441,10 +446,7 @@ class CoachOverlayService : Service() {
     private fun triggerBugSnapshot() {
         // 1-tap silent background capture: never pop up modals or interrupt live TFT matches
         scope.launch {
-            if (mediaProjection != null) {
-                captureSingleFrameSuspend(350L)
-            }
-            val bmp = createLatestBitmapSnapshot()
+            val bmp = captureFreshBitmap()
             try {
                 val res = BugReportManager.createSnapshot(
                     context = this@CoachOverlayService,
@@ -553,7 +555,7 @@ class CoachOverlayService : Service() {
             gravity = Gravity.TOP or Gravity.END
             x = (8 * d).toInt()
             y = (16 * d).toInt()
-            alpha = cfg.optDouble("opacity", 0.68).toFloat().coerceIn(0.25f, 1.0f)
+            alpha = overlayAppearance.panelAlpha(cfg.optDouble("opacity", 0.68).toFloat(), isClickThrough)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -605,8 +607,7 @@ class CoachOverlayService : Service() {
             val isLandscape = dm.widthPixels > dm.heightPixels
             panelParams?.let { p ->
                 p.flags = computePanelFlags()
-                val baseAlpha = cfg.optDouble("opacity", 0.68).toFloat().coerceIn(0.25f, 1.0f)
-                p.alpha = if (isClickThrough) (baseAlpha * 0.80f).coerceIn(0.25f, 0.85f) else baseAlpha
+                p.alpha = overlayAppearance.panelAlpha(cfg.optDouble("opacity", 0.68).toFloat(), isClickThrough)
                 p.width = if (isLandscape) {
                     minOf((390 * d).toInt(), (dm.widthPixels * 0.46f).toInt())
                 } else {
@@ -619,9 +620,7 @@ class CoachOverlayService : Service() {
                 }
                 panelContainer?.let { v -> runCatching { windowManager.updateViewLayout(v, p) } }
             }
-            rosterHistory.attachTo(lastDetectionJson)?.let { frame ->
-                pushEventToWeb("vision:detection", frame.toString())
-            }
+            pushDetectionToWeb(lastDetectionJson, includeHistory = true)
         } else {
             // Freeze Chromium timers & compositor while panel is hidden so TFT Mobile gets 100% GPU
             webView?.onPause()
@@ -643,10 +642,9 @@ class CoachOverlayService : Service() {
         bubbleView?.visibility = if (enabled || !isPanelExpanded) View.VISIBLE else View.GONE
 
         val cfg = configStore.load()
-        val baseAlpha = cfg.optDouble("opacity", 0.68).toFloat().coerceIn(0.25f, 1.0f)
         panelParams?.let { p ->
             p.flags = computePanelFlags()
-            p.alpha = if (enabled) (baseAlpha * 0.80f).coerceIn(0.25f, 0.85f) else baseAlpha
+            p.alpha = overlayAppearance.panelAlpha(cfg.optDouble("opacity", 0.68).toFloat(), enabled)
             panelContainer?.let { v -> runCatching { windowManager.updateViewLayout(v, p) } }
         }
         if (enabled) {
@@ -670,8 +668,7 @@ class CoachOverlayService : Service() {
     private fun startMediaProjection(resultCode: Int, data: Intent) {
         try {
             val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-            val proj = mgr.getMediaProjection(resultCode, data) ?: return
-            if (mediaProjection != null) stopCaptureResources()
+            val proj = checkNotNull(mgr.getMediaProjection(resultCode, data)) { "未取得螢幕擷取授權" }
             mediaProjection = proj
 
             val dm = resources.displayMetrics
@@ -686,9 +683,7 @@ class CoachOverlayService : Service() {
                         if (mediaProjection !== proj) return@post
                         BugReportManager.appendLog("warn", "MediaProjection stopped by system")
                         stopCaptureResources()
-                        hudView?.visibility = View.GONE
-                        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                        nm.notify(NOTIF_ID, buildNotification(false))
+                        promoteForeground(false)
                     }
                 }
             }, cbHandler)
@@ -701,6 +696,8 @@ class CoachOverlayService : Service() {
             )
         } catch (e: Exception) {
             BugReportManager.appendLog("error", "MediaProjection 啟動失敗: ${e.message}")
+            stopCaptureResources()
+            promoteForeground(false)
         }
     }
 
@@ -714,7 +711,7 @@ class CoachOverlayService : Service() {
                 mainHandler.post {
                     if (mediaProjection === proj) {
                         stopCaptureResources()
-                        hudView?.visibility = View.GONE
+                        promoteForeground(false)
                     }
                 }
             }
@@ -722,19 +719,14 @@ class CoachOverlayService : Service() {
     }
 
     private fun setupVirtualDisplayLocked(proj: MediaProjection, w: Int, h: Int, dpi: Int) {
-        captureArmed.set(false)
-        captureTimeoutRunnable?.let { captureHandler?.removeCallbacks(it) }
-        captureTimeoutRunnable = null
-        pendingCaptureDeferred?.complete(false)
-        pendingCaptureDeferred = null
-
         runCatching { virtualDisplay?.setSurface(null) }
+        completeCapture(false)
         imageReader?.close()
         synchronized(captureLock) { capturePixels = null }
 
         val handler = captureHandler ?: mainHandler
         val reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3)
-        reader.setOnImageAvailableListener({ r -> onCaptureImageAvailable(r) }, handler)
+        reader.setOnImageAvailableListener({ r -> onCaptureImageAvailable(proj, r) }, handler)
         imageReader = reader
 
         // Start detached (surface = null) so SurfaceFlinger does ZERO continuous 60/120Hz GPU mirroring
@@ -743,17 +735,17 @@ class CoachOverlayService : Service() {
             display.resize(w, h, dpi)
             return
         }
-        virtualDisplay = proj.createVirtualDisplay(
+        virtualDisplay = checkNotNull(proj.createVirtualDisplay(
             "TFT_S19_Coach_Capture",
             w, h, dpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             null,
             null,
             handler
-        )
+        )) { "無法建立虛擬顯示器" }
     }
 
-    private fun onCaptureImageAvailable(reader: ImageReader) {
+    private fun onCaptureImageAvailable(projection: MediaProjection, reader: ImageReader) {
         val image = try {
             reader.acquireLatestImage()
         } catch (_: Exception) {
@@ -761,15 +753,12 @@ class CoachOverlayService : Service() {
         } ?: return
 
         try {
-            if (!captureArmed.compareAndSet(true, false)) {
+            if (mediaProjection !== projection || reader !== imageReader || pendingCaptureDeferred == null) {
                 // Stray trailing frame after detach: drop immediately so BufferQueue never stalls
                 return
             }
             // Detach Surface immediately after capturing 1 frame -> SurfaceFlinger returns to 0% overhead
             runCatching { virtualDisplay?.setSurface(null) }
-            captureTimeoutRunnable?.let { captureHandler?.removeCallbacks(it) }
-            captureTimeoutRunnable = null
-
             val plane = image.planes[0]
             val buffer = plane.buffer
             val pixelStride = plane.pixelStride
@@ -778,6 +767,10 @@ class CoachOverlayService : Service() {
             val imgH = image.height
 
             synchronized(captureLock) {
+                if (mediaProjection !== projection) {
+                    completeCapture(false)
+                    return
+                }
                 val needed = imgW * imgH
                 var dst = capturePixels
                 if (dst == null || dst.size != needed) {
@@ -805,66 +798,68 @@ class CoachOverlayService : Service() {
                 capturePixelsW = imgW
                 capturePixelsH = imgH
             }
-            pendingCaptureDeferred?.complete(true)
-            pendingCaptureDeferred = null
+            completeCapture(true)
         } catch (_: Exception) {
             runCatching { virtualDisplay?.setSurface(null) }
-            pendingCaptureDeferred?.complete(false)
-            pendingCaptureDeferred = null
+            completeCapture(false)
         } finally {
             image.close()
         }
     }
 
-    private suspend fun captureSingleFrameSuspend(timeoutMs: Long = 350L): Boolean = captureMutex.withLock {
+    private fun completeCapture(success: Boolean) {
+        captureTimeoutRunnable?.let { captureHandler?.removeCallbacks(it) }
+        captureTimeoutRunnable = null
+        val waiting = pendingCaptureDeferred
+        pendingCaptureDeferred = null
+        waiting?.complete(success)
+    }
+
+    private suspend fun captureSingleFrameSuspend(projection: MediaProjection, timeoutMs: Long = 350L): Boolean = captureMutex.withLock {
         val handler = captureHandler ?: return@withLock false
         val deferred = CompletableDeferred<Boolean>()
 
-        handler.post {
+        val queued = handler.post {
             val vd = virtualDisplay
             val reader = imageReader
-            if (vd == null || reader == null) {
+            if (mediaProjection !== projection || vd == null || reader == null) {
                 deferred.complete(false)
                 return@post
             }
-            pendingCaptureDeferred?.complete(false)
+            completeCapture(false)
             pendingCaptureDeferred = deferred
-            captureArmed.set(true)
 
             val timeoutR = Runnable {
-                if (captureArmed.compareAndSet(true, false)) {
+                if (pendingCaptureDeferred === deferred) {
                     runCatching { vd.setSurface(null) }
-                    pendingCaptureDeferred?.complete(false)
-                    pendingCaptureDeferred = null
+                    completeCapture(false)
                 }
             }
-            captureTimeoutRunnable?.let { handler.removeCallbacks(it) }
             captureTimeoutRunnable = timeoutR
             handler.postDelayed(timeoutR, timeoutMs)
 
             try {
                 vd.setSurface(reader.surface)
             } catch (_: Exception) {
-                captureArmed.set(false)
-                handler.removeCallbacks(timeoutR)
-                captureTimeoutRunnable = null
-                deferred.complete(false)
-                pendingCaptureDeferred = null
+                completeCapture(false)
             }
         }
-        deferred.await()
+        queued && deferred.await()
     }
 
-    private fun snapshotCapturedPixels(): Triple<IntArray, Int, Int>? {
+    private fun snapshotCapturedPixels(projection: MediaProjection): Triple<IntArray, Int, Int>? {
         synchronized(captureLock) {
+            if (mediaProjection !== projection) return null
             val src = capturePixels ?: return null
             if (capturePixelsW <= 0 || capturePixelsH <= 0) return null
             return Triple(src.copyOf(), capturePixelsW, capturePixelsH)
         }
     }
 
-    private fun createLatestBitmapSnapshot(): Bitmap? {
-        val snap = snapshotCapturedPixels() ?: return null
+    private suspend fun captureFreshBitmap(): Bitmap? {
+        val projection = mediaProjection ?: return null
+        if (!captureSingleFrameSuspend(projection)) return null
+        val snap = snapshotCapturedPixels(projection) ?: return null
         return Bitmap.createBitmap(snap.first, snap.second, snap.third, Bitmap.Config.ARGB_8888)
     }
 
@@ -886,31 +881,15 @@ class CoachOverlayService : Service() {
         mainHandler.postDelayed(r, 1200L)
     }
 
-    private fun resolvePinnedUnits(cfg: JSONObject, stats: JSONObject): Set<String> {
-        val pinnedId = if (cfg.isNull("pinnedCompId")) null else cfg.optString("pinnedCompId", "")
-        if (pinnedId.isNullOrBlank()) return emptySet()
-        val comps = stats.optJSONArray("liveComps") ?: return emptySet()
-        for (i in 0 until comps.length()) {
-            val c = comps.optJSONObject(i) ?: continue
-            if (c.optString("id") == pinnedId) {
-                val set = HashSet<String>()
-                val builds = c.optJSONArray("builds")
-                if (builds != null) {
-                    for (b in 0 until builds.length()) {
-                        builds.optJSONObject(b)?.optString("championId")?.takeIf { it.isNotBlank() }?.let(set::add)
-                    }
-                }
-                if (set.isEmpty()) {
-                    val units = c.optJSONArray("units") ?: return emptySet()
-                    for (u in 0 until units.length()) set.add(units.optString(u))
-                }
-                return set
-            }
-        }
-        return emptySet()
+    private fun resolvePinnedUnits(compId: String): Set<String> {
+        val liveComp = findComp(cachedLiveStats?.optJSONArray("liveComps"), compId)
+        if (liveComp != null) return pinnedShopUnits(liveComp, null)
+        val guides = cachedCompGuides ?: runCatching { dataPackManager.getCompGuidesJson().getJSONArray("comps") }
+            .getOrNull()?.also { cachedCompGuides = it }
+        return pinnedShopUnits(null, findComp(guides, compId))
     }
 
-    private suspend fun captureWithoutCoach(): Triple<IntArray, Int, Int>? {
+    private suspend fun captureWithoutCoach(projection: MediaProjection): Triple<IntArray, Int, Int>? {
         val hidden = withContext(Dispatchers.Main) {
             cleanCaptureActive = true
             listOfNotNull(panelContainer, hudView, bubbleView).filter { it.visibility == View.VISIBLE }
@@ -919,13 +898,14 @@ class CoachOverlayService : Service() {
         return try {
             // Give the compositor time to remove the overlay before arming one frame.
             delay(70)
-            if (captureSingleFrameSuspend(550L)) snapshotCapturedPixels() else null
+            if (captureSingleFrameSuspend(projection, 550L)) snapshotCapturedPixels(projection) else null
         } finally {
             withContext(NonCancellable + Dispatchers.Main) {
                 for (view in hidden) {
                     if (view.visibility == View.INVISIBLE && view.isAttachedToWindow) view.visibility = View.VISIBLE
                 }
                 cleanCaptureActive = false
+                updateHud(lastDetectionJson, configStore.load())
             }
         }
     }
@@ -933,9 +913,9 @@ class CoachOverlayService : Service() {
     private suspend fun runScanOnceInternal(cleanCapture: Boolean = false): JSONObject? {
         if (cleanCapture) scanMutex.lock() else if (!scanMutex.tryLock()) return null
         return try {
-            if (mediaProjection == null) return null
-            val snap = (if (cleanCapture) captureWithoutCoach()
-                else if (captureSingleFrameSuspend()) snapshotCapturedPixels() else null) ?: return null
+            val projection = mediaProjection ?: return null
+            val snap = (if (cleanCapture) captureWithoutCoach(projection)
+                else if (captureSingleFrameSuspend(projection)) snapshotCapturedPixels(projection) else null) ?: return null
             val stats = cachedLiveStats ?: runCatching { dataPackManager.getLiveStatsJson() }.getOrNull()?.also { cachedLiveStats = it } ?: return null
             val cfg = configStore.load()
             val cal = cfg.optJSONObject("calibration") ?: JSONObject()
@@ -951,16 +931,19 @@ class CoachOverlayService : Service() {
                 playerName = cfg.optString("playerName").trim().take(32),
                 cleanCapture = cleanCapture
             )
-            rosterHistory.append(frame)
-            publishDetection(frame)
-            if (!cleanCapture) maybeSyncRoster(frame, cfg, snap)
+            synchronized(this) {
+                if (mediaProjection !== projection) return null
+                rosterHistory.append(frame)
+                publishDetection(frame)
+                if (!cleanCapture) maybeSyncRoster(frame, cfg, snap, projection)
+            }
             frame
         } finally {
             scanMutex.unlock()
         }
     }
 
-    private fun maybeSyncRoster(frame: JSONObject, cfg: JSONObject, snap: Triple<IntArray, Int, Int>) {
+    private fun maybeSyncRoster(frame: JSONObject, cfg: JSONObject, snap: Triple<IntArray, Int, Int>, projection: MediaProjection) {
         if (!cfg.optBoolean("autoVlmRosterSync") || frame.optBoolean("augmentModalActive")) return
         val key = if (cfg.optString("provider") == "openai") "openaiApiKey" else "geminiApiKey"
         if (cfg.optString(key).isBlank()) return
@@ -1007,7 +990,7 @@ class CoachOverlayService : Service() {
         scope.launch {
             try {
                 val config = configStore.loadForAi()
-                if (!config.optBoolean("autoVlmRosterSync") || config.optString(key).isBlank()) return@launch
+                if (mediaProjection !== projection || !config.optBoolean("autoVlmRosterSync") || config.optString(key).isBlank()) return@launch
                 val champions = dataPackManager.getS19BundleJson().getJSONObject("catalog").getJSONArray("champions")
                 val names = (0 until champions.length()).joinToString("、") { i ->
                     val unit = champions.getJSONObject(i)
@@ -1026,10 +1009,11 @@ class CoachOverlayService : Service() {
                     "。合法名稱與 ID：$names"
                 val payload = JSONObject().put("mode", "roster_sync")
                     .put("messages", JSONArray().put(JSONObject().put("text", prompt).put("imageDataUrl", image)))
+                if (mediaProjection !== projection) return@launch
                 val result = aiClient.askCoach(config, payload)
                 synchronized(this@CoachOverlayService) {
                     val latest = lastDetectionJson
-                    if (latest != null && result.length <= 12_000 && rosterHistory.match == match &&
+                    if (mediaProjection === projection && latest != null && result.length <= 12_000 && rosterHistory.match == match &&
                         rosterFrameSignature(latest) == signature && configStore.load().optBoolean("autoVlmRosterSync")) {
                         rosterHistory.markReconciled(latest, result)
                         publishDetection(JSONObject(latest.toString()).put("rosterSync", result))
@@ -1048,29 +1032,13 @@ class CoachOverlayService : Service() {
     @Synchronized
     private fun publishDetection(frame: JSONObject) {
         val cfg = configStore.load()
-        val locked = !cfg.isNull("pinnedCompId")
-        frame.put("lockedCompActive", locked)
-        val pinned = cachedLiveStats?.let { resolvePinnedUnits(cfg, it) } ?: emptySet()
-        frame.optJSONArray("shop")?.let { shop ->
-            for (i in 0 until shop.length()) {
-                val slot = shop.optJSONObject(i) ?: continue
-                val id = slot.optString("championId")
-                slot.put("inPinnedComp", locked && allowPinnedHighlights && id in pinned)
-                slot.put("inTransitionPick", locked && allowPinnedHighlights && id !in pinned && id in transitionUnitIds)
-            }
-        }
+        val compId = (cfg.opt("pinnedCompId") as? String)?.takeIf { it.isNotBlank() }
+        applyPinnedShopHints(frame, compId, compId?.let(::resolvePinnedUnits).orEmpty(), pinnedShopHints)
         lastDetectionJson = frame
-        val showHud = cfg.optBoolean("showOnScreenHud", true)
-        val showBoxes = cfg.optJSONObject("calibration")?.optBoolean("showBoxes", false) ?: false
         mainHandler.post {
-            val hv = hudView ?: return@post
-            if (cleanCaptureActive) return@post
-            val shouldShow = showHud && hv.hasDrawableContent(frame, showBoxes)
-            hv.visibility = if (shouldShow) View.VISIBLE else View.GONE
-            if (shouldShow) hv.updateFrame(frame, showBoxes)
+            if (frame === lastDetectionJson) updateHud(frame, cfg)
         }
-        // Avoid waking the WebView while the panel is collapsed.
-        if (isPanelExpanded && webView != null) pushEventToWeb("vision:detection", frame.toString())
+        pushDetectionToWeb(frame)
     }
 
     @Synchronized
@@ -1080,10 +1048,22 @@ class CoachOverlayService : Service() {
 
     private fun pushEventToWeb(channel: String, payloadJson: String) {
         mainHandler.post {
-            val wv = webView ?: return@post
-            val js = "window.__tftAndroidEvent && window.__tftAndroidEvent(${JSONObject.quote(channel)}, ${JSONObject.quote(payloadJson)});"
-            wv.evaluateJavascript(js, null)
+            dispatchWebEvent(channel, payloadJson)
         }
+    }
+
+    private fun pushDetectionToWeb(frame: JSONObject?, includeHistory: Boolean = false) {
+        mainHandler.post {
+            // Drop queued frames from an earlier capture session and leave the hidden WebView idle.
+            if (!isPanelExpanded || frame !== lastDetectionJson) return@post
+            val data = if (includeHistory) rosterHistory.attachTo(frame) else frame
+            dispatchWebEvent("vision:detection", data?.toString() ?: "null")
+        }
+    }
+
+    private fun dispatchWebEvent(channel: String, payloadJson: String) {
+        val js = "window.__tftAndroidEvent && window.__tftAndroidEvent(${JSONObject.quote(channel)}, ${JSONObject.quote(payloadJson)});"
+        webView?.evaluateJavascript(js, null)
     }
 
     private fun resolveRpc(reqId: String, ok: Boolean, payloadJson: String) {
@@ -1142,6 +1122,8 @@ class CoachOverlayService : Service() {
                 if (res.optString("status") == "updated") {
                     visionMatcher.invalidate()
                     cachedLiveStats = dataPackManager.getLiveStatsJson()
+                    cachedCompGuides = null
+                    refreshShopLabels()
                 }
                 res
             }
@@ -1177,22 +1159,18 @@ class CoachOverlayService : Service() {
                 applyRuntimeConfig(updated)
                 updated
             }
-            "hud:setPinnedComp" -> {
-                allowPinnedHighlights = false
+            "hud:setPinnedComp" -> synchronized(this) {
+                pinnedShopHints = null
                 val compId = if (args.isNull("compId")) JSONObject.NULL else args.optString("compId")
-                transitionUnitIds = emptySet()
                 val updated = configStore.savePartial(JSONObject().put("pinnedCompId", compId))
                 refreshShopLabels()
                 updated
             }
-            "hud:setTransitionUnits" -> {
-                allowPinnedHighlights = args.optBoolean("allowHighlights", false)
-                val arr = args.optJSONArray("unitIds")
-                val next = HashSet<String>()
-                if (arr != null) {
-                    for (i in 0 until arr.length()) next.add(arr.optString(i))
-                }
-                transitionUnitIds = next
+            "hud:setTransitionUnits" -> synchronized(this) {
+                val activePin = configStore.load().opt("pinnedCompId") as? String
+                val compId = if (args.has("pinnedCompId")) args.opt("pinnedCompId") as? String else activePin
+                if (compId != activePin) return@synchronized false
+                pinnedShopHints = PinnedShopHints(compId, args.optBoolean("allowHighlights"), args.optJSONArray("unitIds").unitIds())
                 refreshShopLabels()
                 true
             }
@@ -1204,8 +1182,7 @@ class CoachOverlayService : Service() {
             }
             "bugReport:create" -> {
                 val uiState = args.optJSONObject("uiState") ?: JSONObject()
-                if (mediaProjection != null) captureSingleFrameSuspend(350L)
-                val bmp = createLatestBitmapSnapshot()
+                val bmp = captureFreshBitmap()
                 try {
                     BugReportManager.createSnapshot(
                         context = this,
@@ -1236,9 +1213,8 @@ class CoachOverlayService : Service() {
             "ai:test" -> aiClient.testConnection(configStore.loadForAi())
             "ai:ask" -> aiClient.askCoach(configStore.loadForAi(), args.optJSONObject("payload") ?: JSONObject())
             "screen:capture" -> {
-                if (mediaProjection != null) captureSingleFrameSuspend(350L)
-                val bmp = createLatestBitmapSnapshot()
-                    ?: throw IllegalStateException("目前為免抓圖模式，請重新從主畫面點「啟動懸浮教練（含畫面自動辨識）」以擷取畫面。")
+                check(mediaProjection != null) { "目前為免抓圖模式，請重新從主畫面點「啟動懸浮教練（含畫面自動辨識）」以擷取畫面。" }
+                val bmp = checkNotNull(captureFreshBitmap()) { "暫時無法擷取畫面，請再試一次。" }
                 try {
                     val baos = ByteArrayOutputStream()
                     bmp.compress(Bitmap.CompressFormat.JPEG, 82, baos)
@@ -1265,7 +1241,7 @@ class CoachOverlayService : Service() {
                 configStore.savePartial(JSONObject().put("opacity", op))
                 withContext(Dispatchers.Main) {
                     panelParams?.let { p ->
-                        p.alpha = if (isClickThrough) (op.toFloat() * 0.80f).coerceIn(0.25f, 0.85f) else op.toFloat()
+                        p.alpha = overlayAppearance.panelAlpha(op.toFloat(), isClickThrough)
                         panelContainer?.let { v -> runCatching { windowManager.updateViewLayout(v, p) } }
                     }
                 }
@@ -1289,23 +1265,22 @@ class CoachOverlayService : Service() {
     }
 
     private fun applyRuntimeConfig(cfg: JSONObject) {
-        val showHud = cfg.optBoolean("showOnScreenHud", true)
-        val cal = cfg.optJSONObject("calibration") ?: JSONObject()
-        val showBoxes = cal.optBoolean("showBoxes", false)
         mainHandler.post {
-            hudView?.let { hv ->
-                val shouldShow = showHud && hv.hasDrawableContent(lastDetectionJson, showBoxes)
-                hv.visibility = if (shouldShow) View.VISIBLE else View.GONE
-                if (shouldShow) {
-                    hv.updateFrame(lastDetectionJson, showBoxes)
-                }
-            }
+            updateHud(lastDetectionJson, cfg)
             panelParams?.let { p ->
-                val baseAlpha = cfg.optDouble("opacity", 0.68).toFloat().coerceIn(0.25f, 1.0f)
-                p.alpha = if (isClickThrough) (baseAlpha * 0.80f).coerceIn(0.25f, 0.85f) else baseAlpha
+                p.alpha = overlayAppearance.panelAlpha(cfg.optDouble("opacity", 0.68).toFloat(), isClickThrough)
                 panelContainer?.let { v -> runCatching { windowManager.updateViewLayout(v, p) } }
             }
         }
+    }
+
+    private fun updateHud(frame: JSONObject?, cfg: JSONObject) {
+        val hud = hudView ?: return
+        if (cleanCaptureActive && frame != null) return
+        val showBoxes = cfg.optJSONObject("calibration")?.optBoolean("showBoxes", false) ?: false
+        val visible = cfg.optBoolean("showOnScreenHud", true) && hud.hasDrawableContent(frame, showBoxes)
+        hud.visibility = if (visible) View.VISIBLE else View.GONE
+        hud.updateFrame(frame.takeIf { visible }, showBoxes)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -1326,27 +1301,32 @@ class CoachOverlayService : Service() {
         }
     }
 
+    @Synchronized
     private fun stopCaptureResources() {
         scanRunnable?.let { mainHandler.removeCallbacks(it) }
         scanRunnable = null
-        captureArmed.set(false)
-        captureTimeoutRunnable?.let { captureHandler?.removeCallbacks(it) }
-        captureTimeoutRunnable = null
-        pendingCaptureDeferred?.complete(false)
-        pendingCaptureDeferred = null
-
-        val vd = virtualDisplay
-        val ir = imageReader
-        val mp = mediaProjection
-        virtualDisplay = null
-        imageReader = null
+        val projection = mediaProjection
         mediaProjection = null
+        synchronized(captureLock) {
+            capturePixels = null
+            capturePixelsW = 0
+            capturePixelsH = 0
+        }
+        lastDetectionJson = null
+        hudView?.let {
+            it.visibility = View.GONE
+            it.updateFrame(null, false)
+        }
+        pushDetectionToWeb(null)
 
         val cleanup = Runnable {
-            runCatching { vd?.setSurface(null) }
-            runCatching { vd?.release() }
-            runCatching { ir?.close() }
-            runCatching { mp?.stop() }
+            runCatching { virtualDisplay?.setSurface(null) }
+            completeCapture(false)
+            runCatching { virtualDisplay?.release() }
+            virtualDisplay = null
+            runCatching { imageReader?.close() }
+            imageReader = null
+            runCatching { projection?.stop() }
         }
         val ch = captureHandler
         if (ch != null && captureThread?.isAlive == true) {
@@ -1370,11 +1350,6 @@ class CoachOverlayService : Service() {
         captureThread?.quitSafely()
         captureThread = null
         captureHandler = null
-        synchronized(captureLock) {
-            capturePixels = null
-            capturePixelsW = 0
-            capturePixelsH = 0
-        }
         super.onDestroy()
     }
 }

@@ -556,7 +556,7 @@ export const App: React.FC = () => {
   const allowPinnedHighlights = Boolean(pinnedComp);
   useEffect(() => {
     if (!configReady) return;
-    void api.setTransitionUnits(transitionKey ? transitionKey.split('|') : [], allowPinnedHighlights);
+    void api.setTransitionUnits(transitionKey ? transitionKey.split('|') : [], allowPinnedHighlights, configuredPinnedId);
   }, [api, configReady, configuredPinnedId, transitionKey, allowPinnedHighlights]);
 
   // Live local structured RAG snapshot (used in CompAdvisorTab & ChatTab preview)

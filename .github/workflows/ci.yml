@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install Pillow for S19 vision tests
+        run: python3 -m pip install pillow
       - name: Validate S18 historical snapshot
         run: python3 S18/validate_snapshot.py
       - name: Validate S19 Prismatic Tour snapshot

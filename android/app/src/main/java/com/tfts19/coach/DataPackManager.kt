@@ -84,6 +84,10 @@ class DataPackManager internal constructor(
         requireNotNull(getActivePack().readJson("live_stats"))
     }
 
+    fun getCompGuidesJson(): JSONObject = synchronized(packLock) {
+        requireNotNull(getActivePack().readJson("comps"))
+    }
+
     fun getVisualFingerprintsJson(): JSONObject? = synchronized(packLock) {
         runCatching { getActivePack().readJson("fingerprints") }.getOrNull()
     }

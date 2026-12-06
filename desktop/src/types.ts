@@ -598,7 +598,7 @@ export interface TftOverlayApi {
   setAutoScan: (enabled: boolean) => Promise<OverlayConfig>;
   setShowHud: (visible: boolean) => Promise<OverlayConfig>;
   setPinnedComp: (compId: string | null) => Promise<OverlayConfig>;
-  setTransitionUnits: (unitIds: string[], allowHighlights?: boolean) => Promise<boolean>;
+  setTransitionUnits: (unitIds: string[], allowHighlights?: boolean, pinnedCompId?: string | null) => Promise<boolean>;
   updateCalibration: (cal: Partial<HudCalibration>) => Promise<OverlayConfig>;
   captureCalibration?: (mode?: 'window' | 'screen') => Promise<CalibrationCapture>;
   setHudShopScores?: (scores: import('../electron/visionEngine').HudShopScores) => Promise<void>;
@@ -617,7 +617,7 @@ export interface TftOverlayApi {
   onClickThroughChanged: (cb: (enabled: boolean) => void) => () => void;
   onHotkeyCapture: (cb: (payload: OverlayHotkeyCaptureEvent) => void) => () => void;
   onHotkeyBugReport: (cb: () => void) => () => void;
-  onLiveDetection: (cb: (frame: LiveDetectionFrame) => void) => () => void;
+  onLiveDetection: (cb: (frame: LiveDetectionFrame | null) => void) => () => void;
   onLiveStatsUpdated: (cb: (stats: LiveStatsBundle) => void) => () => void;
   onConfigChanged: (cb: (cfg: OverlayConfig) => void) => () => void;
   onDataPackUpdated: (cb: (payload: DataPackUpdatedEvent) => void) => () => void;
