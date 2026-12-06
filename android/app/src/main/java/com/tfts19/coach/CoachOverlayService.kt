@@ -141,6 +141,8 @@ class CoachOverlayService : Service() {
     private var cachedLiveStats: JSONObject? = null
     @Volatile
     private var transitionUnitIds: Set<String> = emptySet()
+    @Volatile
+    private var allowPinnedHighlights = false
 
     private var scanRunnable: Runnable? = null
 
@@ -1053,8 +1055,8 @@ class CoachOverlayService : Service() {
             for (i in 0 until shop.length()) {
                 val slot = shop.optJSONObject(i) ?: continue
                 val id = slot.optString("championId")
-                slot.put("inPinnedComp", locked && id in pinned)
-                slot.put("inTransitionPick", locked && id !in pinned && id in transitionUnitIds)
+                slot.put("inPinnedComp", locked && allowPinnedHighlights && id in pinned)
+                slot.put("inTransitionPick", locked && allowPinnedHighlights && id !in pinned && id in transitionUnitIds)
             }
         }
         lastDetectionJson = frame
@@ -1176,6 +1178,7 @@ class CoachOverlayService : Service() {
                 updated
             }
             "hud:setPinnedComp" -> {
+                allowPinnedHighlights = false
                 val compId = if (args.isNull("compId")) JSONObject.NULL else args.optString("compId")
                 transitionUnitIds = emptySet()
                 val updated = configStore.savePartial(JSONObject().put("pinnedCompId", compId))
@@ -1183,6 +1186,7 @@ class CoachOverlayService : Service() {
                 updated
             }
             "hud:setTransitionUnits" -> {
+                allowPinnedHighlights = args.optBoolean("allowHighlights", false)
                 val arr = args.optJSONArray("unitIds")
                 val next = HashSet<String>()
                 if (arr != null) {

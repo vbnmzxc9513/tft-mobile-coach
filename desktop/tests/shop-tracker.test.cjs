@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadSource } = require('./load-source.cjs');
-const { emptyRoster, updateRosterFromFrame, applyRosterSync, copiesAtStar } = loadSource('src/lib/shopTracker.ts');
+const { emptyRoster, updateRosterFromFrame, applyRosterSync, copiesAtStar, getRosterUnits } = loadSource('src/lib/shopTracker.ts');
 const s19 = { catalog: require('../../S19/19.1-catalog.json') };
 const stats = require('../../S19/19.1-live-stats.json');
 const olaf = 'DA_Olaf19';
@@ -101,6 +101,60 @@ test('the item panel keeps the last observed traits without dropping the inferre
   assert.deepEqual(hidden.lastTraits, visible.lastTraits);
   assert.equal(hidden.inferredBoard, visible.inferredBoard);
   assert.deepEqual(hidden.inferredBoard.lockedCertainIds, [olaf]);
+});
+
+test('historical board inference expires for scoring while the last display observation is preserved', () => {
+  const visible = update(emptyRoster, { traits: { '重裝戰士': 1, '搖滾樂': 1, '殺五社': 1 } });
+  assert.deepEqual(getRosterUnits(visible, visible.frame.timestamp).board.map((unit) => unit.championId), [olaf]);
+  const hiddenFrame = { ...frame(), timestamp: visible.frame.timestamp + 10_000 };
+  const hidden = updateRosterFromFrame(visible, hiddenFrame, s19, stats);
+  assert.equal(hidden.inferredBoard, visible.inferredBoard);
+  assert.deepEqual(hidden.lastTraits, visible.lastTraits);
+  assert.deepEqual(getRosterUnits(hidden, hidden.frame.timestamp).board, []);
+});
+
+test('a weaker read invalidates the inference cache even when trait counts are unchanged', () => {
+  const visible = update(emptyRoster, { traits: { '重裝戰士': 1, '搖滾樂': 1, '殺五社': 1 } });
+  const weakFrame = frame({ traits: { '重裝戰士': 1, '搖滾樂': 1, '殺五社': 1 } });
+  weakFrame.activeTraits = weakFrame.activeTraits.map((trait) => ({ ...trait, confidence: 0.4 }));
+  const weak = updateRosterFromFrame(visible, weakFrame, s19, stats);
+  assert.notEqual(weak.inferenceKey, visible.inferenceKey);
+  assert.deepEqual(weak.inferredBoard.lockedCertainIds, []);
+  assert.deepEqual(getRosterUnits(weak, weak.frame.timestamp).board, []);
+});
+
+test('a hidden trait panel never initializes a board from stale payload traits', () => {
+  const stale = { ...frame({ traits: { '重裝戰士': 1, '搖滾樂': 1, '殺五社': 1 } }), traitPanelVisible: false };
+  const state = updateRosterFromFrame(emptyRoster, stale, s19, stats);
+  assert.equal(state.inferredBoard, null);
+  assert.deepEqual(state.lastTraits, []);
+  assert.deepEqual(getRosterUnits(state, state.frame.timestamp).board, []);
+});
+
+test('purchased identity does not make inferred placement permanent or override weak trait evidence', () => {
+  const bought = update(firstBuy(), { offers: emptyOlaf, gold: 9, occupied: { 0: 1, 3: 1 } });
+  const placement = { offers: emptyOlaf, gold: 9, occupied: { 3: 1 }, traits: { '重裝戰士': 1, '搖滾樂': 1, '殺五社': 1 } };
+  const placed = update(bought, placement);
+  assert.equal(placed.trackedBoard[0].source, 'inferred');
+  assert.deepEqual(getRosterUnits(placed, placed.frame.timestamp).board.map((unit) => unit.championId), [olaf]);
+  const weakFrame = frame(placement);
+  weakFrame.activeTraits = weakFrame.activeTraits.map((trait) => ({ ...trait, confidence: 0.4 }));
+  const weak = updateRosterFromFrame(placed, weakFrame, s19, stats);
+  assert.deepEqual(getRosterUnits(weak, weak.frame.timestamp).board, []);
+  // Retain the historical record, but never offer it to live scoring as an automatic placement.
+  assert.equal(weak.trackedBoard[0].championId, olaf);
+  const weakMove = updateRosterFromFrame(bought, { ...weakFrame, timestamp: weakFrame.timestamp + 1 }, s19, stats);
+  assert.deepEqual(weakMove.trackedBoard, []);
+  const hidden = updateRosterFromFrame(placed, { ...frame(), timestamp: placed.frame.timestamp + 10_000 }, s19, stats);
+  assert.deepEqual(getRosterUnits(hidden, hidden.frame.timestamp).board, []);
+});
+
+test('wall-clock expiry removes inferred board without requiring another captured frame', () => {
+  const state = update(emptyRoster, { traits: { '重裝戰士': 1, '搖滾樂': 1, '殺五社': 1 } });
+  assert.deepEqual(getRosterUnits(state, state.lastTraitsAt + 8_000).board.map((unit) => unit.championId), [olaf]);
+  assert.deepEqual(getRosterUnits(state, state.lastTraitsAt + 8_001).board, []);
+  assert.deepEqual(getRosterUnits(state, state.lastTraitsAt - 1).board, []);
+  assert.deepEqual(state.inferredBoard.lockedCertainIds, [olaf]);
 });
 
 test('status card distinguishes inferred placement, unknown reserves, and previously read traits', () => {

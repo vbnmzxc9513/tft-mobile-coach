@@ -1,11 +1,12 @@
 import React from 'react';
 import { Hammer, Plus, Sparkles } from 'lucide-react';
-import type { LiveDetectionFrame, S19DataBundle } from '../types';
+import type { LiveDetectionFrame, LiveStatsBundle, S19DataBundle } from '../types';
 import type { NextPickRecommendation, ScoredItemRecommendation } from '../lib/scoringEngine';
 import { BoardUnitEditor } from './BoardUnitEditor';
 
 interface NextPickPanelProps {
   s19: S19DataBundle;
+  championStats: LiveStatsBundle['champions'];
   currentLevel: number;
   boardUnitIds: string[];
   detection: LiveDetectionFrame | null;
@@ -23,10 +24,12 @@ const TAG_COLORS: Record<NextPickRecommendation['pickTag'], string> = {
   帶裝打工: '#22d3ee',
   多陣彈性: '#a78bfa',
   強勢過渡: '#94a3b8',
+  解鎖首刷: '#f5c451',
 };
 
 export const NextPickPanel: React.FC<NextPickPanelProps> = ({
   s19,
+  championStats,
   currentLevel,
   boardUnitIds,
   detection,
@@ -59,6 +62,7 @@ export const NextPickPanel: React.FC<NextPickPanelProps> = ({
       {!compact && (
         <BoardUnitEditor
           s19={s19}
+          championStats={championStats}
           boardUnitIds={boardUnitIds}
           detection={detection}
           onAddBoardUnit={onAddBoardUnit}
@@ -106,7 +110,7 @@ export const NextPickPanel: React.FC<NextPickPanelProps> = ({
                   {p.inShopNow && <span className="patch-badge">商店中</span>}
                 </div>
 
-                {!isOwned && (
+                {!isOwned && !p.guaranteedFirstRefresh && (
                   <button
                     className="icon-btn"
                     style={{ fontSize: 10, padding: '2px 6px' }}
@@ -122,7 +126,9 @@ export const NextPickPanel: React.FC<NextPickPanelProps> = ({
                 <span>{p.reason}</span>
                 <span style={{ color: '#94a3b8' }}>
                   均 <strong style={{ color: '#fde68a' }}>#{p.avgPlace.toFixed(2)}</strong> · 前四 {p.top4Rate}% ·{' '}
-                  {p.rollHitPct > 0 ? (
+                  {p.guaranteedFirstRefresh ? (
+                    <strong style={{ color: '#fde68a' }}>解鎖首刷</strong>
+                  ) : p.rollHitPct > 0 ? (
                     <>
                       單刷 <strong style={{ color: '#67e8f9' }}>{p.rollHitPct}%</strong>
                     </>

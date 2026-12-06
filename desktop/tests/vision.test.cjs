@@ -6,11 +6,91 @@ const { loadSource } = require('./load-source.cjs');
 const root = path.resolve(__dirname, '..', '..');
 const cfg = require('../../S19/vision-config.json');
 const samples = cfg.digitTemplates.glyphs;
-const { localVisionMatcher } = loadSource('electron/visionEngine.ts', {
+const { localVisionMatcher, pickBestTftCaptureSource, pickPrimaryScreen, hasGameEvidence, unavailableDetection } = loadSource('electron/visionEngine.ts', {
   app: { getPath: () => path.join(root, 'nonexistent-test-cache'), getAppPath: () => path.join(root, 'desktop') },
 });
 localVisionMatcher.reloadFingerprints();
 const digits = new Set('0123456789');
+const { standaloneShopLayout, maskShopTraitLabels, findShopViewport } = loadSource('electron/standaloneShop.ts');
+
+test('floating labels follow a moved game window, and disappear for unmatched captures', () => {
+  const source = { width: 48, height: 30, data: new Uint8Array(48 * 30 * 4) };
+  const screen = { width: 80, height: 50, data: new Uint8Array(80 * 50 * 4) };
+  for (let y = 0; y < source.height; y++) {
+    for (let x = 0; x < source.width; x++) {
+      const pixel = [(x * 17 + y * 5) % 256, (x * 13 + y * 29) % 256, (x * 5 + y * 7) % 256, 255];
+      source.data.set(pixel, (y * source.width + x) * 4);
+      screen.data.set(pixel, ((y + 7) * screen.width + x + 19) * 4);
+    }
+  }
+  assert.deepEqual(findShopViewport(source, screen), { x: 19 / 80, y: 7 / 50, w: 48 / 80, h: 30 / 50 });
+  assert.equal(findShopViewport(source, { ...screen, data: new Uint8Array(screen.data.length) }), null);
+});
+
+test('standalone shop follows the client viewport and rejects cards without XP and reroll controls', () => {
+  const width = 1530, height = 832;
+  const data = new Uint8Array(width * height * 4);
+  data.fill(255, 0, width * 30 * 4);
+  const image = { width, height, data };
+  const layout = standaloneShopLayout(image);
+  assert.equal(layout.titleHeight, 30);
+  assert.equal(layout.visible, false);
+  assert.equal(Math.round(layout.cards[0].x * width), 462);
+  assert.equal(Math.round(layout.cards[0].y * height), 718);
+  assert.equal(Math.round(layout.cards[4].x * width), 1066);
+  // Colourful candidate cards alone cannot enable shop recognition.
+  for (const box of layout.cards) {
+    const p = (Math.round(box.y * height) * width + Math.round(box.x * width)) * 4;
+    data.set([40, 150, 220, 255], p);
+  }
+  assert.equal(standaloneShopLayout(image).visible, false);
+  for (const y of [height - 86, height - 30]) {
+    for (let x = width / 2 - 448; x < width / 2 - 440; x++) data.set([40, 150, 220, 255], (y * width + x) * 4);
+  }
+  assert.equal(standaloneShopLayout(image).visible, true);
+  const vec = Array.from({ length: 12 * 7 * 3 }, (_, i) => i);
+  const masked = maskShopTraitLabels(vec, 12, 7);
+  assert.equal(masked.length, 7 * 7 * 3);
+  assert.equal(masked[0], 5 * 3);
+  assert.equal(masked[21], (12 + 5) * 3);
+});
+
+test('standalone TFT window is selected instead of the desktop, launcher, or coach', () => {
+  const desktop = { id: 'screen:0:0', name: 'Screen 1' };
+  const game = { id: 'window:133704:0', name: 'TFT  ' };
+  const others = [
+    desktop,
+    { id: 'window:1:0', name: 'TFT S19 透明教練掛件' },
+    { id: 'window:2:0', name: 'TFT S19 螢幕浮動數據層' },
+    { id: 'window:3:0', name: 'League of Legends' },
+    { id: 'window:4:0', name: 'TFT guide - Google Chrome' },
+  ];
+  assert.deepEqual(pickBestTftCaptureSource([...others, game]), { chosen: game, tftWindowFound: true });
+  assert.deepEqual(pickBestTftCaptureSource(others), { chosen: desktop, tftWindowFound: false });
+  assert.deepEqual(pickBestTftCaptureSource([...others, { ...game, thumbnail: { isEmpty: () => true } }]),
+    { chosen: desktop, tftWindowFound: false });
+  assert.deepEqual(pickBestTftCaptureSource([{ id: 'window:8:0', name: 'Teamfight Tactics - Google Chrome' }]),
+    { chosen: undefined, tftWindowFound: false });
+  for (const name of ['TFT', 'tft ', 'TFT | 聯盟戰棋', 'League of Legends (TM) Client', 'Teamfight Tactics', '聯盟戰棋']) {
+    const legacy = { id: 'window:5:0', name };
+    assert.deepEqual(pickBestTftCaptureSource([...others, legacy]), { chosen: legacy, tftWindowFound: true });
+  }
+});
+
+test('monitor fallback uses the HUD monitor and waits for corroborating game reads', () => {
+  const left = { id: 'screen:0:0', display_id: '27' };
+  const primary = { id: 'screen:1:0', display_id: '9' };
+  assert.equal(pickPrimaryScreen([left, primary], '9'), primary);
+  assert.equal(pickPrimaryScreen([left, primary], 'unknown'), undefined);
+  const waiting = unavailableDetection('螢幕 1', 'screen');
+  assert.equal(waiting.hudViewport, null);
+  assert.equal(hasGameEvidence(waiting), false);
+  assert.equal(hasGameEvidence({ ...waiting, telemetry: { round: '2-2', level: 4, gold: null } }), false);
+  assert.equal(hasGameEvidence({ ...waiting, telemetry: { round: '2-2', level: 4, gold: 20 } }), true);
+  const shop = ['DA_Ekko19', 'DA_Kennen19', 'DA_Camille19'].map((championId) => ({ championId, confidence: 0.85 }));
+  assert.equal(hasGameEvidence({ ...waiting, telemetry: { gold: 35 }, shop: shop.slice(0, 2) }), false);
+  assert.equal(hasGameEvidence({ ...waiting, telemetry: { gold: 35 }, shop }), true);
+});
 
 function glyphRow(text, noise = false) {
   const width = 50;

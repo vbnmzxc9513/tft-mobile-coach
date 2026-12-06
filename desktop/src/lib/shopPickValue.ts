@@ -1,6 +1,8 @@
 import type { DetectedShopSlot, DetectedTraitSlot, LiveStatsBundle, S19DataBundle } from '../types';
 import { countUnits } from './lockedPlanEngine';
 import { getStageHorizonWeights } from './scoringEngine';
+import { describeRouteBlock, type AugmentChoices } from './strategy';
+import { filterDecisionShopOffers, resolveDecisionUnlockTasks, type UnlockTaskResolution } from './unlockState';
 
 interface ShopPickValue {
   score: number | null;
@@ -11,6 +13,8 @@ export function evaluateShopPickValues({
   s19,
   liveStats,
   shop,
+  unlockTasks,
+  augmentChoices,
   detectedTraits,
   boardUnitIds,
   boardCopyIds = [...new Set(boardUnitIds)],
@@ -18,10 +22,13 @@ export function evaluateShopPickValues({
   pinnedCompId,
   currentLevel,
   stageNum,
+  boardReliable = true,
 }: {
   s19: S19DataBundle;
   liveStats: LiveStatsBundle;
   shop: DetectedShopSlot[];
+  unlockTasks?: UnlockTaskResolution;
+  augmentChoices?: AugmentChoices;
   detectedTraits: DetectedTraitSlot[];
   boardUnitIds: string[];
   boardCopyIds?: string[];
@@ -29,14 +36,20 @@ export function evaluateShopPickValues({
   pinnedCompId: string | null;
   currentLevel: number;
   stageNum: number;
+  boardReliable?: boolean;
 }) {
   const board = [...new Set(boardUnitIds)];
   const copies = countUnits([...boardCopyIds, ...benchUnitIds]);
   const names = new Map(s19.catalog.champions.map((champion) => [champion.id, champion.name]));
   const traitsById = new Map(s19.catalog.traits.map((trait) => [trait.id, trait]));
   const uniqueTraits = new Set(s19.catalog.traits.filter((trait) => trait.unique).map((trait) => trait.name));
-  const goal = liveStats.liveComps.find((comp) => comp.id === pinnedCompId);
-  const curated = s19.comps.comps.find((comp) => comp.id === pinnedCompId);
+  const live = liveStats.liveComps.find((comp) => comp.id === pinnedCompId);
+  const guide = s19.comps.comps.find((comp) => comp.id === pinnedCompId);
+  const offers = filterDecisionShopOffers(shop, s19.catalog);
+  const effectiveUnlockTasks = unlockTasks && resolveDecisionUnlockTasks(s19.catalog, unlockTasks, [], offers);
+  const blocked = describeRouteBlock(s19, live ?? guide, augmentChoices, effectiveUnlockTasks);
+  const goal = blocked ? undefined : live;
+  const curated = blocked ? undefined : guide;
   const goalIds = new Set(goal?.units ?? curated?.core_units ?? []);
   const coreIds = new Set(
     goal?.builds.map((unit) => unit.championId) ??
@@ -53,8 +66,9 @@ export function evaluateShopPickValues({
   if (!board.length) {
     for (const detected of detectedTraits) {
       const trait = traitsById.get(detected.traitId);
-      const count = detected.count ?? 1;
-      if (!trait || trait.unique || count <= 0) continue;
+      const count = detected.count;
+      if (!trait || trait.unique || count == null || !Number.isInteger(count) || count <= 0 ||
+          !Number.isFinite(detected.confidence) || detected.confidence < 0.8) continue;
       counts.set(trait.name, Math.max(counts.get(trait.name) ?? 0, count));
     }
   }
@@ -69,13 +83,17 @@ export function evaluateShopPickValues({
   const traitValue = (count: number) => count < 2 ? 0 : 24 + 12 * Math.min(count - 2, 3);
   const goalValue = (id: string | null) => !id ? 0 : coreIds.has(id) ? 36 : goalIds.has(id) ? 24 : 0;
 
-  for (const slot of shop) {
+  for (const slot of offers) {
     const id = slot.championId;
-    if (!id) continue;
+    if (effectiveUnlockTasks?.tasks[id]?.blocked) continue;
     const owned = copies.get(id) ?? 0;
     const upgrade = owned === 2 ? { score: 36, reason: '已有兩張，可補二星' }
       : owned === 8 ? { score: 49, reason: '已有八張，可補三星' }
       : owned === 1 ? { score: 9, reason: '已有一張，可留對子' } : null;
+    if (!boardReliable) {
+      values.set(slot.slot, upgrade ?? { score: null, reason: '盤面尚未確認完整，請補登場上棋子後比較替換分數' });
+      continue;
+    }
     if (board.includes(id)) {
       values.set(slot.slot, upgrade ?? { score: 0, reason: '已上場，這張不會立即升星' });
       continue;

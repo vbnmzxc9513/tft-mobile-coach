@@ -1,4 +1,6 @@
+import { withCompRuleText } from './ruleText';
 import type { LiveCompStat, LiveDetectionFrame, LiveStatsBundle, S19DataBundle } from '../types';
+import { withCompStrategy } from '../../electron/compStrategy';
 import {
   computeNextPickRecommendations,
   computeRecommendedItems,
@@ -11,6 +13,10 @@ import {
 } from './scoringEngine';
 
 import { collectExplorationEvidence, evaluateRouteReadiness } from './explorationEngine';
+import { buildFirstUnlockRefreshAdvice, buildRerollAdvice } from './shopFeasibility';
+import { evaluateUnlockRequirements, getCompCoreIds, getDecisionShopOffers, resolveDecisionUnlockTasks, type ConfirmedUnlocks, type UnlockTaskResolution } from './unlockState';
+import { getFreshDecisionFrame } from './visionFreshness';
+import { evaluateCompEligibility, type AugmentChoices } from './strategy';
 
 export type ActivationWindowStatus = 'spike_now' | 'prepare' | 'late_cap' | 'too_late';
 
@@ -144,6 +150,11 @@ export function computeStageCompRecommendations(params: {
   gold?: number | null;
   detection: LiveDetectionFrame | null;
   pinnedCompId: string | null;
+  augmentChoices?: AugmentChoices;
+  confirmedUnlocks?: ConfirmedUnlocks;
+  confirmedOwnedIds?: readonly string[];
+  now?: number;
+  unlockTasks?: UnlockTaskResolution;
   searchText?: string;
   goldPr?: number;
 }): StageRecommendationResult {
@@ -158,32 +169,44 @@ export function computeStageCompRecommendations(params: {
     benchUnitIds = [],
     currentHp = null,
     gold = null,
-    detection,
     pinnedCompId,
+    augmentChoices,
     searchText = '',
     goldPr,
   } = params;
 
-  const liveComps = liveStats.liveComps;
+  const champions = new Map(s19.catalog.champions.map((champion) => [champion.id, champion]));
+  const frame = getFreshDecisionFrame(params.detection, params.now);
+  const shop = getDecisionShopOffers(frame, s19.catalog, params.now);
+  const detection = frame && { ...frame, shop };
   const evidence = collectExplorationEvidence(s19.catalog, boardUnitIds, benchUnitIds, selectedComponentIds, detection, gold, boardCopyIds);
   const effectiveComponentCounts = evidence.components;
   const effectiveComponents = new Set(effectiveComponentCounts.keys());
   const shopAndBenchIds = new Set([...evidence.affordableShop, ...benchUnitIds]);
+  const effectiveUnlockTasks = resolveDecisionUnlockTasks(s19.catalog, params.unlockTasks,
+    params.confirmedOwnedIds ?? evidence.owned.keys(), shop, params.confirmedUnlocks);
+  const visibleUnlocks = new Map(Object.entries(effectiveUnlockTasks.statuses));
 
   const keyword = searchText.trim().toLowerCase();
   const tokens = keyword ? keyword.split(/[\s,，、/]+/).filter(Boolean) : [];
 
   const traitNames = new Map(s19.catalog.traits.map((trait) => [trait.id, trait.name]));
   const detectedTraitCounts = new Map<string, number>();
-  for (const trait of detection?.activeTraits ?? []) {
+  for (const trait of detection?.traitPanelVisible === false ? [] : detection?.activeTraits ?? []) {
+    if (!Number.isFinite(trait.confidence) || trait.confidence < 0.8
+      || !Number.isInteger(trait.count) || trait.count == null || trait.count < 1 || trait.count > 10) continue;
     const name = trait.name || traitNames.get(trait.traitId);
-    if (name) detectedTraitCounts.set(name, Math.max(detectedTraitCounts.get(name) ?? 0, trait.count ?? 1));
+    if (name) detectedTraitCounts.set(name, Math.max(detectedTraitCounts.get(name) ?? 0, trait.count));
   }
 
-  const scored: CompRecommendation[] = liveComps.map((comp) => {
+  const scored = liveStats.liveComps.flatMap<CompRecommendation>((rawComp) => {
+    if (evaluateCompEligibility(s19.current.set, rawComp, augmentChoices).status !== 'eligible') return [];
+    const comp = withCompRuleText(withCompStrategy(rawComp, champions, s19.current.set), s19.rules);
+    const unlockRequirement = evaluateUnlockRequirements(getCompCoreIds(comp), effectiveUnlockTasks);
+    if (unlockRequirement.blocked) return [];
     const isPinned = pinnedCompId === comp.id;
     const timing = evaluateWindowStatus(comp, currentLevel, currentStageNum, isPinned);
-    const readiness = evaluateRouteReadiness(comp, evidence, currentLevel, currentHp, currentStageNum);
+    const readiness = evaluateRouteReadiness(comp, evidence, currentLevel, currentHp, currentStageNum, effectiveUnlockTasks);
     const dual = evaluateDualCompScore({
       comp,
       stageNum: currentStageNum,
@@ -191,6 +214,7 @@ export function computeStageCompRecommendations(params: {
       boardUnitIds,
       benchUnitIds,
       seenPoolIds: shopAndBenchIds,
+      unlockTasks: effectiveUnlockTasks,
       unitFit: readiness.unitFit,
       itemFit: readiness.itemFit,
       goldPr,
@@ -231,6 +255,12 @@ export function computeStageCompRecommendations(params: {
     }
 
     let actionNow = timing.actionNow;
+    if (comp.activationLevel <= 7 && timing.status === 'spike_now') {
+      actionNow = currentLevel === comp.activationLevel ? buildRerollAdvice({
+        targetIds: comp.strategy.rerollTargetIds, s19, level: currentLevel,
+        gold, hp: currentHp, owned: evidence.owned, unlocks: visibleUnlocks,
+      }) : comp.howToPlay.early;
+    }
     if (typeof goldPr === 'number' && timing.status !== 'too_late') {
       if (comp.activationLevel >= 9) {
         if (goldPr < 35) {
@@ -242,14 +272,17 @@ export function computeStageCompRecommendations(params: {
         if (goldPr < 25 && currentStageNum >= 4) {
           actionNow = `⚠️ 目前經濟吃緊（PR ${goldPr}），4 階段升 8 預算有限，先鎖定二星前排止血再補副角。${actionNow}`;
         }
-      } else if (comp.activationLevel <= 6 && timing.status === 'spike_now' && goldPr >= 70) {
-        actionNow = `💰 經濟健康（PR ${goldPr}），可穩卡 50 金利息慢刷追三星。${actionNow}`;
       }
     }
+    if (timing.status !== 'too_late') {
+      const firstRefresh = buildFirstUnlockRefreshAdvice(unlockRequirement.pendingIds, s19, currentLevel, gold, visibleUnlocks);
+      if (firstRefresh) actionNow = firstRefresh;
+    }
+    if (unlockRequirement.reasons.length) actionNow = `${unlockRequirement.reasons.join('；')}。${actionNow}`;
 
-    return {
+    return [{
       comp,
-      score: Math.max(10, Math.min(99, Math.round(dual.totalScore + (traitFit + keywordBonus - readiness.riskPenalty) * dual.timingGate))),
+      score: Math.max(10, Math.min(99, Math.round(dual.totalScore + (traitFit + keywordBonus - readiness.riskPenalty) * dual.timingGate - unlockRequirement.penalty))),
       transitionScore: Math.max(10, Math.min(99, Math.round(dual.transitionScore + traitFit))),
       endgameScore: dual.endgameScore,
       econFitScore: dual.econFitScore,
@@ -264,15 +297,15 @@ export function computeStageCompRecommendations(params: {
       transitionBoard: dual.transitionBoard,
       roadmap: dual.roadmap,
       readiness,
-    };
+    }];
   });
 
   scored.sort((a, b) => b.score - a.score);
   const viable = scored.filter((r) => r.windowStatus !== 'too_late');
-  const topPick = viable[0] || scored[0] || null;
+  const topPick = viable[0] || null;
 
   // Build Flex Route Tree (Version A Branching + Version C Vertical Roadmap)
-  const branchCandidates = (viable.length >= 3 ? viable : scored).slice(0, 4);
+  const branchCandidates = viable.slice(0, 4);
   const pinnedRec = pinnedCompId ? scored.find((r) => r.comp.id === pinnedCompId) : null;
   const branchList: CompRecommendation[] = [];
   if (pinnedRec && pinnedRec.windowStatus !== 'too_late') {
@@ -307,7 +340,8 @@ export function computeStageCompRecommendations(params: {
     currentLevel,
     boardUnitIds,
     effectiveComponentIds: effectiveComponents,
-    detection,
+    shop,
+    unlockTasks: effectiveUnlockTasks,
     topBranches: branches,
     pinnedCompId,
   });

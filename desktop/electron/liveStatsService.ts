@@ -1,7 +1,9 @@
 import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadS19Bundle, resolveS19Dir } from './s19Data';
+import { withCompStrategy, type CompStrategy } from './compStrategy';
+import { formatLevelUpXp, formatRerollOdds, withCompRuleText, type RuleTextRules } from './ruleText';
+import { getActiveDataPackStatus, loadS19Bundle, type DataPackManifest } from './s19Data';
 
 export interface RankedMetrics {
   games: number;
@@ -88,6 +90,7 @@ export interface LiveCompStat extends RankedMetrics {
   unitNames: string[];
   builds: CompBuildUnit[];
   supportUnits: CompSupportUnit[];
+  strategy?: CompStrategy;
 }
 
 export interface LiveStatsBundle {
@@ -114,11 +117,10 @@ const HEADERS = {
   Accept: 'application/json',
 };
 
-let cachedStats: LiveStatsBundle | null = null;
+let cachedStats: { manifest: DataPackManifest; bundle: LiveStatsBundle } | null = null;
 
-function getCachePath(): string {
-  const s19 = loadS19Bundle();
-  return path.join(app.getPath('userData'), `tft-set${s19.current.set}-live-stats-cache-v3.json`);
+function getCachePath(set: number): string {
+  return path.join(app.getPath('userData'), `tft-set${set}-live-stats-cache-v3.json`);
 }
 
 export function clearLiveStatsCache(): void {
@@ -172,7 +174,7 @@ function assignTiers<T extends RankedMetrics>(records: Record<string, T>, minGam
   }
 }
 
-function inferActivationProfile(levelling: string): {
+function inferActivationProfile(levelling: string, rules: RuleTextRules): {
   activationLevel: number;
   maxViableLevel: number;
   activationLabel: string;
@@ -216,8 +218,8 @@ function inferActivationProfile(levelling: string): {
       activationStage: '階段 3-5～4-1',
       howToPlay: {
         early: '前中期用過渡前排＋打工輸出保血，不要在 5～6 等亂刷，目標 3-5／4-1 拉 7 等。',
-        spike: '現在正是 7 等啟動期！40% 機率出 3 費，卡 30–50 金慢刷追核心 3 費三星，血危時直接抽二星穩血。',
-        late: '核心 3 費三星後再補 60 XP 拉 8 等補齊完整羈絆與高費副角。',
+        spike: `現在正是 7 等啟動期！${formatRerollOdds(rules, 7, 3)}卡 30–50 金慢刷追核心 3 費三星，血危時直接抽二星穩血。`,
+        late: `核心 3 費三星後再補 ${formatLevelUpXp(rules, 8)} 拉 8 等補齊完整羈絆與高費副角。`,
         missed: '你已上 8 等以上，除非手上已有 6+ 張核心 3 費，否則直接轉 4 費 84 營運收益更高。',
       },
     };
@@ -242,7 +244,7 @@ function inferActivationProfile(levelling: string): {
     activationLabel: '8等啟動（4費營運）',
     activationStage: '階段 4-1～4-2',
     howToPlay: {
-      early: '2～3 階段用低費二星打工帶主C裝保血存錢；記得 19.1 升 8 需 60 XP，4-2 至少預留 30+ 金刷牌。',
+      early: `2～3 階段用低費二星打工帶主C裝保血存錢；記得 ${rules.patch ? `${rules.patch} ` : ''}升 8 需 ${formatLevelUpXp(rules, 8)}，4-2 至少預留 30+ 金刷牌。`,
       spike: '現在正是 8 等啟動期！4-1／4-2 拉 8 大抽找到核心 4 費主C＋主坦二星即停手回存經濟。',
       late: '8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。',
       missed: '若血量低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。',
@@ -257,34 +259,38 @@ function generateTeamCode(unitIds: string[], codeMap: Record<string, string>, se
 }
 
 export function loadLiveStats(): LiveStatsBundle {
-  if (cachedStats) return cachedStats;
-  const s19 = loadS19Bundle();
-  const liveFile = s19.current.live_stats || `${s19.current.patch}-live-stats.json`;
-  const activeStatsPath = path.join(resolveS19Dir(), liveFile);
+  const { current, rules } = loadS19Bundle();
+  if (cachedStats?.manifest === current) return cachedStats.bundle;
+  const { activeDir, set, patch, livePatch } = getActiveDataPackStatus();
+  const liveFile = current.live_stats || `${patch}-live-stats.json`;
+  const activeStatsPath = path.join(activeDir, liveFile);
   const activePackStats = JSON.parse(fs.readFileSync(activeStatsPath, 'utf-8')) as LiveStatsBundle;
 
-  const cachePath = getCachePath();
+  let stats = activePackStats;
+  const cachePath = getCachePath(set);
   if (fs.existsSync(cachePath)) {
     try {
       const parsed = JSON.parse(fs.readFileSync(cachePath, 'utf-8')) as LiveStatsBundle;
       const cacheTime = Date.parse(parsed.updatedAt || '');
       const packTime = Date.parse(activePackStats.updatedAt || '');
-      // Prefer cache only if it belongs to same set, has full schema, and is not older than the active hot-updated data pack
+      // Keep a fresh cache only when it matches the active data pack's ranked patch.
       if (
-        parsed.set === s19.current.set &&
+        parsed.set === set &&
+        parsed.patch === livePatch &&
         parsed.liveComps?.[0]?.teamCode &&
         parsed.liveComps?.[0]?.activationLevel &&
         (!Number.isFinite(packTime) || (Number.isFinite(cacheTime) && cacheTime >= packTime))
       ) {
-        cachedStats = parsed;
-        return cachedStats;
+        stats = parsed;
       }
     } catch {
       // Fall through to active data pack snapshot
     }
   }
-  cachedStats = activePackStats;
-  return cachedStats;
+  const activeRules = { ...rules, patch: rules.patch || patch };
+  const bundle = { ...stats, liveComps: stats.liveComps.map((comp) => withCompRuleText(comp, activeRules)) };
+  cachedStats = { manifest: current, bundle };
+  return bundle;
 }
 
 async function fetchJson<T>(url: string): Promise<T> {
@@ -296,8 +302,8 @@ async function fetchJson<T>(url: string): Promise<T> {
 export async function refreshLiveStats(): Promise<LiveStatsBundle> {
   const s19 = loadS19Bundle();
   const base = loadLiveStats();
-  const setNum = Number(s19.current.set) || 19;
-  const setCode = s19.current.set_code || `TFTSet${setNum}`;
+  const { set: setNum, setCode, patch, livePatch } = getActiveDataPackStatus();
+  const rules = { ...s19.rules, patch: s19.rules.patch || patch };
   const lolchessSeason = s19.current.lolchess_season || `set${setNum}`;
   const metatftLookup = s19.current.metatft_lookup || `${setCode}_latest_zh_tw.json`;
 
@@ -505,9 +511,9 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
       .map(([k]) => k);
 
     const levelling = String(details.levelling || 'Standard');
-    const activation = inferActivationProfile(levelling);
+    const activation = inferActivationProfile(levelling, rules);
 
-    liveComps.push({
+    liveComps.push(withCompStrategy({
       id: `cluster_${cid}`,
       name: nameParts.join(' ') || unitNames.slice(0, 2).join(' / '),
       levelling,
@@ -520,7 +526,7 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
       ...activation,
       ...metrics,
       tier: 'B',
-    });
+    }, champById, setNum));
   }
 
   liveComps.sort((a, b) => a.avgPlace - b.avgPlace);
@@ -533,7 +539,7 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
   const nextBundle: LiveStatsBundle = {
     ...base,
     set: setNum,
-    patch: s19.current.live_patch || s19.current.patch || base.patch,
+    patch: livePatch,
     updatedAt: new Date().toISOString(),
     totalBoardsAnalyzed: totalBoards,
     teamPlannerCodes: codeMap,
@@ -544,9 +550,11 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
     liveComps: topComps,
   };
 
-  cachedStats = nextBundle;
+  // A hot update may replace the pack while the network requests are in progress.
+  if (loadS19Bundle() !== s19) return loadLiveStats();
+  cachedStats = { manifest: s19.current, bundle: nextBundle };
   try {
-    const cachePath = getCachePath();
+    const cachePath = getCachePath(setNum);
     fs.mkdirSync(path.dirname(cachePath), { recursive: true });
     fs.writeFileSync(cachePath, JSON.stringify(nextBundle), 'utf-8');
   } catch {

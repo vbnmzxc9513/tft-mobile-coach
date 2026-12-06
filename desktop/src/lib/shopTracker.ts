@@ -1,5 +1,6 @@
 import type { DetectedTraitSlot, LiveDetectionFrame, LiveStatsBundle, S19DataBundle } from '../types';
 import { inferBoard, type BoardInferenceResult } from './boardInferenceEngine';
+import { isVisionEvidenceFresh } from './visionFreshness';
 
 type Stars = 1 | 2 | 3;
 type Unit = { championId: string; starLevel: Stars | null; source: 'auto' | 'inferred' };
@@ -14,6 +15,7 @@ export interface RosterState {
   trackedBoard: Unit[];
   pending: Record<string, number>;
   lastTraits: DetectedTraitSlot[];
+  lastTraitsAt: number | null;
   inferredBoard: BoardInferenceResult | null;
   inferenceKey: string;
   benchBarVisible: boolean;
@@ -23,7 +25,7 @@ export interface RosterState {
 
 export const emptyRoster: RosterState = {
   frame: null, round: null, level: null, match: 0, trackedBench: [], trackedBoard: [],
-  pending: {}, lastTraits: [], inferredBoard: null, inferenceKey: '', benchBarVisible: false,
+  pending: {}, lastTraits: [], lastTraitsAt: null, inferredBoard: null, inferenceKey: '', benchBarVisible: false,
   unknownSince: null, knownOwnedIds: [],
 };
 
@@ -46,7 +48,7 @@ export function updateRosterFromFrame(
   const round = tele?.round ?? prev.round;
   const level = tele?.level ?? prev.level;
   const readTraits = frame.activeTraits ?? [];
-  const traits = frame.traitPanelVisible === false && (prev.lastTraits.length || frame.items?.length) ? [] : readTraits;
+  const traits = frame.traitPanelVisible === false ? [] : readTraits;
   const visible = Boolean(traits.length);
   const priorGold = prev.frame?.telemetry?.gold;
   const nextGold = tele?.gold;
@@ -147,7 +149,7 @@ export function updateRosterFromFrame(
   let inference = prev.inferredBoard;
   if (visible) {
     const ids = owned().sort();
-    const key = JSON.stringify([stageOf(round), level, frame.hiddenTraitCount, traits.map((t) => [t.name, t.count]), ids, pinnedCompUnitIds]);
+    const key = JSON.stringify([stageOf(round), level, frame.hiddenTraitCount, traits.map((t) => [t.name, t.count, t.confidence]), ids, pinnedCompUnitIds]);
     if (key !== inferenceKey) {
       inference = inferBoard({ s19, liveStats, activeTraits: traits, hiddenTraitCount: frame.hiddenTraitCount,
         currentLevel: level, stageNum: stageOf(round), knownOwnedIds: ids, pinnedCompUnitIds,
@@ -171,10 +173,11 @@ export function updateRosterFromFrame(
     for (const unit of removed) {
       const novel = [...proven].filter((id) => !oldCertain.has(id) && traitIncreased(id));
       const id = unit.championId ?? (removed.length === 1 && novel.length === 1 ? novel[0] : null);
-      if (id && (goldDelta ?? 0) <= 0 && sameRound &&
+      if (id && proven.has(id) && (goldDelta ?? 0) <= 0 && sameRound &&
           (traitIncreased(id) || (proven.has(id) && !oldCertain.has(id)))) {
         board = [...board.filter((candidate) => candidate.championId !== id),
-          { championId: id, starLevel: unit.starLevel, source: unit.championId ? 'auto' : 'inferred' }];
+          // A purchase proves identity, but placement still comes from trait inference.
+          { championId: id, starLevel: unit.starLevel, source: 'inferred' }];
       } else if (unit.championId) {
         const previousBoardUnit = board.find((item) => item.championId === id);
         const ownedCopies = copiesAtStar(unit.starLevel);
@@ -231,17 +234,19 @@ export function updateRosterFromFrame(
   return {
     frame, round: tele?.round ?? prev.round, level: tele?.level ?? prev.level, match: prev.match,
     trackedBench: bench, trackedBoard: board, pending, inferredBoard: inference, inferenceKey,
-    lastTraits: visible ? traits : prev.lastTraits, benchBarVisible: benchVisible,
+    lastTraits: visible ? traits : prev.lastTraits, lastTraitsAt: visible ? now : prev.lastTraitsAt, benchBarVisible: benchVisible,
     knownOwnedIds: owned(), unknownSince: bench.some((unit) => !unit.championId) ? prev.unknownSince ?? now : null,
   };
 }
 
-export function getRosterUnits(state: RosterState) {
-  const board = new Map(state.trackedBoard.map((unit) => [unit.championId, unit]));
-  for (const id of state.inferredBoard?.lockedCertainIds ?? []) {
+export function getRosterUnits(state: RosterState, now = Date.now()) {
+  const recent = isVisionEvidenceFresh(state.lastTraitsAt, now);
+  const certain = new Set(recent ? state.inferredBoard?.lockedCertainIds ?? [] : []);
+  const board = new Map(state.trackedBoard.filter((unit) => unit.source !== 'inferred' || certain.has(unit.championId)).map((unit) => [unit.championId, unit]));
+  for (const id of recent ? state.inferredBoard?.lockedCertainIds ?? [] : []) {
     if (!board.has(id)) board.set(id, { championId: id, starLevel: null, source: 'inferred' });
   }
-  // Hypotheses shared by the best solutions can inform placement, while star levels remain unknown.
+  // Keep historical inference for display, but expire it as evidence for live scoring.
   return { board: [...board.values()], bench: state.trackedBench };
 }
 

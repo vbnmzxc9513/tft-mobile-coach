@@ -1,0 +1,146 @@
+{
+  "note": "Real desktop captures, 2026-12-05, reduced to window chrome and the game HUD. Labels were transcribed from the visible game UI.",
+  "reserve_fixture": {
+    "file": "reserve-2-7.png",
+    "source": "desktop/release/diagnostics/test.PNG, full desktop capture with title bar and taskbar",
+    "round": "2-7",
+    "level": 5,
+    "gold": 35,
+    "hp": 90,
+    "board_count": 5,
+    "bench": [{ "slot": 0, "stars": 1 }, { "slot": 1, "stars": 1 }],
+    "verification": "With saved screen calibration, require level 5, HP 90 and both reserves at native/1280 width. At 960, accept missing bars and unknown stars. Full board identities are inferred separately."
+  },
+  "frames": [
+    {
+      "file": "round-2-2.png",
+      "telemetry": {
+        "round": "2-2",
+        "level": 3,
+        "gold": 10,
+        "hp": 92
+      },
+      "shop": [
+        "DA_Varus19",
+        "DA_Kayn19",
+        "DA_Gnar19",
+        "DA_Neeko19",
+        "DA_Neeko19"
+      ],
+      "traits": [
+        [
+          "DA_Encore19",
+          2
+        ],
+        [
+          "DA_Heartsteel19",
+          1
+        ],
+        [
+          "DA_Swiftstriker19",
+          1
+        ],
+        [
+          "DA_IonicSpark19",
+          1
+        ],
+        [
+          "DA_DemonVision19",
+          1
+        ]
+      ]
+    },
+    {
+      "file": "round-2-6.png",
+      "telemetry": {
+        "round": "2-6",
+        "level": 4,
+        "gold": 33,
+        "hp": 79
+      },
+      "shop": [
+        "DA_Renekton19",
+        "DA_Ziggs19",
+        "DA_Amumu19",
+        "DA_Sett19",
+        "DA_Olaf19"
+      ],
+      "traits": [
+        [
+          "DA_Heartsteel19",
+          2
+        ],
+        [
+          "DA_Encore19",
+          2
+        ],
+        [
+          "DA_Frontman19",
+          1
+        ],
+        [
+          "DA_Swiftstriker19",
+          1
+        ],
+        [
+          "DA_IonicSpark19",
+          1
+        ],
+        [
+          "DA_DemonVision19",
+          1
+        ]
+      ]
+    },
+    {
+      "file": "round-4-1.png",
+      "telemetry": {
+        "round": "4-1",
+        "level": 5,
+        "gold": 129,
+        "hp": 12
+      },
+      "shop": [
+        "DA_Gragas19",
+        "DA_Gragas19",
+        "DA_Nasus19",
+        "DA_Karthus19",
+        "DA_Lucian19"
+      ],
+      "traits": [
+        [
+          "DA_Heartsteel19",
+          2
+        ],
+        [
+          "DA_Encore19",
+          2
+        ],
+        [
+          "DA_Frontman19",
+          1
+        ],
+        [
+          "DA_Choreographer19",
+          1
+        ],
+        [
+          "DA_Swiftstriker19",
+          1
+        ],
+        [
+          "DA_IonicSpark19",
+          1
+        ],
+        [
+          "DA_DemonVision19",
+          1
+        ],
+        [
+          "DA_OceanSong19",
+          1
+        ]
+      ]
+    }
+  ]
+}

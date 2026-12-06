@@ -1,5 +1,7 @@
 import { desktopCapturer, NativeImage, screen } from 'electron';
 import { scanBenchSlot, shopGlow, classifyShopGlow } from './rosterVision';
+import { findShopViewport, maskShopTraitLabels, shopPortraitBox, standaloneShopLayout } from './standaloneShop';
+import type { CalibrationRegions } from './calibrationRegions';
 import type { HudCalibration } from './configStore';
 import type { LiveStatsBundle } from './liveStatsService';
 import {
@@ -16,6 +18,11 @@ export interface NormalizedBox {
   y: number;
   w: number;
   h: number;
+}
+
+export interface HudShopScores {
+  timestamp: number;
+  slots: Array<{ slot: number; championId: string; score: number }>;
 }
 
 export interface DetectedShopSlot {
@@ -63,6 +70,8 @@ export interface DetectedTelemetry {
   stageNum: number | null;
   level: number | null;
   gold: number | null;
+  hp?: number | null;
+  hpConfidence?: number;
   roundConfidence: number;
   levelConfidence: number;
   goldConfidence: number;
@@ -85,6 +94,9 @@ export interface DetectedBenchSlot {
 }
 
 export interface LiveDetectionFrame {
+  captureMode?: 'window' | 'screen';
+  calibrationBoxes?: CalibrationRegions;
+  hudViewport?: NormalizedBox | null;
   timestamp: number;
   sourceName: string;
   tftWindowFound: boolean;
@@ -189,12 +201,14 @@ function upperLeftIsOpen(mask: Uint8Array, stride: number, x: number, y: number,
 
 class LocalVisionMatcher {
   private champions: PrecomputedTemplate[] = [];
+  private standaloneChampions: PrecomputedTemplate[] = [];
   private augments: PrecomputedTemplate[] = [];
   private items: PrecomputedTemplate[] = [];
   private traits: PrecomputedTemplate[] = [];
   private digitTemplates: PrecomputedTemplate[] = [];
   private digitDims: [number, number] = [8, 12];
   private traitNameMap = new Map<string, string>();
+  private augmentCatalog = new Map<string, { name: string; description: string }>();
   private dims: VisualFingerprints['dims'] = {
     champions: [12, 7],
     augments: [10, 10],
@@ -260,13 +274,17 @@ class LocalVisionMatcher {
     try {
       const bundle = loadS19Bundle();
       this.traitNameMap = new Map((bundle.catalog.traits || []).map((t) => [t.id, t.name]));
+      this.augmentCatalog = new Map((bundle.catalog.augments || []).map((augment) => [augment.id, augment]));
     } catch {
       this.traitNameMap = new Map();
+      this.augmentCatalog.clear();
     }
     const fp = loadFingerprints();
     if (!fp) return false;
     this.dims = fp.dims;
     this.champions = this.prepareTemplates(fp.champions);
+    this.standaloneChampions = this.prepareTemplates(Object.fromEntries(Object.entries(fp.champions).map(([id, vec]) =>
+      [id, maskShopTraitLabels(vec, this.dims.champions[0], this.dims.champions[1])])));
     this.augments = this.prepareTemplates(fp.augments);
     this.items = this.prepareTemplates(fp.items);
     this.traits = fp.traits ? this.prepareTemplates(fp.traits) : [];
@@ -276,6 +294,7 @@ class LocalVisionMatcher {
   public reloadFingerprints(): void {
     this.loaded = false;
     this.champions = [];
+    this.standaloneChampions = [];
     this.augments = [];
     this.items = [];
     this.traits = [];
@@ -378,7 +397,8 @@ class LocalVisionMatcher {
     vec: Float32Array,
     templates: PrecomputedTemplate[],
     polarityInvariant = false,
-    allowedIds?: Set<string>
+    allowedIds?: Set<string>,
+    minimumMargin = 0
   ): { id: string; score: number } | null {
     const n = vec.length;
     let mean = 0;
@@ -397,6 +417,7 @@ class LocalVisionMatcher {
 
     let bestId = '';
     let bestScore = -1;
+    let secondScore = -1;
     for (let t = 0; t < templates.length; t += 1) {
       const tpl = templates[t];
       if (tpl.zeroMean.length !== n) continue;
@@ -410,11 +431,14 @@ class LocalVisionMatcher {
       const rawScore = dot / (norm * tpl.norm);
       const score = polarityInvariant ? Math.abs(rawScore) : rawScore;
       if (score > bestScore) {
+        secondScore = bestScore;
         bestScore = score;
         bestId = logicalId;
+      } else if (score > secondScore) {
+        secondScore = score;
       }
     }
-    return bestId ? { id: bestId, score: bestScore } : null;
+    return bestId && bestScore - secondScore >= minimumMargin ? { id: bestId, score: bestScore } : null;
   }
 
   /**
@@ -427,7 +451,9 @@ class LocalVisionMatcher {
     h: number,
     allowedChars: Set<string>,
     ignoreShortNoise = false,
-    digitContext?: "round" | "gold"
+    digitContext?: "round" | "gold",
+    thresholdFraction = 0.56,
+    minimumConfidence = this.thresholds.digitConfidence
   ): { text: string; confidence: number } | null {
     if (this.digitTemplates.length === 0 || w < 6 || h < 6) return null;
     let minL = 255;
@@ -439,7 +465,7 @@ class LocalVisionMatcher {
     }
     const range = maxL - minL;
     if (range < 45) return null;
-    const thr = minL + range * 0.56;
+    const thr = minL + range * thresholdFraction;
 
     const mask = new Uint8Array(w * h);
     const colCounts = new Uint16Array(w);
@@ -525,14 +551,17 @@ class LocalVisionMatcher {
         }
       }
       let match = this.matchBest(patch, templates, false, allowedChars);
-      if (allowedChars.has('1') && (match?.score ?? 0) < 0.82 && looksLikeOne(mask, w, r.x0, r.y0, gw, gh)) {
+      if (allowedChars.has('1') && (match?.score ?? 0) < 0.82 &&
+          (looksLikeOne(mask, w, r.x0, r.y0, gw, gh) ||
+            (minimumConfidence < this.thresholds.digitConfidence && digitContext === "round" &&
+              gw / gh < 0.46 && gh >= maxGlyphH * 0.8))) {
         match = { id: '1', score: 0.82 };
       }
       if (digitContext === 'gold' && match?.id === '5' && upperLeftIsOpen(mask, w, r.x0, r.y0, gw, gh)) {
         const three = this.matchBest(patch, templates, false, new Set(['3']));
-        if (three && three.score >= this.thresholds.digitConfidence && three.score >= match.score - 0.06) match = three;
+        if (three && three.score >= minimumConfidence && three.score >= match.score - 0.06) match = three;
       }
-      if (!match || match.score < this.thresholds.digitConfidence) return null;
+      if (!match || match.score < minimumConfidence) return null;
       text += match.id;
       confSum += match.score;
     }
@@ -545,7 +574,8 @@ class LocalVisionMatcher {
     box: NormalizedBox | undefined,
     allowedChars: Set<string>,
     ignoreShortNoise = false,
-    digitContext?: "round" | "gold"
+    digitContext?: "round" | "gold",
+    desktopHud = false
   ): { text: string; confidence: number } | null {
     if (!box || this.digitTemplates.length === 0) return null;
     const size = image.getSize();
@@ -555,16 +585,27 @@ class LocalVisionMatcher {
     const w = Math.max(4, Math.min(size.width - x, Math.round(box.w * size.width)));
     const h = Math.max(4, Math.min(size.height - y, Math.round(box.h * size.height)));
 
-    const cropped = image.crop({ x, y, width: w, height: h });
+    const crop = image.crop({ x, y, width: w, height: h });
+    const upscale = desktopHud && h < 17 ? 2 : 1;
+    const cropped = upscale === 1 ? crop : crop.resize({ width: w * upscale, height: h * upscale, quality: 'good' });
     const bgra = cropped.toBitmap();
-    const n = w * h;
+    const n = w * h * upscale * upscale;
     if (bgra.length < n * 4) return null;
     const luma = new Float32Array(n);
     for (let i = 0; i < n; i += 1) {
       const bIdx = i * 4;
       luma[i] = 0.299 * bgra[bIdx + 2] + 0.587 * bgra[bIdx + 1] + 0.114 * bgra[bIdx];
     }
-    return this.recognizeDigitsFromGrayGrid(luma, w, h, allowedChars, ignoreShortNoise, digitContext);
+    const read = (fraction: number) => this.recognizeDigitsFromGrayGrid(
+      luma, w * upscale, h * upscale, allowedChars, ignoreShortNoise, digitContext, fraction,
+      desktopHud ? (digitContext === "round" ? 0.50 : 0.55) : this.thresholds.digitConfidence,
+    );
+    if (!desktopHud) return read(0.56);
+    const readings = [0.56, 0.66, 0.73].map(read).filter((result) => result !== null);
+    return readings.sort((a, b) => {
+      const votes = (text: string) => readings.filter((r) => r.text === text).length;
+      return votes(b.text) - votes(a.text) || b.confidence - a.confidence;
+    })[0] ?? null;
   }
 
   public analyzeImage(
@@ -574,26 +615,63 @@ class LocalVisionMatcher {
     stats: LiveStatsBundle,
     pinnedUnitIds: Set<string>,
     calibration: HudCalibration,
-    transitionUnitIds: Set<string> = new Set()
+    transitionUnitIds: Set<string> = new Set(),
+    includeCalibration = false,
+    captureMode: 'window' | 'screen' = 'window',
   ): LiveDetectionFrame {
     const started = Date.now();
     const ready = this.ensureLoaded();
-
-    const shopSlots = this.baseShopSlots.map((box) => ({
+    const imageSize = image.getSize();
+    const standalone = ready && (captureMode === 'screen' || isStandaloneTftTitle(sourceName)) && imageSize.width >= 320 && imageSize.height >= 200
+      ? standaloneShopLayout({ ...imageSize, data: image.toBitmap() }) : null;
+    const calibrationBoxes: CalibrationRegions = {};
+    const manual = (captureMode === 'screen' ? calibration.screenRegions : calibration.regions) ?? {};
+    const region = (id: string, automatic: NormalizedBox): NormalizedBox => {
+      if (includeCalibration) calibrationBoxes[id] = automatic;
+      return manual[id] ?? automatic;
+    };
+    const shopVisible = standalone?.visible ?? true;
+    const shopSlots = (standalone?.cards ?? this.baseShopSlots).map((box) => ({
       ...box,
       y: Math.min(0.95, Math.max(0.5, box.y + calibration.shopYOffset)),
     }));
-    const augSlots = this.baseAugmentSlots.map((box) => ({
+    const shopReadBoxes = shopSlots.map((box, idx) => region(`shop:${idx}`, standalone ? shopPortraitBox(box) : box));
+    const autoAugSlots = this.baseAugmentSlots.map((box) => standalone ? standalone.mapViewportBox(box) : box)
+      .map((box) => ({
       ...box,
       y: Math.min(0.65, Math.max(0.05, box.y + calibration.augmentYOffset)),
     }));
+    const augSlots = autoAugSlots.map((box, idx) => region(`augment:${idx}`, box));
+    const autoItemBoxes = standalone?.items ?? this.baseItemSlots;
+    const itemBoxes = autoItemBoxes.map((box, idx) => region(`item:${idx}`, box));
+    const roundBox = region('round', standalone?.roundLabel ?? this.telemetryBoxes.roundBox ?? DEFAULT_TELEMETRY_BOXES.roundBox!);
+    const levelBox = region('level', standalone?.level ?? this.telemetryBoxes.levelBox ?? DEFAULT_TELEMETRY_BOXES.levelBox!);
+    const goldBox = region('gold', standalone?.gold ?? this.telemetryBoxes.goldBox ?? DEFAULT_TELEMETRY_BOXES.goldBox!);
+    const hpBox = region('hp', standalone?.health[0]?.box ?? { x: 0.935, y: 0.18, w: 0.023, h: 0.024 });
+    const traitSlots = (standalone?.traits ?? this.traitSlots.map(({ iconBox, countBox }) => ({
+      iconBoxes: [iconBox], countBoxes: [countBox], filled: false,
+    }))).map((slot, idx) => {
+      const iconId = `trait:${idx}`, countId = `traitCount:${idx}`;
+      const iconBox = region(iconId, slot.iconBoxes[slot.iconBoxes.length > 1 ? 1 : 0]);
+      const countBox = region(countId, slot.countBoxes[0]);
+      const reference = slot.iconBoxes[0];
+      const iconInsideRow = slot.iconBoxes.filter((box) =>
+        box.x + box.w / 2 >= iconBox.x && box.x + box.w / 2 <= iconBox.x + iconBox.w &&
+        box.y + box.h / 2 >= iconBox.y && box.y + box.h / 2 <= iconBox.y + iconBox.h);
+      const tightIcon = iconBox.w <= reference.w * 1.8 && iconBox.h <= reference.h * 1.8;
+      return { ...slot,
+        manualIconBoxes: manual[iconId] ? (tightIcon ? [iconBox] : iconInsideRow) : [],
+        manualCountBox: manual[countId] ? countBox : undefined,
+      };
+    });
 
-    const shop: DetectedShopSlot[] = shopSlots.map((box, idx) => {
-      if (!ready) {
+    const shop: DetectedShopSlot[] = shopSlots.map((automaticBox, idx) => {
+      const box = manual[`shop:${idx}`] ? shopReadBoxes[idx] : automaticBox;
+      if (!ready || !shopVisible) {
         return {
           slot: idx,
           box,
-          empty: true,
+          empty: ready && shopVisible,
           championId: null,
           name: null,
           cost: null,
@@ -607,7 +685,7 @@ class LocalVisionMatcher {
           unlockable: false,
         };
       }
-      const extracted = this.extractRgbVector(image, box, this.dims.champions[0], this.dims.champions[1]);
+      const extracted = this.extractRgbVector(image, shopReadBoxes[idx], this.dims.champions[0], this.dims.champions[1]);
       // Very flat dark rectangle indicates an already-bought/empty shop slot
       if (!extracted || extracted.stdDev < this.thresholds.shopMinStd) {
         return {
@@ -627,8 +705,34 @@ class LocalVisionMatcher {
           unlockable: false,
         };
       }
-      const best = this.matchBest(extracted.vec, this.champions);
-      if (!best || best.score < this.thresholds.shopConfidence) {
+      const matchPortrait = (vec: Float32Array) => this.matchBest(
+        new Float32Array(maskShopTraitLabels(vec, ...this.dims.champions)), this.standaloneChampions, false, undefined, 0.05,
+      );
+      const threshold = standalone ? Math.max(0.67, this.thresholds.shopConfidence) : this.thresholds.shopConfidence;
+      let best = standalone ? matchPortrait(extracted.vec) : this.matchBest(extracted.vec, this.champions);
+      if (standalone && (!best || best.score < threshold)) {
+        // Hand-drawn boxes can include the card frame or name strip. Refine
+        // the portrait inside the selected box without moving into another slot.
+        const read = shopReadBoxes[idx];
+        const manualBox = manual[`shop:${idx}`];
+        const offsets = manualBox
+          ? [[0, -0.08, 0.84], [0, 0, 0.84], [0, 0.08, 0.84]]
+          : [[0, 0.08, 0.84], [-0.08, 0, 0.84], [0.08, 0, 0.84], [-0.08, 0, 1], [-0.08, 0.08, 1]];
+        const candidates = offsets.flatMap(([dx, dy, factor]) => {
+          const inset = (1 - factor) / 2;
+          const small = this.extractRgbVector(image, {
+            x: read.x + read.w * (dx + inset), y: read.y + read.h * (dy + inset),
+            w: read.w * factor, h: read.h * factor,
+          }, ...this.dims.champions);
+          const match = small && small.stdDev >= this.thresholds.shopMinStd ? matchPortrait(small.vec) : null;
+          return match && match.score >= Math.max(0.76, threshold) ? [match] : [];
+        }).sort((a, b) => b.score - a.score);
+        const [refined] = candidates;
+        if (refined && !candidates.some((other) => other.id !== refined.id && refined.score - other.score < 0.05)) {
+          best = refined;
+        }
+      }
+      if (!best || best.score < threshold) {
         return {
           slot: idx,
           box,
@@ -666,50 +770,114 @@ class LocalVisionMatcher {
     });
 
     // Augment modal scan (require >= augmentMinHits high-confidence matches so normal combat never triggers false badges)
-    const rawAugments: DetectedAugmentSlot[] = augSlots.map((box, idx) => {
-      if (!ready) {
-        return { slot: idx, box, augmentId: null, name: null, rarityLabel: null, editorialTier: null, desc: null, confidence: 0 };
+    const emptyAugment = (slot: number, box: NormalizedBox, confidence = 0): DetectedAugmentSlot =>
+      ({ slot, box, augmentId: null, name: null, rarityLabel: null, editorialTier: null, desc: null, confidence });
+    const matchAugment = (box: NormalizedBox, idx: number, searching = false): DetectedAugmentSlot => {
+      if (!ready || (standalone && shopVisible)) {
+        return emptyAugment(idx, box);
       }
       const extracted = this.extractRgbVector(image, box, this.dims.augments[0], this.dims.augments[1]);
       if (!extracted || extracted.stdDev < this.thresholds.augmentMinStd) {
-        return { slot: idx, box, augmentId: null, name: null, rarityLabel: null, editorialTier: null, desc: null, confidence: 0 };
+        return emptyAugment(idx, box);
       }
-      const best = this.matchBest(extracted.vec, this.augments);
-      if (!best || best.score < this.thresholds.augmentConfidence) {
-        return {
-          slot: idx,
-          box,
-          augmentId: null,
-          name: null,
-          rarityLabel: null,
-          editorialTier: null,
-          desc: null,
-          confidence: best ? Math.round(best.score * 100) / 100 : 0,
-        };
+      const best = this.matchBest(extracted.vec, this.augments, false, undefined, searching ? 0.07 : standalone ? 0.04 : 0);
+      const threshold = this.thresholds.augmentConfidence + (searching ? 0.08 : 0);
+      const confidence = best ? Math.round(best.score * 100) / 100 : 0;
+      if (!best || best.score < threshold) {
+        return emptyAugment(idx, box, confidence);
       }
       const augStat = stats.augments[best.id];
+      const catalogAugment = this.augmentCatalog.get(best.id);
+      // Some catalog IDs and live-stat IDs differ. Use the shared localized
+      // name for rarity only if all live entries with that name agree.
+      const rarities = !augStat?.rarityLabel && catalogAugment ? new Set(Object.values(stats.augments)
+        .filter((augment) => augment.name === catalogAugment.name && augment.rarityLabel)
+        .map((augment) => augment.rarityLabel)) : null;
       return {
         slot: idx,
         box,
         augmentId: best.id,
-        name: augStat?.name || best.id,
-        rarityLabel: augStat?.rarityLabel || null,
+        name: augStat?.name || catalogAugment?.name || best.id,
+        rarityLabel: augStat?.rarityLabel || (rarities?.size === 1 ? [...rarities][0] : null),
         editorialTier: augStat?.editorialTier || null,
-        desc: augStat?.desc || null,
-        confidence: Math.round(best.score * 100) / 100,
+        desc: augStat?.desc || catalogAugment?.description || null,
+        confidence,
       };
-    });
-    const matchedAugCount = rawAugments.filter((a) => a.augmentId !== null).length;
-    const augmentModalActive = matchedAugCount >= this.thresholds.augmentMinHits;
+    };
+    const oversized = augSlots.map((box, idx) => box.w > 1.5 * autoAugSlots[idx].w || box.h > 1.5 * autoAugSlots[idx].h);
+    const scanAugments = (boxes: NormalizedBox[]) => boxes.map((box, idx) =>
+      oversized[idx] ? emptyAugment(idx, box) : matchAugment(box, idx));
+    const matches = (augments: DetectedAugmentSlot[]) => augments.filter((slot) => slot.augmentId !== null);
+    let rawAugments = scanAugments(augSlots);
+    if (standalone && !shopVisible && matches(rawAugments).length < this.thresholds.augmentMinHits) {
+      // The whole row shifts together on the standalone client. Only accept an
+      // offset when independent cards agree on it.
+      const alternatives = [-0.05, 0.05, 0.10].map((dy) => scanAugments(augSlots.map((box, idx) =>
+        manual[`augment:${idx}`] ? box : { ...box, y: box.y + dy })))
+        .map((slots) => ({ slots, hits: matches(slots) }))
+        .filter(({ hits }) => hits.length >= this.thresholds.augmentMinHits);
+      if (alternatives.length === 1) rawAugments = alternatives[0].slots;
+    }
+    if (ready && (!standalone || !shopVisible) && oversized.some(Boolean) &&
+        matches(rawAugments).length < this.thresholds.augmentMinHits) {
+      const candidates = augSlots.map((bounds, idx) => {
+        if (!oversized[idx]) return matches([rawAugments[idx]]);
+        const w = Math.min(bounds.w, autoAugSlots[idx].w), h = Math.min(bounds.h, autoAugSlots[idx].h);
+        const anchors = (space: number, step: number, limit: number) => {
+          const count = Math.min(limit, Math.ceil(space / step));
+          return count ? Array.from({ length: count + 1 }, (_, i) => space * i / count) : [0];
+        };
+        const xOffsets = anchors(bounds.w - w, w / 2, 4);
+        const yOffsets = anchors(bounds.h - h, h / 3, 9);
+        return matches(xOffsets.flatMap((x) => yOffsets.map((y) =>
+          matchAugment({ x: bounds.x + x, y: bounds.y + y, w, h }, idx, true))))
+          .sort((a, b) => b.confidence - a.confidence);
+      });
+      const rows = candidates.flat().map((anchor) => {
+        const ids = new Set([anchor.augmentId]);
+        return candidates.map((options, idx) => {
+          if (idx === anchor.slot) return anchor;
+          const near = options.find(({ box, augmentId }) => !ids.has(augmentId) &&
+            Math.abs(box.y + box.h / 2 - anchor.box.y - anchor.box.h / 2) <= anchor.box.h * 0.45);
+          if (!near) return emptyAugment(idx, augSlots[idx]);
+          ids.add(near.augmentId);
+          return near;
+        });
+      }).filter((slots) => matches(slots).length >= this.thresholds.augmentMinHits);
+      rows.sort((a, b) => matches(b).length - matches(a).length ||
+        b.reduce((sum, slot) => sum + slot.confidence, 0) - a.reduce((sum, slot) => sum + slot.confidence, 0));
+      if (rows.length) rawAugments = rows[0];
+    }
+    const augmentModalActive = matches(rawAugments).length >= this.thresholds.augmentMinHits;
+    if (includeCalibration && augmentModalActive) {
+      rawAugments.forEach(({ slot, box }) => {
+        if (!manual[`augment:${slot}`]) calibrationBoxes[`augment:${slot}`] = box;
+      });
+    }
 
     // Left item bench scan
     const items: DetectedItemSlot[] = [];
-    if (ready) {
-      this.baseItemSlots.forEach((box, idx) => {
-        const extracted = this.extractRgbVector(image, box, this.dims.items[0], this.dims.items[1]);
-        if (!extracted || extracted.stdDev < this.thresholds.itemMinStd) return;
-        const best = this.matchBest(extracted.vec, this.items);
-        if (!best || best.score < this.thresholds.itemConfidence) return;
+    if (ready && !augmentModalActive) {
+      itemBoxes.forEach((box, idx) => {
+        const matchItem = (crop: NormalizedBox) => {
+          const sample = this.extractRgbVector(image, crop, ...this.dims.items);
+          if (!sample || sample.stdDev < this.thresholds.itemMinStd) return null;
+          const match = this.matchBest(sample.vec, this.items, false, undefined, standalone ? 0.035 : 0);
+          return match && match.score >= this.thresholds.itemConfidence ? match : null;
+        };
+        const automatic = autoItemBoxes[idx];
+        const aligned = Math.abs(box.y + box.h / 2 - automatic.y - automatic.h / 2) < automatic.h / 2;
+        const readIcon = (bounds: NormalizedBox) => {
+          const margin = 0.14;
+          const inner = {
+            x: bounds.x + bounds.w * margin, y: bounds.y + bounds.h * margin,
+            w: bounds.w * (1 - margin * 2), h: bounds.h * (1 - margin * 2),
+          };
+          return matchItem(inner) ?? matchItem(bounds);
+        };
+        const best = !standalone ? matchItem(box)
+          : (manual[`item:${idx}`] && aligned ? readIcon(box) : null) ?? readIcon(automatic);
+        if (!best) return;
         const itemStat = stats.items[best.id];
         items.push({
           slot: idx,
@@ -734,27 +902,69 @@ class LocalVisionMatcher {
     let levelConfidence = 0;
     let gold: number | null = null;
     let goldConfidence = 0;
+    let hp: number | null = null;
+    let hpConfidence = 0;
 
     if (ready && this.digitTemplates.length > 0) {
       const roundBoxes = this.telemetryBoxes.roundBoxes?.length
         ? this.telemetryBoxes.roundBoxes : [this.telemetryBoxes.roundBox];
-      for (const box of roundBoxes) {
-        const candidate = this.recognizeDigitsInBox(image, box, ROUND_CHARS, false, "round");
-        if (!candidate || !/^(?:1-[1-4]|[2-7]-[1-7])$/.test(candidate.text)) continue;
+      const stageDigits = new Set('1234567');
+      const readRoundDigit = (box: NormalizedBox) => {
+        for (const offset of [0, -1, 1]) {
+          const digit = this.recognizeDigitsInBox(image, { ...box, x: box.x + offset / imageSize.width },
+            stageDigits, false, "round", true);
+          if (digit && /^[1-7]$/.test(digit.text)) return digit;
+        }
+        return null;
+      };
+      const stageRead = standalone && readRoundDigit(standalone.stage);
+      const stepRead = standalone && (readRoundDigit(standalone.round) ?? readRoundDigit(standalone.roundInset));
+      const validRoundText = /^(?:1-[1-4]|[2-7]-[1-7])$/;
+      const fullRound = standalone && (standalone.hasBottomInset
+        ? [-0.13, 0.13].map((offset) => {
+          const box = standalone.roundLabel;
+          return this.recognizeDigitsInBox(image, {
+            ...box, x: box.x - box.w * 0.26, y: box.y + box.h * offset,
+            w: box.w * 1.3, h: box.h * 1.3,
+          }, ROUND_CHARS, false, "round", true);
+        }).find((read) => read && validRoundText.test(read.text))
+        : this.recognizeDigitsInBox(image, standalone.roundLabel, ROUND_CHARS, false, "round", true));
+      const standaloneRound = fullRound && validRoundText.test(fullRound.text) ? fullRound
+        : !standalone?.hasBottomInset && stageRead && stepRead
+        ? { text: `${stageRead.text}-${stepRead.text}`, confidence: Math.min(stageRead.confidence, stepRead.confidence) } : null;
+      const roundCrops = manual.round ? [roundBox, ...roundBoxes] : roundBoxes;
+      for (const box of standalone ? [roundBox] : roundCrops) {
+        const candidate = standaloneRound || (!standalone || manual.round
+          ? this.recognizeDigitsInBox(image, box, ROUND_CHARS, false, "round", Boolean(standalone)) : null);
+        if (!candidate || !validRoundText.test(candidate.text)) continue;
         round = candidate.text;
         stageNum = Number(candidate.text[0]);
         roundConfidence = candidate.confidence;
         break;
       }
-      const lvRes = this.recognizeDigitsInBox(image, this.telemetryBoxes.levelBox, DIGITS_ONLY);
-      if (lvRes && /^\d{1,2}$/.test(lvRes.text)) {
-        const parsedLv = Number(lvRes.text);
-        if (parsedLv >= 2 && parsedLv <= 10) {
-          level = parsedLv;
-          levelConfidence = lvRes.confidence;
-        }
+      const readLevel = (box: NormalizedBox | undefined) => {
+        const result = this.recognizeDigitsInBox(image, box, DIGITS_ONLY, false, undefined, Boolean(standalone));
+        return result && result.confidence >= 0.62 && /^(?:[2-9]|10)$/.test(result.text) ? result : null;
+      };
+      const automaticLevelBox = standalone?.level ?? this.telemetryBoxes.levelBox;
+      let lvRes = !standalone || shopVisible
+        ? readLevel(levelBox) ?? (manual.level ? readLevel(automaticLevelBox) : null) : null;
+      if (!lvRes && standalone?.hasBottomInset && shopVisible) {
+        const box = standalone.level;
+        const shifted = readLevel({ ...box, x: box.x - box.w * 0.16 });
+        if (shifted && shifted.confidence >= 0.75) lvRes = shifted;
       }
-      const gRes = this.recognizeDigitsInBox(image, this.telemetryBoxes.goldBox, DIGITS_ONLY, true, "gold");
+      if (lvRes) {
+        level = Number(lvRes.text);
+        levelConfidence = lvRes.confidence;
+      }
+      const readGold = (box: NormalizedBox | undefined) =>
+        this.recognizeDigitsInBox(image, box, DIGITS_ONLY, true, "gold", Boolean(standalone));
+      let gRes = !standalone || shopVisible ? readGold(goldBox) : null;
+      if (!gRes && standalone && shopVisible && !manual.gold) {
+        const box = standalone.gold;
+        gRes = readGold({ ...box, x: box.x - 1 / imageSize.width, w: box.w + 2 / imageSize.width });
+      }
       if (gRes && /^\d{1,3}$/.test(gRes.text)) {
         const parsedG = Number(gRes.text);
         if (parsedG >= 0 && parsedG <= 199) {
@@ -762,14 +972,52 @@ class LocalVisionMatcher {
           goldConfidence = gRes.confidence;
         }
       }
+      const healthBoxes = standalone?.health.map((entry) => {
+        const ownerY = entry.box.y + entry.box.h / 2;
+        const aligned = manual.hp && ownerY >= hpBox.y && ownerY <= hpBox.y + hpBox.h;
+        return { ...entry, crops: aligned ? [entry.box, hpBox] : [entry.box] };
+      }) ?? (manual.hp ? [{ box: hpBox, score: 0, crops: [hpBox] }] : []);
+      const healthReads = healthBoxes.slice(0, 5).flatMap(({ box, score, crops }) => {
+        const inner = { x: box.x + box.w * 0.10, w: box.w * 0.85,
+          y: box.y + box.h * 0.12, h: box.h * 0.76 };
+        const read = [...crops, inner, { ...inner, y: inner.y + 1 / imageSize.height },
+          { ...inner, y: inner.y - 1 / imageSize.height }].map((crop) =>
+          this.recognizeDigitsInBox(image, crop, DIGITS_ONLY, false, "gold", true),
+        ).find((value) => value && /^\d{1,3}$/.test(value.text) && Number(value.text) <= 100);
+        return read && /^\d{1,3}$/.test(read.text) && Number(read.text) <= 100 ? [{ ...read, score }] : [];
+      });
+      const hpRes = healthReads[0];
+      if (hpRes && !healthReads.some((other) => other.text !== hpRes.text && other.score >= hpRes.score - 2)) {
+        hp = Number(hpRes.text);
+        hpConfidence = hpRes.confidence;
+      }
     }
 
     const size = image.getSize();
     const pixelData = ready && !augmentModalActive && size.width >= 320 && size.height >= 200 ? image.toBitmap() : null;
     const pixels = pixelData && pixelData.length === size.width * size.height * 4
       ? { data: pixelData, width: size.width, height: size.height } : null;
-    const benchBoxes = Math.abs(size.width / size.height - 2.1695) < 0.035 ? this.mobileBenchSlots : this.benchSlots;
-    const benchSlots = pixels && benchBoxes.length === 9 ? benchBoxes.map((box, slot) => scanBenchSlot(pixels, box, slot)) : undefined;
+    // The standalone desktop client's reserve health bars sit above the old
+    // 16:9 model boxes. Use their own strip, then account for window chrome.
+    const standaloneBench = this.benchSlots.map((_, slot) => ({ x: 0.21 + slot * 0.059, y: 0.62, w: 0.056, h: 0.16 }));
+    const autoBenchBoxes = (standalone ? standaloneBench : Math.abs(size.width / size.height - 2.1695) < 0.035 ? this.mobileBenchSlots : this.benchSlots)
+      .map((box) => standalone ? standalone.mapViewportBox(box) : box);
+    const benchBoxes = autoBenchBoxes.map((box, idx) => region(`bench:${idx}`, box));
+    const benchSlots = pixels && benchBoxes.length === 9 ? benchBoxes.map((box, slot) => {
+      if (!standalone || !manual[`bench:${slot}`]) return scanBenchSlot(pixels, box, slot);
+      const automatic = autoBenchBoxes[slot];
+      // The health bar sits above the model. Keep the search within this slot
+      // when a saved box is offset towards a neighboring champion.
+      const x = Math.max(box.x, automatic.x);
+      const w = Math.min(box.x + box.w, automatic.x + automatic.w) - x;
+      const y = Math.max(box.y - box.h * 0.35, automatic.y);
+      const h = Math.min(box.y + box.h, automatic.y + automatic.h) - y;
+      if (w >= automatic.w * 0.75 && h > 0) {
+        const nearModel = scanBenchSlot(pixels, { x, y, w, h }, slot);
+        if (nearModel.occupied && nearModel.starLevel != null) return nearModel;
+      }
+      return scanBenchSlot(pixels, automatic, slot);
+    }) : undefined;
     if (pixels) {
       const glows = shop.flatMap((slot) => slot.championId ? [{ slot, signal: shopGlow(pixels, slot.box) }] : []);
       for (const { slot, signal } of glows) {
@@ -779,33 +1027,52 @@ class LocalVisionMatcher {
 
     // Automatic left-side trait bar scan (polarity-invariant 10x10 shape NCC + count digit)
     const activeTraits: DetectedTraitSlot[] = [];
-    if (ready && !augmentModalActive && !items.length && this.traits.length > 0) {
+    if (ready && !augmentModalActive && this.traits.length > 0) {
       const traitDims = this.dims.traits || [10, 10];
       const seenTraits = new Set<string>();
-      this.traitSlots.forEach((slotCfg, idx) => {
-        const gray = this.extractGrayVector(image, slotCfg.iconBox, traitDims[0], traitDims[1]);
-        if (!gray || gray.stdDev < this.thresholds.traitMinStd) return;
-        const best = this.matchBest(gray.vec, this.traits, true);
-        if (!best || best.score < this.thresholds.traitConfidence || seenTraits.has(best.id)) return;
+      traitSlots.forEach((slotCfg, idx) => {
+        const minConfidence = standalone ? (slotCfg.filled ? 0.65 : 0.70) : this.thresholds.traitConfidence;
+        const findIcon = (boxes: NormalizedBox[]) => {
+          const candidates = boxes.flatMap((box) => {
+            const gray = this.extractGrayVector(image, box, traitDims[0], traitDims[1]);
+            if (!gray || gray.stdDev < this.thresholds.traitMinStd) return [];
+            const match = this.matchBest(gray.vec, this.traits, true, undefined, 0.035);
+            return match ? [{ ...match, box }] : [];
+          }).sort((a, b) => b.score - a.score);
+          const best = candidates[0];
+          if (!best || best.score < minConfidence || seenTraits.has(best.id)) return null;
+          if (standalone && candidates.some((match) => match.id !== best.id && match.score > best.score - 0.035)) return null;
+          return best;
+        };
+        const best = findIcon(slotCfg.manualIconBoxes) ?? findIcon(slotCfg.iconBoxes);
+        if (!best) return;
+        if (includeCalibration && !manual[`trait:${idx}`]) calibrationBoxes[`trait:${idx}`] = best.box;
         seenTraits.add(best.id);
-        let count: number | null = null;
-        const cRes = this.recognizeDigitsInBox(image, slotCfg.countBox, DIGITS_ONLY);
-        if (cRes && /^\d{1,2}$/.test(cRes.text)) {
-          const parsedC = Number(cRes.text);
-          if (parsedC >= 1 && parsedC <= 12) count = parsedC;
-        }
+        const readTraitCounts = (boxes: NormalizedBox[]) => boxes.flatMap((box) => {
+          const result = this.recognizeDigitsInBox(image, box, DIGITS_ONLY, false, undefined, Boolean(standalone));
+          return result && /^(?:[1-9]|1[0-2])$/.test(result.text) &&
+            (!standalone || slotCfg.filled || result.text.length === 1) ? [result] : [];
+        });
+        const manualCounts = slotCfg.manualCountBox ? readTraitCounts([slotCfg.manualCountBox]) : [];
+        const countReads = manualCounts.length ? manualCounts
+          : !standalone || imageSize.width >= 1100 ? readTraitCounts(slotCfg.countBoxes) : [];
+        // A crop-dependent count is unknown, rather than whichever crop ran first.
+        const cRes = new Set(countReads.map((result) => result.text)).size === 1 ? countReads[0] : null;
+        const count = cRes ? Number(cRes.text) : null;
         activeTraits.push({
           slot: idx,
-          box: slotCfg.iconBox,
+          box: best.box,
           traitId: best.id,
           name: this.traitNameMap.get(best.id) || best.id,
           count,
-          confidence: Math.round(best.score * 100) / 100,
+          confidence: Math.round(Math.min(best.score, cRes?.confidence ?? best.score) * 100) / 100,
         });
       });
     }
 
     return {
+      ...(includeCalibration ? { calibrationBoxes } : {}),
+      captureMode,
       timestamp: Date.now(),
       sourceName,
       tftWindowFound,
@@ -822,38 +1089,69 @@ class LocalVisionMatcher {
         roundConfidence,
         levelConfidence,
         goldConfidence,
+        hp,
+        hpConfidence,
       },
       activeTraits,
       traitPanelVisible: activeTraits.length > 0,
       benchSlots,
-      benchBarVisible: benchSlots && (benchSlots.some((slot) => slot.occupied) || shop.filter((slot) => slot.championId).length >= 2),
+      benchBarVisible: benchSlots?.some((slot) => slot.occupied) ?? false,
     };
   }
 }
 
 export const localVisionMatcher = new LocalVisionMatcher();
+let lastViewport: { source: string; display: string; box: NormalizedBox | null } | undefined;
+
+export function isStandaloneTftTitle(title: string): boolean {
+  return /^TFT(?:\s*[-–—|:]\s*(?:Teamfight Tactics|聯盟戰棋|英雄聯盟))?$/i.test(title.trim());
+}
+
+export function pickPrimaryScreen(sources: Electron.DesktopCapturerSource[], displayId: string) {
+  const monitors = sources.filter((source) => source.id.startsWith('screen:') && !source.thumbnail?.isEmpty());
+  return monitors.find((source) => source.display_id === displayId) ??
+    (monitors.length === 1 ? monitors[0] : undefined);
+}
+
+export function hasGameEvidence(frame: LiveDetectionFrame): boolean {
+  const { telemetry, shop, augmentModalActive } = frame;
+  const shopHits = shop.filter((slot) => slot.championId && slot.confidence >= 0.70).length;
+  return Boolean((telemetry?.round && (shopHits >= 2 || augmentModalActive ||
+    (telemetry.level != null && telemetry.gold != null))) ||
+    (telemetry?.gold != null && (shopHits >= 3 || (telemetry.level != null && shopHits >= 2))));
+}
+
+export function unavailableDetection(sourceName = '', captureMode: 'window' | 'screen' = 'window'): LiveDetectionFrame {
+  return {
+    timestamp: Date.now(), sourceName, captureMode, tftWindowFound: false, scanDurationMs: 0,
+    hudViewport: null, shop: [], augmentModalActive: false, augments: [], items: [],
+    activeTraits: [], traitPanelVisible: false, benchBarVisible: false,
+  };
+}
 
 export function pickBestTftCaptureSource(sources: Electron.DesktopCapturerSource[]): {
   chosen: Electron.DesktopCapturerSource | undefined;
   tftWindowFound: boolean;
 } {
   const notOverlay = (name: string) =>
-    !name.includes('透明教練掛件') && !name.includes('螢幕浮動數據層') && !name.includes('TFT-S19-Coach');
+    !/透明教練掛件|螢幕浮動數據層|TFT-S19-Coach| - (?:Google Chrome|Microsoft Edge|Mozilla Firefox|Brave|Opera)$/i.test(name.trim());
+  const windows = sources.filter((s) => s.id.startsWith('window:') && notOverlay(s.name) && !s.thumbnail?.isEmpty());
 
-  // 1. Actual Riot in-game match window ("League of Legends (TM) Client") — highest priority so we don't grab the Lobby client!
-  const inGameClient = sources.find(
-    (s) => s.id.startsWith('window:') && /league of legends\s*\(tm\)\s*client/i.test(s.name) && notOverlay(s.name)
-  );
+  // The standalone TFT client uses the short title "TFT" (often padded with spaces).
+  // Match the whole title so the coach, Riot launcher, and browser tabs cannot win.
+  const standaloneTft = windows.find((s) => isStandaloneTftTitle(s.name));
+  if (standaloneTft) return { chosen: standaloneTft, tftWindowFound: true };
+
+  // Actual Riot in-game match window — do not grab the Lobby client.
+  const inGameClient = windows.find((s) => /league of legends\s*\(tm\)\s*client/i.test(s.name));
   if (inGameClient) return { chosen: inGameClient, tftWindowFound: true };
 
   // 2. Explicit TFT / Chinese title window
-  const tftNamed = sources.find(
-    (s) => s.id.startsWith('window:') && /teamfight tactics|聯盟戰棋/i.test(s.name) && notOverlay(s.name)
-  );
+  const tftNamed = windows.find((s) => /^(?:teamfight tactics|聯盟戰棋)$/i.test(s.name.trim()));
   if (tftNamed) return { chosen: tftNamed, tftWindowFound: true };
 
   // 3. Fallback to primary screen capture (more reliable than grabbing the Riot Lobby window!)
-  const primaryScreen = sources.find((s) => s.id.startsWith('screen:')) || sources[0];
+  const primaryScreen = sources.find((s) => s.id.startsWith('screen:') && !s.thumbnail?.isEmpty());
   return { chosen: primaryScreen, tftWindowFound: false };
 }
 
@@ -865,8 +1163,8 @@ export async function runLiveScreenDetection(
   transitionUnitIds: Set<string> = new Set()
 ): Promise<LiveDetectionFrame> {
   const display = screen.getPrimaryDisplay();
-  const maxW = lowSpecMode ? 960 : 1280;
-  const maxH = lowSpecMode ? 540 : 720;
+  const maxW = lowSpecMode ? 1280 : 1600;
+  const maxH = lowSpecMode ? 720 : 900;
   const targetW = Math.min(maxW, display.size.width);
   const targetH = Math.min(maxH, display.size.height);
 
@@ -876,18 +1174,56 @@ export async function runLiveScreenDetection(
     fetchWindowIcons: false,
   });
 
-  const { chosen, tftWindowFound } = pickBestTftCaptureSource(sources);
+  const monitor = pickPrimaryScreen(sources, String(display.id));
+  const windowSource = pickBestTftCaptureSource(sources);
+  const fromScreen = calibration.captureMode === 'screen' || !windowSource.tftWindowFound;
+  const chosen = fromScreen ? monitor : windowSource.chosen;
   if (!chosen) {
-    throw new Error('找不到可供自動偵測的螢幕或遊戲視窗。');
+    // Publish an empty frame so a failed capture cannot leave stale badges up.
+    return unavailableDetection('', fromScreen ? 'screen' : 'window');
   }
 
-  return localVisionMatcher.analyzeImage(
+  const frame = localVisionMatcher.analyzeImage(
     chosen.thumbnail,
     chosen.name,
-    tftWindowFound,
+    !fromScreen,
     stats,
     pinnedUnitIds,
     calibration,
-    transitionUnitIds
+    transitionUnitIds,
+    false,
+    fromScreen ? 'screen' : 'window',
   );
+  if (fromScreen) {
+    frame.tftWindowFound = hasGameEvidence(frame);
+    if (!frame.tftWindowFound) {
+      return unavailableDetection(chosen.name, 'screen');
+    }
+    // The full-screen source already shares the overlay's coordinate system.
+    frame.hudViewport = { x: 0, y: 0, w: 1, h: 1 };
+  }
+  if (!fromScreen && isStandaloneTftTitle(chosen.name)) {
+    frame.hudViewport = null;
+    if (monitor && !monitor.thumbnail.isEmpty() && !chosen.thumbnail.isEmpty() &&
+        (frame.shop.some((slot) => slot.championId) || frame.augmentModalActive || calibration.showBoxes)) {
+      const smallGame = chosen.thumbnail.resize({ width: 96, quality: 'good' });
+      const smallScreen = monitor.thumbnail.resize({ width: 96, quality: 'good' });
+      frame.hudViewport = findShopViewport(
+        { ...smallGame.getSize(), data: smallGame.toBitmap() },
+        { ...smallScreen.getSize(), data: smallScreen.toBitmap() },
+        lastViewport?.source === chosen.id && lastViewport.display === monitor.id ? lastViewport.box : null,
+      );
+      lastViewport = { source: chosen.id, display: monitor.id, box: frame.hudViewport };
+    }
+    if (!frame.hudViewport && monitor) {
+      // A padded thumbnail or a changing board can prevent viewport mapping.
+      // Analyze the monitor in its own coordinate system using its own boxes.
+      const monitorFrame = localVisionMatcher.analyzeImage(monitor.thumbnail, monitor.name, false,
+        stats, pinnedUnitIds, calibration, transitionUnitIds, false, 'screen');
+      if (hasGameEvidence(monitorFrame)) {
+        return { ...monitorFrame, tftWindowFound: true, hudViewport: { x: 0, y: 0, w: 1, h: 1 } };
+      }
+    }
+  }
+  return frame;
 }

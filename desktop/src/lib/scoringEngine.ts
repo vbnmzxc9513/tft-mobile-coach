@@ -1,14 +1,18 @@
+import { withCompRuleText } from './ruleText';
 import type {
   ChampionEntry,
   CraftableItemEntry,
   EconomyBenchmarksConfig,
   LiveChampionStat,
   LiveCompStat,
-  LiveDetectionFrame,
+  DetectedShopSlot,
   LiveStatsBundle,
   S19DataBundle,
 } from '../types';
+import { withCompStrategy } from '../../electron/compStrategy';
 import { getBenchmarkForRound, getDefaultRoundForStage } from './economyEngine';
+import { getShopTargetAccess, shopTierOdds } from './shopFeasibility';
+import { filterDecisionShopOffers, getCompCoreIds, type UnlockTaskResolution } from './unlockState';
 
 export type UnitArchetype = 'ap' | 'ad' | 'tank' | 'flex';
 
@@ -77,7 +81,7 @@ export interface NextPickRecommendation {
   score: number; // 0..100
   nowScore: number;
   endScore: number;
-  pickTag: '核心必拿' | '帶裝打工' | '補羈絆' | '多陣彈性' | '強勢過渡';
+  pickTag: '核心必拿' | '帶裝打工' | '補羈絆' | '多陣彈性' | '強勢過渡' | '解鎖首刷';
   reason: string;
   avgPlace: number;
   top4Rate: number;
@@ -87,6 +91,7 @@ export interface NextPickRecommendation {
   rollHitPct: number;
   triggeredTraits: string[];
   inShopNow: boolean;
+  guaranteedFirstRefresh: boolean;
   unlockable: boolean;
 }
 
@@ -202,7 +207,7 @@ export function inferUnitArchetype(stat: LiveChampionStat | undefined): UnitArch
 }
 
 function inferCompCarryArchetype(comp: LiveCompStat, champions: Record<string, LiveChampionStat>): UnitArchetype {
-  const mainBuild = comp.builds.find((b) => b.roleLabel !== '核心主坦') || comp.builds[0];
+  const mainBuild = comp.builds.find((b) => b.roleLabel === '核心主C');
   if (!mainBuild) return 'flex';
   const itemVotes: Record<UnitArchetype, number> = { ap: 0, ad: 0, tank: 0, flex: 0 };
   for (const iid of mainBuild.itemIds) {
@@ -228,10 +233,7 @@ export function computeShopHitOdds(
   currentLevel: number,
   s19: S19DataBundle
 ): { slotOddsPct: number; rollHitPct: number } {
-  const lvKey = String(clamp(currentLevel, 1, 10));
-  const oddsArr = s19.rules.shop.slot_odds_percent_by_level[lvKey] || [30, 40, 25, 5, 0];
-  const costIdx = cost >= 5 ? 4 : clamp(cost - 1, 0, 4);
-  const costProb = (oddsArr[costIdx] || 0) / 100;
+  const costProb = shopTierOdds(cost, currentLevel, s19.rules) / 100;
   if (costProb <= 0) return { slotOddsPct: 0, rollHitPct: 0 };
 
   const sameCostCount = Math.max(
@@ -264,14 +266,15 @@ export function buildDynamicTransitionBoard(params: {
   currentLevel: number;
   boardUnitIds: string[];
   seenPoolIds: Set<string>;
+  unlockTasks?: UnlockTaskResolution;
   s19: S19DataBundle;
   liveStats: LiveStatsBundle;
 }): DynamicTransitionBoard {
-  const { comp, currentLevel, boardUnitIds, seenPoolIds, s19, liveStats } = params;
+  const { comp, currentLevel, boardUnitIds, seenPoolIds, s19, liveStats, unlockTasks } = params;
   const targetLv = clamp(currentLevel, 4, 7);
   const maxCost = targetLv <= 4 ? 2 : targetLv === 5 ? 3 : targetLv === 6 ? 3 : 4;
   const carryArch = inferCompCarryArchetype(comp, liveStats.champions);
-  const mainCarryBuild = comp.builds.find((b) => b.roleLabel !== '核心主坦') || comp.builds[0];
+  const mainCarryBuild = comp.builds.find((b) => b.roleLabel === '核心主C');
   const mainTankBuild = comp.builds.find((b) => b.roleLabel === '核心主坦');
 
   // Collect all traits present in the target endgame comp so transition stays smooth
@@ -283,10 +286,12 @@ export function buildDynamicTransitionBoard(params: {
   const ownedSet = new Set(boardUnitIds);
 
   const candidates = s19.catalog.champions
-    .filter((c) => c.cost <= maxCost && (!c.unlockable || ownedSet.has(c.id) || (c.unlock?.required_level ?? 9) <= targetLv))
+    .filter((c) => c.cost <= maxCost && !unlockTasks?.tasks[c.id]?.blocked
+      && (!c.unlockable || ((!unlockTasks || unlockTasks.statuses[c.id] === 'unlocked')
+        && (ownedSet.has(c.id) || seenPoolIds.has(c.id)))))
     .map((c) => {
       const stat = liveStats.champions[c.id];
-      const arch = inferUnitArchetype(stat);
+      const arch = c.id === mainCarryBuild?.championId ? carryArch : inferUnitArchetype(stat);
       const traits = stat?.traits || [];
       const sharedTraits = traits.filter((t) => targetTraits.has(t)).length;
       const inTarget = targetUnitSet.has(c.id);
@@ -441,8 +446,10 @@ export function buildCompRoadmap(params: {
   s19: S19DataBundle;
   economyConfig?: EconomyBenchmarksConfig;
 }): RoadmapStageNode[] {
-  const { comp, currentStageNum, transitionBoard, s19, economyConfig } = params;
+  const { currentStageNum, transitionBoard, s19, economyConfig } = params;
   const champMap = new Map(s19.catalog.champions.map((c) => [c.id, c]));
+  const comp = withCompRuleText(withCompStrategy(params.comp, champMap, s19.current.set), s19.rules);
+  const { mainCarryId, mainTankId, rerollTargetIds, lateAdditionIds } = comp.strategy;
 
   const unlockables = comp.units
     .map((id) => champMap.get(id))
@@ -459,7 +466,7 @@ export function buildCompRoadmap(params: {
       })
       .map(
         (u) =>
-          `🔓 ${u.name}（${u.cost}費）：${u.unlock?.required_level ? `Lv${u.unlock.required_level}+ · ` : ''}${u.unlock?.conditions.map((c) => c.description).join('；')}`
+          `🔓 ${u.name}（${u.cost}費）：${u.unlock?.required_level ? `Lv${u.unlock.required_level}+ · ` : ''}${u.unlock?.conditions.map((c) => c.description).join('；')}。解鎖後下一次刷新可買首張。`
       );
   };
 
@@ -470,19 +477,27 @@ export function buildCompRoadmap(params: {
   };
 
   const actLv = comp.activationLevel;
-  const mainCarry = comp.builds.find((b) => b.roleLabel !== '核心主坦') || comp.builds[0];
-  const mainTank = comp.builds.find((b) => b.roleLabel === '核心主坦');
-  const coreUnitsList = comp.builds.map((b) => ({
+  const mainCarry = comp.builds.find((b) => b.championId === mainCarryId);
+  const mainTank = comp.builds.find((b) => b.championId === mainTankId);
+  const rerollTargets = rerollTargetIds.map((id) => champMap.get(id))
+    .filter((c): c is ChampionEntry => Boolean(c && shopTierOdds(c.cost, actLv, s19.rules) > 0));
+  const plannedRerolls = new Set(rerollTargets.map((unit) => unit.id));
+  const coreUnitsList = comp.builds.filter((b) => !lateAdditionIds.includes(b.championId)).map((b) => ({
     championId: b.championId,
     name: b.championName,
     cost: b.cost,
-    tag: b.roleLabel === '核心主坦' ? '主坦' : b.roleLabel === '核心主C' ? '主C' : '副C',
+    tag: [b.roleLabel === '核心主坦' ? '主坦' : b.roleLabel === '核心主C' ? '主C' : '支援',
+      plannedRerolls.has(b.championId) ? '追三星' : ''].filter(Boolean).join('／'),
   }));
-  const lateCapUnits = comp.units
+  const lateUnits = lateAdditionIds
     .map((id) => champMap.get(id))
-    .filter((c): c is ChampionEntry => Boolean(c && c.cost >= 5))
-    .slice(0, 3)
-    .map((c) => ({ championId: c.id, name: c.name, cost: c.cost, tag: c.unlockable ? '解鎖上限' : '5費上限' }));
+    .filter((c): c is ChampionEntry => Boolean(c))
+    .map((c) => ({ championId: c.id, name: c.name, cost: c.cost, tag: c.unlockable ? '解鎖上限' : '後期補強' }));
+  const lateCapUnits = lateUnits.filter((unit) => unit.cost >= 5).slice(0, 3);
+  const rerollHeadline = rerollTargets.length
+    ? `Lv${actLv} 慢刷追 ${rerollTargets.map((unit) => unit.name).join('、')} 三星`
+    : `Lv${actLv} 先用自然商店補二星前排穩血`;
+  const xpToEight = s19.rules.experience.xp_to_next_level['7'];
 
   const stage2Units = transitionBoard.units.slice(0, 4).map((u) => ({
     championId: u.championId,
@@ -492,7 +507,7 @@ export function buildCompRoadmap(params: {
   }));
 
   const stage3Units =
-    actLv <= 6
+    actLv <= 7
       ? coreUnitsList.slice(0, 3)
       : transitionBoard.units.slice(0, 5).map((u) => ({
           championId: u.championId,
@@ -517,19 +532,15 @@ export function buildCompRoadmap(params: {
     {
       stage: 3,
       stageLabel: '階段 3（穩血／轉折）',
-      targetLevelLabel: actLv === 5 ? 'Lv5 慢刷三星' : actLv === 6 ? '3-2 拉 Lv6 啟動' : '3-2 Lv6 → 3-5 Lv7',
+      targetLevelLabel: actLv === 5 ? 'Lv5 整理核心' : actLv === 6 ? '3-2 拉 Lv6 啟動' : '3-2 Lv6 → 3-5 Lv7',
       targetGoldLabel: goldTarget(3),
       isCurrent: currentStageNum === 3,
       isSpikeStage: actLv === 6 || actLv === 7,
-      headline:
-        actLv === 5
-          ? `5 等慢刷追 ${mainCarry?.championName || '核心 1 費'} 三星，三星後再補人口`
-          : actLv === 6
-          ? `6 等啟動點！慢刷追 ${mainCarry?.championName || '核心 2 費'} 三星`
-          : actLv === 7
-          ? `3-5 拉 7 等準備啟動追 3 費核心`
-          : `補二星前排穩血，為 4-2 升 8（60 XP）留刷牌預算`,
-      detail: actLv <= 6 ? comp.howToPlay.spike : `優先合出主C／主坦泛用裝（${mainCarry?.items.slice(0, 2).join('＋') || '輸出裝'}），非危險血量不亂 D。`,
+      headline: actLv <= 7 ? rerollHeadline
+        : `補二星前排穩血，為 4-2 升 8${xpToEight ? `（${xpToEight} XP）` : ''}留刷牌預算`,
+      detail: actLv <= 7
+        ? '優先用自然商店補對子。慢刷前確認解鎖，並同時預留刷新與買牌費用。'
+        : `優先合出主C／主坦泛用裝（${mainCarry?.items.slice(0, 2).join('＋') || '輸出裝'}），非危險血量不亂 D。`,
       keyUnits: stage3Units,
       unlockReminders: unlocksForStage(3),
     },
@@ -545,7 +556,7 @@ export function buildCompRoadmap(params: {
           ? `在 Lv8 找 ${mainCarry?.championName || '主C'}＋${mainTank?.championName || '主坦'} 二星`
           : actLv >= 9 ? '在 Lv8 補前排穩血，保留升 9 後的刷牌預算' : '核心升星成型後，拉人口補齊羈絆與副角',
       detail: actLv === 8 ? comp.howToPlay.spike : actLv >= 9 ? comp.howToPlay.early : comp.howToPlay.late,
-      keyUnits: coreUnitsList,
+      keyUnits: [...coreUnitsList, ...lateUnits.filter((unit) => unit.cost < 5)].slice(0, 6),
       unlockReminders: unlocksForStage(4),
     },
     {
@@ -636,7 +647,8 @@ export function computeNextPickRecommendations(params: {
   currentLevel: number;
   boardUnitIds: string[];
   effectiveComponentIds: Set<string>;
-  detection: LiveDetectionFrame | null;
+  shop: readonly DetectedShopSlot[];
+  unlockTasks: UnlockTaskResolution;
   topBranches: FlexRouteBranch[];
   pinnedCompId: string | null;
 }): { nextPicks: NextPickRecommendation[]; transitionHighlightIds: string[] } {
@@ -647,16 +659,15 @@ export function computeNextPickRecommendations(params: {
     currentLevel,
     boardUnitIds,
     effectiveComponentIds,
-    detection,
+    shop,
+    unlockTasks,
     topBranches,
     pinnedCompId,
   } = params;
 
   const { wNow, wEnd } = getStageHorizonWeights(stageNum);
   const ownedSet = new Set(boardUnitIds);
-  const shopIds = new Set(
-    (detection?.shop || []).map((s) => s.championId).filter((id): id is string => Boolean(id))
-  );
+  const shopIds = new Set(filterDecisionShopOffers(shop, s19.catalog).map((slot) => slot.championId));
 
   // Current trait counts on player's board
   const boardTraitCounts = new Map<string, number>();
@@ -681,22 +692,22 @@ export function computeNextPickRecommendations(params: {
   const transitionUnitSet = new Set(
     (primaryBranch?.transitionBoard.units || []).map((u) => u.championId)
   );
-  const primaryCoreIds = new Set((primaryBranch?.comp.builds || []).map((b) => b.championId));
+  const primaryCoreIds = new Set(primaryBranch ? getCompCoreIds(primaryBranch.comp) : []);
   const primaryAllIds = new Set(primaryBranch?.comp.units || []);
 
   const scored: NextPickRecommendation[] = [];
 
   for (const champ of s19.catalog.champions) {
     const stat = liveStats.champions[champ.id];
-    if (!stat) continue;
+    if (!stat || unlockTasks.tasks[champ.id]?.blocked) continue;
 
     const inShopNow = shopIds.has(champ.id);
-    const { slotOddsPct, rollHitPct } = computeShopHitOdds(champ.cost, currentLevel, s19);
+    const shopAccess = getShopTargetAccess(champ, currentLevel, s19.rules, unlockTasks.statuses[champ.id]);
+    const { slotOddsPct, rollHitPct } = shopAccess.normalShop ? computeShopHitOdds(champ.cost, currentLevel, s19)
+      : { slotOddsPct: 0, rollHitPct: 0 };
 
     // Never recommend unbuyable 0%-odds units as "next pick right now" unless already in shop
-    if (rollHitPct <= 0 && !inShopNow) continue;
-    // Skip locked units above current level unless already in shop
-    if (champ.unlockable && !inShopNow && (champ.unlock?.required_level ?? 9) > currentLevel) continue;
+    if (rollHitPct <= 0 && !inShopNow && !shopAccess.guaranteedFirstRefresh) continue;
 
     const metaBase = normalizeAvgPlace(stat.avgPlace);
     const arch = inferUnitArchetype(stat);
@@ -760,6 +771,8 @@ export function computeNextPickRecommendations(params: {
       reason = `當前版本單卡強度高（${stat.tier}級 · 均#${stat.avgPlace.toFixed(2)}）`;
     }
 
+    if (shopAccess.guaranteedFirstRefresh) pickTag = '解鎖首刷';
+
     scored.push({
       championId: champ.id,
       name: champ.name,
@@ -777,6 +790,7 @@ export function computeNextPickRecommendations(params: {
       rollHitPct,
       triggeredTraits,
       inShopNow,
+      guaranteedFirstRefresh: shopAccess.guaranteedFirstRefresh,
       unlockable: champ.unlockable,
     });
   }
@@ -786,7 +800,7 @@ export function computeNextPickRecommendations(params: {
 
   // Highlight top transition / item-holder units on the floating HUD (exclude pinned final units which already get gold star)
   const transitionHighlightIds = scored
-    .filter((p) => !primaryAllIds.has(p.championId) && (p.pickTag === '帶裝打工' || p.pickTag === '補羈絆' || p.pickTag === '多陣彈性' || p.score >= 76))
+    .filter((p) => !p.guaranteedFirstRefresh && !primaryAllIds.has(p.championId) && (p.pickTag === '帶裝打工' || p.pickTag === '補羈絆' || p.pickTag === '多陣彈性' || p.score >= 76))
     .slice(0, 8)
     .map((p) => p.championId);
 
@@ -800,6 +814,7 @@ export function evaluateDualCompScore(params: {
   boardUnitIds: string[];
   benchUnitIds: string[];
   seenPoolIds: Set<string>;
+  unlockTasks?: UnlockTaskResolution;
   unitFit: number;
   itemFit: number;
   goldPr?: number;
@@ -814,6 +829,7 @@ export function evaluateDualCompScore(params: {
     boardUnitIds,
     benchUnitIds,
     seenPoolIds,
+    unlockTasks,
     unitFit,
     itemFit,
     goldPr,
@@ -829,6 +845,7 @@ export function evaluateDualCompScore(params: {
     currentLevel,
     boardUnitIds,
     seenPoolIds,
+    unlockTasks,
     s19,
     liveStats,
   });

@@ -131,7 +131,8 @@ function buildReadableSummary(payload: Record<string, unknown>): string {
   if (!det) {
     lines.push('尚未有視覺辨識影格');
   } else {
-    lines.push(`來源：${det.sourceName} (tftWindowFound=${det.tftWindowFound}, ${det.scanDurationMs}ms)`);
+    const capture = det.captureMode === 'screen' ? '主螢幕' : det.captureMode === 'window' ? '遊戲視窗' : '未知';
+    lines.push(`來源：${det.sourceName} (${capture}, tftWindowFound=${det.tftWindowFound}, ${det.scanDurationMs}ms)`);
     det.shop.forEach((s) => {
       lines.push(
         `  商店 #${s.slot + 1}: ${s.championId ? `${s.name}(${s.championId}) conf=${s.confidence} tier=${s.tier} pin=${s.inPinnedComp} trans=${Boolean(s.inTransitionPick)}` : s.empty ? '空位/已買' : `未辨識 (conf=${s.confidence})`}`

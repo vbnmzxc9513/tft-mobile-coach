@@ -12,7 +12,7 @@ import {
   Unlock,
   Users,
 } from 'lucide-react';
-import type { LiveCompStat, LiveDetectionFrame, S19DataBundle } from '../types';
+import type { LiveCompStat, LiveDetectionFrame, LiveStatsBundle, S19DataBundle } from '../types';
 import type { CompRecommendation, StageRecommendationResult } from '../lib/compEngine';
 import type { GoldPrEvaluation } from '../lib/economyEngine';
 import type { RagRetrievalResult } from '../lib/ragRetriever';
@@ -23,6 +23,7 @@ import { RagEvidenceDrawer } from './RagEvidenceDrawer';
 
 interface CompAdvisorTabProps {
   s19: S19DataBundle;
+  championStats: LiveStatsBundle['champions'];
   stageNum: number;
   currentLevel: number;
   goldEvaluation: GoldPrEvaluation | null;
@@ -57,6 +58,7 @@ const LEVELS = [4, 5, 6, 7, 8, 9];
 
 export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
   s19,
+  championStats,
   stageNum,
   currentLevel,
   goldEvaluation,
@@ -428,6 +430,7 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
         {recommendationResult.routeTree && (
           <NextPickPanel
             s19={s19}
+            championStats={championStats}
             currentLevel={currentLevel}
             boardUnitIds={boardUnitIds}
             detection={detection}

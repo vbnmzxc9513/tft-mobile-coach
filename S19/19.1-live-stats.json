@@ -9282,7 +9282,13 @@
       "winRate": 17.4,
       "top4Rate": 61.6,
       "pickRate": 3.89,
-      "tier": "S"
+      "tier": "S",
+      "strategy": {
+        "mainCarryId": "DA_19_Ahri",
+        "mainTankId": "DA_Garen19",
+        "rerollTargetIds": [],
+        "lateAdditionIds": []
+      }
     },
     {
       "id": "cluster_430000",
@@ -9357,7 +9363,7 @@
           "championId": "DA_Vladimir19",
           "championName": "弗拉迪米爾",
           "cost": 5,
-          "roleLabel": "副C／核心",
+          "roleLabel": "後期補強",
           "itemIds": [
             "DA_BlueBuff",
             "DA_Morellonomicon",
@@ -9424,7 +9430,16 @@
       "winRate": 19.5,
       "top4Rate": 59.8,
       "pickRate": 7.53,
-      "tier": "S"
+      "tier": "S",
+      "strategy": {
+        "mainCarryId": "DA_Jhin19",
+        "mainTankId": "DA_Thresh19",
+        "rerollTargetIds": [],
+        "lateAdditionIds": [
+          "DA_Smeech19",
+          "DA_Vladimir19"
+        ]
+      }
     },
     {
       "id": "cluster_430003",
@@ -9497,7 +9512,7 @@
           "championId": "DA_Zac19",
           "championName": "札克",
           "cost": 4,
-          "roleLabel": "核心主坦",
+          "roleLabel": "後期補強",
           "itemIds": [
             "DA_Crownguard",
             "DA_GargoyleStoneplate",
@@ -9558,7 +9573,19 @@
       "winRate": 9.8,
       "top4Rate": 61.1,
       "pickRate": 0.57,
-      "tier": "S"
+      "tier": "S",
+      "strategy": {
+        "mainCarryId": "DA_Ashe19",
+        "mainTankId": "DA_Renekton19",
+        "rerollTargetIds": [
+          "DA_Ashe19",
+          "DA_Renekton19"
+        ],
+        "lateAdditionIds": [
+          "DA_Vi19",
+          "DA_Zac19"
+        ]
+      }
     },
     {
       "id": "cluster_430009",
@@ -9633,7 +9660,7 @@
           "championId": "DA_Taliyah19",
           "championName": "塔莉雅",
           "cost": 5,
-          "roleLabel": "副C／核心",
+          "roleLabel": "後期補強",
           "itemIds": [
             "DA_JeweledGauntlet",
             "DA_RabadonsDeathcap",
@@ -9700,7 +9727,15 @@
       "winRate": 13.4,
       "top4Rate": 59.5,
       "pickRate": 2.78,
-      "tier": "S"
+      "tier": "S",
+      "strategy": {
+        "mainCarryId": "DA_Graves19",
+        "mainTankId": "DA_Zac19",
+        "rerollTargetIds": [],
+        "lateAdditionIds": [
+          "DA_Taliyah19"
+        ]
+      }
     },
     {
       "id": "cluster_430005",
@@ -9775,7 +9810,7 @@
           "championId": "DA_Yorick19",
           "championName": "約瑞科",
           "cost": 4,
-          "roleLabel": "核心主坦",
+          "roleLabel": "副坦／核心",
           "itemIds": [
             "DA_GargoyleStoneplate",
             "DA_SpiritVisage",
@@ -9842,7 +9877,16 @@
       "winRate": 13.5,
       "top4Rate": 59.4,
       "pickRate": 2.32,
-      "tier": "S"
+      "tier": "S",
+      "strategy": {
+        "mainCarryId": "DA_Vayne19",
+        "mainTankId": "DA_Zac19",
+        "rerollTargetIds": [],
+        "lateAdditionIds": [
+          "DA_Pyke19",
+          "DA_TwistedFate19"
+        ]
+      }
     },
     {
       "id": "cluster_430004",
@@ -9976,7 +10020,21 @@
       "winRate": 13.6,
       "top4Rate": 58.2,
       "pickRate": 2.34,
-      "tier": "A"
+      "tier": "A",
+      "strategy": {
+        "mainCarryId": "DA_Viego19",
+        "mainTankId": "DA_Amumu19",
+        "rerollTargetIds": [
+          "DA_Viego19",
+          "DA_Amumu19",
+          "DA_Briar19"
+        ],
+        "lateAdditionIds": [
+          "DA_Garen19",
+          "DA_Yasuo19",
+          "DA_Yone19"
+        ]
+      }
     },
     {
       "id": "cluster_430007",
@@ -10118,7 +10176,15 @@
       "winRate": 14.2,
       "top4Rate": 57.9,
       "pickRate": 5.3,
-      "tier": "A"
+      "tier": "A",
+      "strategy": {
+        "mainCarryId": "DA_Jinx19",
+        "mainTankId": "DA_Shyvana19",
+        "rerollTargetIds": [],
+        "lateAdditionIds": [
+          "DA_Smeech19"
+        ]
+      }
     },
     {
       "id": "cluster_430002",
@@ -10260,7 +10326,16 @@
       "winRate": 12.8,
       "top4Rate": 58.7,
       "pickRate": 2.85,
-      "tier": "A"
+      "tier": "A",
+      "strategy": {
+        "mainCarryId": "DA_Vayne19",
+        "mainTankId": "DA_Zac19",
+        "rerollTargetIds": [],
+        "lateAdditionIds": [
+          "DA_Pyke19",
+          "DA_TwistedFate19"
+        ]
+      }
     },
     {
       "id": "cluster_430013",
@@ -10316,7 +10391,7 @@
           "championId": "DA_Taric19",
           "championName": "塔里克",
           "cost": 1,
-          "roleLabel": "核心主坦",
+          "roleLabel": "副坦／核心",
           "itemIds": [
             "DA_Crownguard",
             "DA_Evenshroud",
@@ -10394,7 +10469,20 @@
       "winRate": 8.5,
       "top4Rate": 58.8,
       "pickRate": 0.33,
-      "tier": "A"
+      "tier": "A",
+      "strategy": {
+        "mainCarryId": "DA_Karthus19",
+        "mainTankId": "DA_Olaf19",
+        "rerollTargetIds": [
+          "DA_Olaf19",
+          "DA_Taric19"
+        ],
+        "lateAdditionIds": [
+          "DA_Graves19",
+          "DA_Yorick19",
+          "DA_Zac19"
+        ]
+      }
     },
     {
       "id": "cluster_430014",
@@ -10469,7 +10557,7 @@
           "championId": "DA_Pyke19",
           "championName": "派克",
           "cost": 5,
-          "roleLabel": "副C／核心",
+          "roleLabel": "後期補強",
           "itemIds": [
             "DA_EdgeOfNight",
             "DA_HandOfJustice",
@@ -10536,7 +10624,15 @@
       "winRate": 9.3,
       "top4Rate": 58.3,
       "pickRate": 1.82,
-      "tier": "A"
+      "tier": "A",
+      "strategy": {
+        "mainCarryId": "DA_Vayne19",
+        "mainTankId": "DA_Yorick19",
+        "rerollTargetIds": [],
+        "lateAdditionIds": [
+          "DA_Pyke19"
+        ]
+      }
     },
     {
       "id": "cluster_430017",
@@ -10575,7 +10671,7 @@
           "championId": "DA_Annie19",
           "championName": "安妮",
           "cost": 2,
-          "roleLabel": "核心主坦",
+          "roleLabel": "核心主C",
           "itemIds": [
             "DA_JeweledGauntlet",
             "DA_SpearOfShojin",
@@ -10609,7 +10705,7 @@
           "championId": "DA_Gwen19",
           "championName": "關",
           "cost": 5,
-          "roleLabel": "核心主C",
+          "roleLabel": "後期補強",
           "itemIds": [
             "DA_JeweledGauntlet",
             "DA_Morellonomicon",
@@ -10670,7 +10766,19 @@
       "winRate": 7.7,
       "top4Rate": 58.6,
       "pickRate": 0.82,
-      "tier": "A"
+      "tier": "A",
+      "strategy": {
+        "mainCarryId": "DA_Annie19",
+        "mainTankId": "DA_Tibbers19",
+        "rerollTargetIds": [
+          "DA_Annie19"
+        ],
+        "lateAdditionIds": [
+          "DA_Aurora19",
+          "DA_Gwen19",
+          "DA_Shyvana19"
+        ]
+      }
     },
     {
       "id": "cluster_430012",
@@ -10804,7 +10912,19 @@
       "winRate": 18.7,
       "top4Rate": 55.7,
       "pickRate": 6.54,
-      "tier": "A"
+      "tier": "A",
+      "strategy": {
+        "mainCarryId": "DA_Ziggs19",
+        "mainTankId": "DA_Kobuko19",
+        "rerollTargetIds": [
+          "DA_Ziggs19",
+          "DA_Kobuko19"
+        ],
+        "lateAdditionIds": [
+          "DA_Garen19",
+          "DA_Teemo19"
+        ]
+      }
     },
     {
       "id": "cluster_430018",
@@ -10860,7 +10980,7 @@
           "championId": "DA_Zac19",
           "championName": "札克",
           "cost": 4,
-          "roleLabel": "核心主坦",
+          "roleLabel": "後期補強",
           "itemIds": [
             "DA_GargoyleStoneplate",
             "DA_SpiritVisage",
@@ -10938,7 +11058,18 @@
       "winRate": 7.7,
       "top4Rate": 58.0,
       "pickRate": 0.79,
-      "tier": "A"
+      "tier": "A",
+      "strategy": {
+        "mainCarryId": "DA_Ashe19",
+        "mainTankId": "DA_Renekton19",
+        "rerollTargetIds": [
+          "DA_Ashe19",
+          "DA_Renekton19"
+        ],
+        "lateAdditionIds": [
+          "DA_Zac19"
+        ]
+      }
     },
     {
       "id": "cluster_430011",
@@ -11009,7 +11140,7 @@
           "championId": "DA_Alune19",
           "championName": "亞盧妮",
           "cost": 4,
-          "roleLabel": "副C／核心",
+          "roleLabel": "後期補強",
           "itemIds": [
             "DA_Morellonomicon",
             "DA_SpearOfShojin",
@@ -11064,7 +11195,19 @@
       "winRate": 13.1,
       "top4Rate": 55.3,
       "pickRate": 2.78,
-      "tier": "A"
+      "tier": "A",
+      "strategy": {
+        "mainCarryId": "DA_Malzahar19",
+        "mainTankId": "DA_Ekko19",
+        "rerollTargetIds": [
+          "DA_Malzahar19",
+          "DA_Ekko19"
+        ],
+        "lateAdditionIds": [
+          "DA_Alune19",
+          "DA_BaronNashor19"
+        ]
+      }
     },
     {
       "id": "cluster_430015",
@@ -11198,7 +11341,20 @@
       "winRate": 9.9,
       "top4Rate": 57.4,
       "pickRate": 0.47,
-      "tier": "B"
+      "tier": "B",
+      "strategy": {
+        "mainCarryId": "DA_Ashe19",
+        "mainTankId": "DA_Annie19",
+        "rerollTargetIds": [
+          "DA_Ashe19",
+          "DA_Annie19",
+          "DA_Lulu19"
+        ],
+        "lateAdditionIds": [
+          "DA_Yorick19",
+          "DA_Zac19"
+        ]
+      }
     },
     {
       "id": "cluster_430010",
@@ -11332,7 +11488,20 @@
       "winRate": 13.1,
       "top4Rate": 55.8,
       "pickRate": 1.49,
-      "tier": "B"
+      "tier": "B",
+      "strategy": {
+        "mainCarryId": "DA_RenataGlasc19",
+        "mainTankId": "DA_Nasus19",
+        "rerollTargetIds": [
+          "DA_RenataGlasc19",
+          "DA_Nasus19",
+          "DA_Jax19"
+        ],
+        "lateAdditionIds": [
+          "DA_Garen19",
+          "DA_Leona19"
+        ]
+      }
     },
     {
       "id": "cluster_430025",
@@ -11390,7 +11559,7 @@
           "championId": "DA_Mordekaiser19",
           "championName": "魔鬥凱薩",
           "cost": 5,
-          "roleLabel": "副C／核心",
+          "roleLabel": "後期補強",
           "itemIds": [
             "DA_Bloodthirster",
             "DA_EdgeOfNight",
@@ -11474,7 +11643,15 @@
       "winRate": 10.2,
       "top4Rate": 55.8,
       "pickRate": 4.3,
-      "tier": "B"
+      "tier": "B",
+      "strategy": {
+        "mainCarryId": "DA_Kayle19",
+        "mainTankId": "DA_Yorick19",
+        "rerollTargetIds": [],
+        "lateAdditionIds": [
+          "DA_Mordekaiser19"
+        ]
+      }
     },
     {
       "id": "cluster_430019",
@@ -11530,7 +11707,7 @@
           "championId": "DA_Gragas19",
           "championName": "古拉格斯",
           "cost": 2,
-          "roleLabel": "核心主坦",
+          "roleLabel": "副坦／核心",
           "itemIds": [
             "DA_Crownguard",
             "DA_GargoyleStoneplate",
@@ -11608,7 +11785,20 @@
       "winRate": 11.9,
       "top4Rate": 55.1,
       "pickRate": 0.3,
-      "tier": "B"
+      "tier": "B",
+      "strategy": {
+        "mainCarryId": "DA_Neeko19",
+        "mainTankId": "DA_Lillia19",
+        "rerollTargetIds": [
+          "DA_Neeko19",
+          "DA_Lillia19"
+        ],
+        "lateAdditionIds": [
+          "DA_19_Ahri",
+          "DA_AkaliKDA19",
+          "DA_Leona19"
+        ]
+      }
     },
     {
       "id": "cluster_430016",
@@ -11664,7 +11854,7 @@
           "championId": "DA_Shyvana19",
           "championName": "希瓦娜",
           "cost": 4,
-          "roleLabel": "核心主坦",
+          "roleLabel": "後期補強",
           "itemIds": [
             "DA_GargoyleStoneplate",
             "DA_WarmogsArmor",
@@ -11681,7 +11871,7 @@
           "championId": "DA_Gwen19",
           "championName": "關",
           "cost": 5,
-          "roleLabel": "核心主C",
+          "roleLabel": "後期補強",
           "itemIds": [
             "DA_JeweledGauntlet",
             "DA_StrikersFlail",
@@ -11742,7 +11932,20 @@
       "winRate": 6.4,
       "top4Rate": 55.7,
       "pickRate": 0.26,
-      "tier": "B"
+      "tier": "B",
+      "strategy": {
+        "mainCarryId": null,
+        "mainTankId": "DA_Elise19",
+        "rerollTargetIds": [
+          "DA_Elise19"
+        ],
+        "lateAdditionIds": [
+          "DA_Aurora19",
+          "DA_Gwen19",
+          "DA_Jinx19",
+          "DA_Shyvana19"
+        ]
+      }
     },
     {
       "id": "cluster_430032",
@@ -11876,7 +12079,20 @@
       "winRate": 14.5,
       "top4Rate": 53.2,
       "pickRate": 1.08,
-      "tier": "B"
+      "tier": "B",
+      "strategy": {
+        "mainCarryId": "DA_Draven19",
+        "mainTankId": "DA_Braum19",
+        "rerollTargetIds": [
+          "DA_Draven19",
+          "DA_Braum19",
+          "DA_Kaisa19"
+        ],
+        "lateAdditionIds": [
+          "DA_Vayne19",
+          "DA_Yuumi19"
+        ]
+      }
     },
     {
       "id": "cluster_430008",
@@ -12018,7 +12234,15 @@
       "winRate": 11.9,
       "top4Rate": 53.6,
       "pickRate": 0.75,
-      "tier": "B"
+      "tier": "B",
+      "strategy": {
+        "mainCarryId": "DA_Kayle19",
+        "mainTankId": "DA_Yorick19",
+        "rerollTargetIds": [],
+        "lateAdditionIds": [
+          "DA_Smeech19"
+        ]
+      }
     },
     {
       "id": "cluster_430023",
@@ -12074,7 +12298,7 @@
           "championId": "DA_Aphelios19",
           "championName": "亞菲利歐",
           "cost": 5,
-          "roleLabel": "核心主C",
+          "roleLabel": "後期補強",
           "itemIds": [
             "DA_GuinsoosRageblade",
             "DA_LastWhisper",
@@ -12091,7 +12315,7 @@
           "championId": "DA_KSante19",
           "championName": "卡桑帝",
           "cost": 3,
-          "roleLabel": "核心主坦",
+          "roleLabel": "副坦／核心",
           "itemIds": [
             "DA_Evenshroud",
             "DA_SunfireCape",
@@ -12152,7 +12376,20 @@
       "winRate": 8.8,
       "top4Rate": 54.6,
       "pickRate": 0.43,
-      "tier": "C"
+      "tier": "C",
+      "strategy": {
+        "mainCarryId": null,
+        "mainTankId": "DA_Sett19",
+        "rerollTargetIds": [
+          "DA_Sett19"
+        ],
+        "lateAdditionIds": [
+          "DA_Alune19",
+          "DA_Aphelios19",
+          "DA_Leona19",
+          "DA_Yone19"
+        ]
+      }
     },
     {
       "id": "cluster_430024",
@@ -12294,7 +12531,15 @@
       "winRate": 16.4,
       "top4Rate": 52.4,
       "pickRate": 4.02,
-      "tier": "C"
+      "tier": "C",
+      "strategy": {
+        "mainCarryId": "DA_19_Ahri",
+        "mainTankId": "DA_Garen19",
+        "rerollTargetIds": [],
+        "lateAdditionIds": [
+          "DA_Smeech19"
+        ]
+      }
     },
     {
       "id": "cluster_430028",
@@ -12369,7 +12614,7 @@
           "championId": "DA_Gwen19",
           "championName": "關",
           "cost": 5,
-          "roleLabel": "副C／核心",
+          "roleLabel": "後期補強",
           "itemIds": [
             "DA_HandOfJustice",
             "DA_JeweledGauntlet",
@@ -12436,7 +12681,16 @@
       "winRate": 11.8,
       "top4Rate": 52.8,
       "pickRate": 4.52,
-      "tier": "C"
+      "tier": "C",
+      "strategy": {
+        "mainCarryId": "DA_Jinx19",
+        "mainTankId": "DA_Shyvana19",
+        "rerollTargetIds": [],
+        "lateAdditionIds": [
+          "DA_Gwen19",
+          "DA_MissFortune19"
+        ]
+      }
     },
     {
       "id": "cluster_430026",
@@ -12562,7 +12816,19 @@
       "winRate": 14.1,
       "top4Rate": 52.7,
       "pickRate": 0.58,
-      "tier": "C"
+      "tier": "C",
+      "strategy": {
+        "mainCarryId": "DA_Draven19",
+        "mainTankId": "DA_Braum19",
+        "rerollTargetIds": [
+          "DA_Draven19",
+          "DA_Braum19",
+          "DA_Kaisa19"
+        ],
+        "lateAdditionIds": [
+          "DA_Yorick19"
+        ]
+      }
     }
   ]
 }

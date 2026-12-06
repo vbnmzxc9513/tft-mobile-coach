@@ -1,4 +1,5 @@
-import type { EconomyBenchmarksConfig } from '../types';
+import { withActiveRuleText } from './ruleText';
+import type { EconomyBenchmarksConfig, S19DataBundle } from '../types';
 
 export interface RoundEconBenchmark {
   round: string;
@@ -29,7 +30,7 @@ export interface GoldPrEvaluation {
 }
 
 /**
- * Fallback TFT Set 19 (19.1, Lv7->8 = 60 XP) ranked economy benchmarks by key round.
+ * Fallback ranked economy benchmarks by key round.
  * Runtime prefers externalized `rules.economy_benchmarks` from the active data pack
  * so future patch XP/economy changes hot-reload without recompiling the app.
  */
@@ -39,8 +40,8 @@ export const ROUND_ECON_BENCHMARKS: RoundEconBenchmark[] = [
   { round: '2-5', stage: 2, expectedLevel: 5, p25: 14, p50: 22, p75: 32, p90: 42, note: '選秀後節點，連勝拉 5 或存 20～30 金吃利息' },
   { round: '2-7', stage: 2, expectedLevel: 5, p25: 22, p50: 32, p75: 44, p90: 55, note: '野怪關前，健康經濟多半已達 30～40+ 金' },
   { round: '3-2', stage: 3, expectedLevel: 6, p25: 24, p50: 36, p75: 50, p90: 64, note: '3-2 拉 6 關鍵回合，評估是否需要小刷補前排' },
-  { round: '3-5', stage: 3, expectedLevel: 7, p25: 22, p50: 36, p75: 50, p90: 66, note: '拉 7 過渡點，為 4-2 升 8（60 XP）存預備金' },
-  { round: '4-1', stage: 4, expectedLevel: 7, p25: 32, p50: 48, p75: 62, p90: 78, note: '4-1 升 8 前夕，19.1 升 8 需 60 XP 記得預留刷牌錢' },
+  { round: '3-5', stage: 3, expectedLevel: 7, p25: 22, p50: 36, p75: 50, p90: 66, note: '拉 7 過渡點，為 4-2 升 8 存預備金' },
+  { round: '4-1', stage: 4, expectedLevel: 7, p25: 32, p50: 48, p75: 62, p90: 78, note: '4-1 升 8 前夕，依目前經驗值規劃升等和刷牌預算' },
   { round: '4-2', stage: 4, expectedLevel: 8, p25: 18, p50: 32, p75: 48, p90: 64, note: '4-2 升 8 後剩餘刷牌預算（30+ 金較穩抽出 4 費二星）' },
   { round: '4-5', stage: 4, expectedLevel: 8, p25: 16, p50: 30, p75: 46, p90: 62, note: '8 等穩血回存期，判斷留在 8 等補星或存錢上 9' },
   { round: '5-1', stage: 5, expectedLevel: 8, p25: 20, p50: 36, p75: 52, p90: 70, note: '後期決戰前，決定抽乾保分或上 9 追 5／7 費上限' },
@@ -106,10 +107,12 @@ export function evaluateGoldPr(params: {
   currentLevel: number;
   gold: number;
   config?: EconomyBenchmarksConfig;
+  rules?: S19DataBundle['rules'];
 }): GoldPrEvaluation {
   const { round, stageNum, currentLevel, config } = params;
   const gold = Math.max(0, Math.min(200, Math.round(params.gold)));
-  const benchmark = getBenchmarkForRound(round, stageNum, config);
+  const original = getBenchmarkForRound(round, stageNum, config);
+  const benchmark = params.rules ? { ...original, note: withActiveRuleText(original.note, params.rules) } : original;
 
   const aheadBonus = config?.level_ahead_gold_bonus ?? 18;
   const behindPenalty = config?.level_behind_gold_penalty ?? 14;
@@ -187,6 +190,7 @@ export function evaluateGoldPr(params: {
     levelTip,
     actionTip,
     methodologyNote:
-      config?.note || '依當前賽季排位標準經濟曲線與等級折算估算（可隨資料包熱更新）',
+      params.rules && config?.note ? withActiveRuleText(config.note, params.rules)
+        : config?.note || '依當前賽季排位標準經濟曲線與等級折算估算（可隨資料包熱更新）',
   };
 }

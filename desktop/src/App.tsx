@@ -34,8 +34,17 @@ import type {
 import { getOverlayApi, isAndroidRuntime, isElectronRuntime } from './lib/bridge';
 import { ageMatchReadings, applyDetectedTelemetry, emptyMatchReadings, READING_FRESH_MS, validRound } from './lib/matchReadings';
 import { applyRosterSync, copiesAtStar, emptyRoster, getRosterUnits, updateRosterFromFrame } from './lib/shopTracker';
+import { getFreshDecisionFrame, getNextVisionEvidenceDeadline } from './lib/visionFreshness';
+import {
+  emptyMatchUnlocks, getDecisionShopOffers, observeMatchUnlocks, recordManualUnlock, recordManualUnlockProgress,
+  resolveDecisionUnlockTasks, resolveUnlockTasks, type MatchUnlockState,
+} from './lib/unlockState';
 import { computeLockedPlan, countUnits, targetFromGuide } from './lib/lockedPlanEngine';
 import { computeStageCompRecommendations } from './lib/compEngine';
+import { evaluateShopPickValues } from './lib/shopPickValue';
+import { describeRouteBlock, type AugmentChoice, type AugmentChoices } from './lib/strategy';
+import type { ShopUnlockStatus } from './lib/shopFeasibility';
+import { withCompStrategy } from '../electron/compStrategy';
 import { evaluateGoldPr, getDefaultRoundForStage } from './lib/economyEngine';
 import { RagRetrievalResult, retrieveLocalRagContext } from './lib/ragRetriever';
 import { LiveHudTab } from './components/LiveHudTab';
@@ -46,6 +55,9 @@ import { ChatTab } from './components/ChatTab';
 import { SettingsTab } from './components/SettingsTab';
 
 type TabKey = 'live' | 'stats' | 'advisor' | 'reference' | 'chat' | 'settings';
+
+const emptyAugmentChoices: AugmentChoices = {};
+const noConfirmedOwnedIds: readonly string[] = [];
 
 const sourceName = (source: ReadingSource) =>
   ({ auto: '自動', auto_recent: '上次自動', manual: '手動', inferred: '推論', unverified: '未偵測' })[source];
@@ -85,13 +97,48 @@ export const App: React.FC = () => {
   const currentGold = readings.gold.value ?? 0;
   const hasEconomy = stageNum >= 2 && readings.level.value != null && decisionGold != null;
   const [selectedComponentIds, setSelectedComponentIds] = useState<string[]>([]);
+  const [augmentChoices, setAugmentChoices] = useState<AugmentChoices>(emptyAugmentChoices);
+  const augmentChoicesRef = useRef(augmentChoices);
+  const updateAugmentChoices = useCallback((choices: AugmentChoices) => {
+    augmentChoicesRef.current = choices;
+    setAugmentChoices(choices);
+  }, []);
+  const changeAugmentChoice = (id: string, choice: AugmentChoice) => {
+    const choices = { ...augmentChoicesRef.current };
+    if (choice === 'unknown') delete choices[id];
+    else choices[id] = choice;
+    updateAugmentChoices(choices);
+  };
   const [manualBoard, setManualBoard] = useState<string[] | null>(null);
   const [manualBench, setManualBench] = useState<string[] | null>(null);
   const [roster, setRoster] = useState(emptyRoster);
   const rosterRef = useRef(emptyRoster);
+  const [matchUnlocks, setMatchUnlocks] = useState(emptyMatchUnlocks);
+  const matchUnlocksRef = useRef(emptyMatchUnlocks);
+  const manualMatchResetAt = useRef(0);
+  const updateMatchUnlocks = useCallback((state: MatchUnlockState) => {
+    matchUnlocksRef.current = state;
+    setMatchUnlocks(state);
+  }, []);
+  const changeUnlock = (id: string, status: ShopUnlockStatus, progress?: number) => {
+    const reading = ageMatchReadings(readings, Date.now()).round;
+    const round = reading.source === 'manual' || reading.source === 'auto' ? reading.value : null;
+    updateMatchUnlocks(recordManualUnlock(matchUnlocksRef.current, rosterRef.current.match, id, status, progress, round));
+  };
+  const changeUnlockProgress = (id: string, progress?: number) => {
+    updateMatchUnlocks(recordManualUnlockProgress(matchUnlocksRef.current, rosterRef.current.match, id, progress));
+  };
   const rosterSyncBudget = useRef({ match: 0, last: 0, count: 0, round: '', busy: false });
   const lastRosterSyncAt = useRef(0);
-  const rosterUnits = useMemo(() => getRosterUnits(roster), [roster]);
+  const [evidenceTick, setEvidenceTick] = useState(0);
+  useEffect(() => {
+    const now = Date.now();
+    const deadline = getNextVisionEvidenceDeadline([detection?.timestamp, roster.lastTraitsAt], now);
+    if (deadline == null) return;
+    const timer = window.setTimeout(() => setEvidenceTick((tick) => tick + 1), Math.max(1, deadline - now));
+    return () => window.clearTimeout(timer);
+  }, [detection?.timestamp, roster.lastTraitsAt, evidenceTick]);
+  const rosterUnits = useMemo(() => getRosterUnits(roster, Date.now()), [roster, evidenceTick]);
   const automaticBoardIds = useMemo(() => rosterUnits.board.map((unit) => unit.championId), [rosterUnits]);
   const automaticBenchIds = useMemo(() => rosterUnits.bench.flatMap((unit) => unit.championId
     ? Array<string>(copiesAtStar(unit.starLevel)).fill(unit.championId) : []), [rosterUnits]);
@@ -104,11 +151,20 @@ export const App: React.FC = () => {
   const benchSource: ReadingSource = manualBench ? 'manual' : rosterUnits.bench.some((unit) => unit.source === 'inferred')
     ? 'inferred' : roster.benchBarVisible ? 'auto' : rosterUnits.bench.length ? 'auto_recent' : 'unverified';
   const unknownBenchCount = manualBench ? 0 : rosterUnits.bench.filter((unit) => !unit.championId).length;
-  const latestTraits = detection?.traitPanelVisible !== false ? detection?.activeTraits ?? [] : [];
+  const latestTraits = getFreshDecisionFrame(detection, Date.now())?.activeTraits ?? [];
   const displayTraits = latestTraits.length ? latestTraits
     : roster.lastTraits.length ? roster.lastTraits : detection?.activeTraits ?? [];
-  const decisionDetection = useMemo(() => detection?.traitPanelVisible === false && detection.items.length
-    ? { ...detection, activeTraits: [] } : detection, [detection]);
+  const decisionDetection = useMemo(() => detection && detection.timestamp > manualMatchResetAt.current
+    && detection.timestamp >= (roster.frame?.timestamp ?? 0)
+    ? getFreshDecisionFrame(detection) : null, [detection, evidenceTick, roster.frame?.timestamp]);
+  const decisionDetectionRef = useRef(decisionDetection);
+  decisionDetectionRef.current = decisionDetection;
+  const decisionShop = useMemo(() => s19 ? getDecisionShopOffers(decisionDetection, s19.catalog) : [], [decisionDetection, s19]);
+  const unlockTasks = useMemo(() => s19 ? resolveDecisionUnlockTasks(s19.catalog,
+    resolveUnlockTasks(matchUnlocks, s19.catalog, currentRound), noConfirmedOwnedIds, decisionShop) : undefined,
+  [matchUnlocks, s19, currentRound, decisionShop]);
+  const unlockTasksRef = useRef(unlockTasks);
+  unlockTasksRef.current = unlockTasks;
   const [lockNotice, setLockNotice] = useState<string | null>(null);
   const lockNoticeTimer = useRef<number | null>(null);
   const [poolUnitIds, setPoolUnitIds] = useState<string[]>([]);
@@ -127,8 +183,9 @@ export const App: React.FC = () => {
         currentLevel,
         gold: currentGold,
         config: s19?.rules.economy_benchmarks,
+        rules: s19?.rules,
       }),
-    [currentRound, stageNum, currentLevel, currentGold, s19?.rules.economy_benchmarks]
+    [currentRound, stageNum, currentLevel, currentGold, s19?.rules]
   );
 
   const messagesRef = useRef<ChatMessage[]>(messages);
@@ -176,17 +233,40 @@ export const App: React.FC = () => {
     const stats = liveStatsRef.current;
     if (bundle && stats) {
       const prior = rosterRef.current;
-      const pinned = stats.liveComps.find((comp) => comp.id === configRef.current?.pinnedCompId)?.units ?? [];
+      const pin = configRef.current?.pinnedCompId;
+      const route = stats.liveComps.find((comp) => comp.id === pin) ?? bundle.comps.comps.find((comp) => comp.id === pin);
+      const routeUnits = route ? 'core_units' in route ? route.core_units : route.units : [];
+      const noPinnedUnits: string[] = [];
+      const unitsFor = (state: MatchUnlockState, round: string | null) => {
+        if (!route) return noPinnedUnits;
+        const tasks = resolveUnlockTasks(state, bundle.catalog, round);
+        return describeRouteBlock(bundle, route, augmentChoicesRef.current, tasks) ? noPinnedUnits : routeUnits;
+      };
       let next = prior;
+      const now = Date.now();
       const { rosterHistory, ...latest } = frame;
       for (const observation of [...(rosterHistory ?? []), latest]) {
-        const previousTime = next.frame?.timestamp ?? 0;
-        next = updateRosterFromFrame(next, observation, bundle, stats, observation.timestamp, pinned);
+        const before = next;
+        const previousTime = before.frame?.timestamp ?? 0;
+        if (observation.timestamp <= manualMatchResetAt.current) continue;
+        if (observation.tftWindowFound && observation.timestamp > previousTime) {
+          const previousUnlocks = matchUnlocksRef.current;
+          const observed = observeMatchUnlocks(previousUnlocks, before.match, observation, bundle.catalog, [], now);
+          const pinned = unitsFor(observed, observation.telemetry?.round ?? before.round);
+          next = updateRosterFromFrame(before, observation, bundle, stats, observation.timestamp, pinned);
+          if (next.match !== before.match) {
+            updateAugmentChoices(emptyAugmentChoices);
+            matchUnlocksRef.current = observeMatchUnlocks(previousUnlocks, next.match, observation, bundle.catalog, [], now);
+            const resetPinned = unitsFor(matchUnlocksRef.current, next.round);
+            if (resetPinned !== pinned) next = updateRosterFromFrame(before, observation, bundle, stats, observation.timestamp, resetPinned);
+          } else matchUnlocksRef.current = observed;
+        }
         if (observation.rosterSync && observation.timestamp >= previousTime && observation.timestamp > lastRosterSyncAt.current) {
           lastRosterSyncAt.current = observation.timestamp;
           next = applyRosterSync(next, observation.rosterSync, bundle);
         }
       }
+      updateMatchUnlocks(matchUnlocksRef.current);
       if (prior !== next) {
         rosterRef.current = next;
         setRoster(next);
@@ -194,12 +274,13 @@ export const App: React.FC = () => {
           setManualBoard(null);
           setManualBench(null);
           manualHold.current = {};
+          setReadings(emptyMatchReadings);
           setPoolUnitIds([]);
         }
       }
     }
-    if (frame.shop) {
-      const found = frame.shop.map((s) => s.championId).filter((id): id is string => Boolean(id));
+    if (bundle && frame.timestamp > manualMatchResetAt.current && frame.timestamp >= (rosterRef.current.frame?.timestamp ?? 0)) {
+      const found = getDecisionShopOffers(frame, bundle.catalog).map((slot) => slot.championId);
       if (found.length > 0) {
         setPoolUnitIds((prev) => {
           const merged = new Set(prev);
@@ -216,7 +297,7 @@ export const App: React.FC = () => {
     }
 
     if (autoSyncTelemetryRef.current || forceTelemetry) {
-      const frames = [...(frame.rosterHistory ?? []), frame].filter((observation) => observation.timestamp > lastTelemetryFrameAt.current);
+      const frames = [...(frame.rosterHistory ?? []), frame].filter((observation) => observation.timestamp > Math.max(lastTelemetryFrameAt.current, manualMatchResetAt.current));
       if (frames.length) {
         lastTelemetryFrameAt.current = Math.max(...frames.map((observation) => observation.timestamp));
         const now = Date.now();
@@ -225,7 +306,7 @@ export const App: React.FC = () => {
           applyDetectedTelemetry(current, observation.telemetry, hold, now, observation.timestamp), prev));
       }
     }
-  }, []);
+  }, [updateAugmentChoices, updateMatchUnlocks]);
 
   useEffect(() => {
     Promise.all([
@@ -298,9 +379,23 @@ export const App: React.FC = () => {
 
   const handleManualRoundChange = useCallback((round: string) => {
     if (!validRound(round)) return;
+    if (/^1-[1-3]$/.test(round) && Number(matchRef.current.readings.round.value?.[0] ?? 0) >= 3) {
+      updateAugmentChoices(emptyAugmentChoices);
+      const match = rosterRef.current.match + 1;
+      manualMatchResetAt.current = Date.now();
+      updateMatchUnlocks({ ...emptyMatchUnlocks, match, observedAt: manualMatchResetAt.current });
+      rosterRef.current = { ...emptyRoster, match };
+      setRoster(rosterRef.current);
+      setManualBoard(null);
+      setManualBench(null);
+      setDetection(null);
+      setPoolUnitIds([]);
+      manualHold.current = {};
+      setReadings(emptyMatchReadings);
+    }
     manualHold.current.round = Date.now() + 20_000;
     setReadings((prev) => ({ ...prev, round: { value: round, source: 'manual' } }));
-  }, []);
+  }, [updateAugmentChoices, updateMatchUnlocks]);
 
   const handleStageChange = useCallback((stage: number) => {
     handleManualRoundChange(stage === 1 ? '1-1' : getDefaultRoundForStage(stage, s19Ref.current?.rules.economy_benchmarks));
@@ -318,12 +413,24 @@ export const App: React.FC = () => {
     setReadings((prev) => ({ ...prev, gold: { value: gold, source: 'manual' } }));
   }, []);
 
+  const confirmManualOwnership = useCallback((id: string) => {
+    const bundle = s19Ref.current;
+    if (!bundle) return;
+    updateMatchUnlocks(observeMatchUnlocks(matchUnlocksRef.current, rosterRef.current.match, null, bundle.catalog, [id]));
+  }, [updateMatchUnlocks]);
+
   const handleAddBoardUnit = useCallback((id: string) => {
+    confirmManualOwnership(id);
     setManualBoard((prev) => {
       const units = prev ?? automaticBoardIds;
       return units.includes(id) ? units : [...units, id].slice(-12);
     });
-  }, [automaticBoardIds]);
+  }, [automaticBoardIds, confirmManualOwnership]);
+
+  const handleAddBenchUnit = useCallback((id: string) => {
+    confirmManualOwnership(id);
+    setManualBench((prev) => [...(prev ?? automaticBenchIds), id]);
+  }, [automaticBenchIds, confirmManualOwnership]);
 
   const handleRemoveBoardUnit = useCallback((id: string) => {
     setManualBoard((prev) => (prev ?? automaticBoardIds).filter((x) => x !== id));
@@ -335,6 +442,11 @@ export const App: React.FC = () => {
     return selectedComponentIds.map((id) => nameMap.get(id) || id);
   }, [s19, selectedComponentIds]);
 
+  const configuredPinnedId = config?.pinnedCompId ?? null;
+  const configuredPin = liveStats?.liveComps.find((comp) => comp.id === configuredPinnedId)
+    ?? s19?.comps.comps.find((guide) => guide.id === configuredPinnedId);
+  const pinnedBlock = s19 && describeRouteBlock(s19, configuredPin, augmentChoices, unlockTasks);
+  const pinnedCompId = pinnedBlock ? null : configuredPinnedId;
   const recommendationResult = useMemo(() => {
     if (!s19 || !liveStats || !stageNum || !currentLevel) {
       return {
@@ -357,7 +469,10 @@ export const App: React.FC = () => {
       currentHp,
       gold: decisionGold,
       detection: decisionDetection,
-      pinnedCompId: config?.pinnedCompId || null,
+      pinnedCompId,
+      augmentChoices,
+      confirmedOwnedIds: noConfirmedOwnedIds,
+      unlockTasks,
       goldPr: hasEconomy && readings.gold.source !== 'auto_recent' ? goldEvaluation.pr : undefined,
     });
   }, [
@@ -374,22 +489,42 @@ export const App: React.FC = () => {
     decisionGold,
     readings.gold.source,
     decisionDetection,
-    config?.pinnedCompId,
+    pinnedCompId,
+    augmentChoices,
+    unlockTasks,
+    currentRound,
     goldEvaluation.pr,
   ]);
 
   const routeTreeRef = useRef(recommendationResult.routeTree);
   routeTreeRef.current = recommendationResult.routeTree;
 
-  const pinnedCompId = config?.pinnedCompId ?? null;
+  const shopEvaluation = useMemo(() => s19 && liveStats ? evaluateShopPickValues({
+    s19, liveStats, shop: decisionShop, unlockTasks, augmentChoices,
+    detectedTraits: decisionDetection?.activeTraits ?? [],
+    boardReliable: manualBoard !== null || (Boolean(decisionDetection?.tftWindowFound) && !decisionDetection?.augmentModalActive
+      && ((boardSource === 'auto' && currentLevel > 0 && boardUnitIds.length >= currentLevel)
+        || (boardSource === 'inferred' && roster.inferredBoard?.confidence === 'high' && boardUnitIds.length >= currentLevel))),
+    boardUnitIds, boardCopyIds, benchUnitIds, pinnedCompId, currentLevel, stageNum,
+  }) : null, [s19, liveStats, decisionDetection, decisionShop, unlockTasks, augmentChoices, boardUnitIds, boardCopyIds, benchUnitIds, pinnedCompId, currentLevel, stageNum, manualBoard, boardSource, roster.inferredBoard?.confidence]);
+  useEffect(() => {
+    if (!detection || !shopEvaluation || !config?.showOnScreenHud || !api.setHudShopScores) return;
+    const slots = detection.shop.flatMap(({ slot, championId }) => {
+      const score = shopEvaluation.values.get(slot)?.score;
+      return championId && score != null ? [{ slot, championId, score }] : [];
+    });
+    void api.setHudShopScores({ timestamp: detection.timestamp, slots }).catch(() => {});
+  }, [api, detection, shopEvaluation, config?.showOnScreenHud]);
   const pinnedRoute = recommendationResult.recommendations.find((route) => route.comp.id === pinnedCompId);
   const pinnedComp = useMemo(() => {
+    if (!pinnedCompId) return undefined;
     const live = pinnedRoute?.comp ?? liveStats?.liveComps.find((comp) => comp.id === pinnedCompId);
-    if (live) return live;
+    if (live) return !s19 ? live : withCompStrategy(live,
+      new Map(s19.catalog.champions.map((unit) => [unit.id, unit])), s19.current.set);
     const guide = s19?.comps.comps.find((comp) => comp.id === pinnedCompId);
     return s19 && guide ? targetFromGuide(guide, s19) : undefined;
   }, [pinnedRoute?.comp, liveStats, pinnedCompId, s19]);
-  const detectedItems = detection?.items;
+  const detectedItems = decisionDetection?.items;
   const lockedPlan = useMemo(() => {
     if (!s19 || !pinnedComp) return null;
     const componentIds = new Set(s19.catalog.components.map((item) => item.id));
@@ -405,21 +540,24 @@ export const App: React.FC = () => {
       boardUnitIds,
       boardCopyIds,
       benchUnitIds,
-      shop: detection?.shop ?? [],
+      shop: decisionShop,
+      confirmedOwnedIds: noConfirmedOwnedIds,
+      unlockTasks,
       transitionUnitIds: pinnedRoute?.transitionBoard.units.map((unit) => unit.championId) ?? [],
       roadmap: pinnedRoute?.roadmap,
       componentIds: [...chosen].flatMap(([id, count]) => Array<string>(count).fill(id)),
       equippedItemIds: (detectedItems ?? []).map((item) => item.itemId),
       s19,
     });
-  }, [s19, pinnedComp, pinnedRoute, readings, decisionGold, currentHp, boardUnitIds, boardCopyIds, benchUnitIds, detection, detectedItems, selectedComponentIds]);
+  }, [s19, pinnedComp, pinnedRoute, readings, decisionGold, currentHp, boardUnitIds, boardCopyIds, benchUnitIds, decisionShop, detectedItems, selectedComponentIds, unlockTasks]);
 
   const transitionKey = [...(lockedPlan?.transitionUnitIds ?? [])].sort().join('|');
   const configReady = config != null;
+  const allowPinnedHighlights = Boolean(pinnedComp);
   useEffect(() => {
     if (!configReady) return;
-    void api.setTransitionUnits(transitionKey ? transitionKey.split('|') : []);
-  }, [api, configReady, pinnedCompId, transitionKey]);
+    void api.setTransitionUnits(transitionKey ? transitionKey.split('|') : [], allowPinnedHighlights);
+  }, [api, configReady, configuredPinnedId, transitionKey, allowPinnedHighlights]);
 
   // Live local structured RAG snapshot (used in CompAdvisorTab & ChatTab preview)
   const liveRagResult = useMemo<RagRetrievalResult | null>(() => {
@@ -451,7 +589,8 @@ export const App: React.FC = () => {
 
   const buildDetectedSummary = useCallback((): string | undefined => {
     const { readings, benchUnitIds } = matchRef.current;
-    const nameById = new Map(s19Ref.current?.catalog.champions.map((unit) => [unit.id, unit.name]));
+    const catalog = s19Ref.current?.catalog;
+    const nameById = new Map(catalog?.champions.map((unit) => [unit.id, unit.name]));
     const list = (ids: string[]) => [...countUnits(ids)].map(([id, count]) => `${nameById.get(id) ?? id}×${count}`).join('、');
     const value = (reading: MatchReadings[keyof MatchReadings]) =>
       reading.value == null ? '未偵測' : `${reading.value}（${reading.source === 'auto' ? '自動' : reading.source === 'auto_recent' ? '上次自動' : '手動'}）`;
@@ -461,13 +600,13 @@ export const App: React.FC = () => {
       `上場（${sourceName(rosterDebugRef.current.boardSource)}）${list(boardUnitIdsRef.current) || '未偵測'}`,
       `備戰區（${sourceName(rosterDebugRef.current.benchSource)}）${list(benchUnitIds) || '未偵測'}${rosterDebugRef.current.unknownBenchCount ? ` ＋${rosterDebugRef.current.unknownBenchCount} 未知` : ''}`,
     ];
-    const det = detectionRef.current;
-    if (!det) return parts.join('｜');
+    const det = getFreshDecisionFrame(decisionDetectionRef.current);
+    if (!det || !catalog) return parts.join('｜');
     if (det.activeTraits?.length) {
       parts.push(`場上羈絆（自動）${det.activeTraits.map((t) => `${t.count ?? '?'} ${t.name}`).join('、')}`);
     }
-    const shopChamps = det.shop
-      .filter((s) => s.championId && s.name)
+    const shopChamps = getDecisionShopOffers(det, catalog)
+      .filter((s) => s.name && !unlockTasksRef.current?.tasks[s.championId]?.blocked)
       .map((s) => `${s.name}(${s.tier || '?'}級,#${s.avgPlace ?? '?'})`);
     if (shopChamps.length) parts.push(`目前商店：${shopChamps.join('、')}`);
     if (det.augmentModalActive) {
@@ -482,12 +621,14 @@ export const App: React.FC = () => {
 
   const buildPinnedCompSummary = useCallback((): string | undefined => {
     const pinnedId = configRef.current?.pinnedCompId;
-    if (!pinnedId) return undefined;
+    const bundle = s19Ref.current;
+    if (!pinnedId || !bundle) return undefined;
     const liveComp = liveStatsRef.current?.liveComps.find((c) => c.id === pinnedId);
+    const curated = bundle.comps.comps.find((c) => c.id === pinnedId);
+    if (describeRouteBlock(bundle, liveComp ?? curated, augmentChoicesRef.current, unlockTasksRef.current)) return undefined;
     if (liveComp) {
       return `[${liveComp.tier}] ${liveComp.name}（${liveComp.activationLabel}，勝 ${liveComp.winRate}%，均 #${liveComp.avgPlace}）`;
     }
-    const curated = s19Ref.current?.comps.comps.find((c) => c.id === pinnedId);
     return curated ? `${curated.name}（${curated.traits_summary}）` : undefined;
   }, []);
 
@@ -683,6 +824,7 @@ export const App: React.FC = () => {
     const unsubBug = api.onHotkeyBugReport(() => {
       void handleCreateBugReport();
     });
+    const unsubCompact = api.onCompactModeChanged?.((value) => setCompact(value));
     const unsubShot = api.onHotkeyCapture((ev) => {
       setCompact(false);
       setActiveTab('chat');
@@ -706,6 +848,7 @@ export const App: React.FC = () => {
       unsubAppCheck();
       unsubAppProg();
       unsubBug();
+      unsubCompact?.();
       unsubShot();
     };
   }, [api, sendToCoach, accumulatePoolFromFrame, handleCreateBugReport]);
@@ -768,6 +911,8 @@ export const App: React.FC = () => {
 
   const handleSelectComp = useCallback(
     async (comp: LiveCompStat) => {
+      const bundle = s19Ref.current;
+      if (bundle && describeRouteBlock(bundle, comp, augmentChoicesRef.current, unlockTasksRef.current)) return;
       try {
         const updated = await api.setPinnedComp(comp.id);
         setConfig(updated);
@@ -784,6 +929,17 @@ export const App: React.FC = () => {
     },
     [api]
   );
+
+  const handleSetPinnedComp = async (compId: string | null) => {
+    if (compId) {
+      const live = liveStatsRef.current?.liveComps.find((comp) => comp.id === compId);
+      if (live) return handleSelectComp(live);
+      const bundle = s19Ref.current;
+      const guide = bundle?.comps.comps.find((comp) => comp.id === compId);
+      if (!bundle || !guide || describeRouteBlock(bundle, guide, augmentChoicesRef.current, unlockTasksRef.current)) return;
+    }
+    setConfig(await api.setPinnedComp(compId));
+  };
 
   if (loadError) {
     return (
@@ -1039,6 +1195,7 @@ export const App: React.FC = () => {
           liveStats={liveStats}
           config={config}
           detection={detection}
+          shopEvaluation={shopEvaluation}
           readings={readings}
           goldEvaluation={hasEconomy ? goldEvaluation : null}
           boardUnitIds={boardUnitIds}
@@ -1056,6 +1213,14 @@ export const App: React.FC = () => {
           selectedComponentIds={selectedComponentIds}
           lockedPlan={lockedPlan}
           pinnedComp={pinnedComp}
+          pinnedBlock={pinnedBlock}
+          augmentChoices={augmentChoices}
+          onChangeAugmentChoice={changeAugmentChoice}
+          unlockState={matchUnlocks}
+          unlockTasks={unlockTasks}
+          rosterEditorShop={decisionShop}
+          onChangeUnlock={changeUnlock}
+          onChangeUnlockProgress={changeUnlockProgress}
           autoSyncTelemetry={autoSyncTelemetry}
           recommendationResult={recommendationResult}
           onToggleAutoSyncTelemetry={setAutoSyncTelemetry}
@@ -1065,7 +1230,7 @@ export const App: React.FC = () => {
           onChangeHp={handleManualHpChange}
           onAddBoardUnit={handleAddBoardUnit}
           onRemoveBoardUnit={handleRemoveBoardUnit}
-          onAddBenchUnit={(id) => setManualBench((prev) => [...(prev ?? automaticBenchIds), id])}
+          onAddBenchUnit={handleAddBenchUnit}
           onRemoveBenchUnit={(id) => setManualBench((prev) => {
             const units = prev ?? automaticBenchIds;
             const index = units.lastIndexOf(id);
@@ -1093,10 +1258,7 @@ export const App: React.FC = () => {
               .some((value) => value != null));
           }}
           onSelectComp={handleSelectComp}
-          onSetPinnedComp={async (compId) => {
-            const updated = await api.setPinnedComp(compId);
-            setConfig(updated);
-          }}
+          onSetPinnedComp={handleSetPinnedComp}
           onUpdateCalibration={async (cal: Partial<HudCalibration>) => {
             const updated = await api.updateCalibration(cal);
             setConfig(updated);
@@ -1109,13 +1271,14 @@ export const App: React.FC = () => {
       {activeTab === 'advisor' && !config.pinnedCompId && (
         <CompAdvisorTab
           s19={s19}
+          championStats={liveStats.champions}
           stageNum={stageNum}
           currentLevel={currentLevel}
           goldEvaluation={hasEconomy ? goldEvaluation : null}
           selectedComponentIds={selectedComponentIds}
           boardUnitIds={boardUnitIds}
           poolUnitIds={poolUnitIds}
-          detection={detection}
+          detection={decisionDetection && { ...decisionDetection, shop: decisionShop }}
           recommendationResult={recommendationResult}
           ragResult={liveRagResult}
           onChangeStage={handleStageChange}
@@ -1142,15 +1305,13 @@ export const App: React.FC = () => {
           s19={s19}
           liveStats={liveStats}
           pinnedCompId={config.pinnedCompId}
+          augmentChoices={augmentChoices}
+          unlockTasks={unlockTasks}
           onRefreshStats={async () => {
             const fresh = await api.refreshLiveStats();
             setLiveStats(fresh);
           }}
-          onSetPinnedComp={async (compId) => {
-            const comp = liveStats.liveComps.find((item) => item.id === compId);
-            if (comp) await handleSelectComp(comp);
-            else setConfig(await api.setPinnedComp(compId));
-          }}
+          onSetPinnedComp={handleSetPinnedComp}
         />
       )}
 

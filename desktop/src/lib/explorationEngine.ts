@@ -1,6 +1,7 @@
 import type { LiveCompStat, LiveDetectionFrame, S19DataBundle } from '../types';
 import type { CompRecommendation } from './compEngine';
 import { countUnits } from './lockedPlanEngine';
+import type { UnlockTaskResolution } from './unlockState';
 
 export function collectExplorationEvidence(
   catalog: S19DataBundle['catalog'],
@@ -46,9 +47,11 @@ export function evaluateRouteReadiness(
   level: number,
   hp: number | null,
   stage: number,
+  unlockTasks?: UnlockTaskResolution,
 ) {
   const { champions, recipes, components, shopCosts, affordableShop, gold, board, owned, finished } = evidence;
-  const core = new Map(comp.builds.map((build) => [build.championId, build]));
+  const core = new Map(comp.builds.filter((build) => !comp.strategy?.lateAdditionIds.includes(build.championId))
+    .map((build) => [build.championId, build]));
   const registeredCore: string[] = [];
   const missingCore: string[] = [];
   let hasUnlockCore = false;
@@ -63,7 +66,8 @@ export function evaluateRouteReadiness(
   const affordableCore: string[] = [];
   const pairs: string[] = [];
   const upgrades: Array<{ name: string; copies: 3 | 9 }> = [];
-  for (const id of new Set([...comp.units, ...core.keys()])) {
+  let upgradeBudget = gold ?? 0;
+  for (const id of new Set([...core.keys(), ...comp.units])) {
     const build = core.get(id);
     const champion = champions.get(id);
     const name = build?.championName ?? champion?.name ?? id;
@@ -73,7 +77,7 @@ export function evaluateRouteReadiness(
       if (count) registeredCore.push(name);
       else {
         missingCore.push(name);
-        hasUnlockCore ||= Boolean(champion?.unlockable);
+        hasUnlockCore ||= Boolean(champion?.unlockable && unlockTasks?.statuses[id] !== 'unlocked');
         missingCoreCost += champion?.cost ?? build.cost;
         if (available) affordableCore.push(name);
         else if (shopCosts.has(id)) visibleCore.push(name);
@@ -90,15 +94,17 @@ export function evaluateRouteReadiness(
       upgradeFit += build ? 6 : 3;
       const needed = target - count;
       const costs = shopCosts.get(id) ?? [];
-      if (gold != null && costs.length >= needed && costs.slice(0, needed).reduce((sum, cost) => sum + cost, 0) <= gold) {
+      const total = costs.slice(0, needed).reduce((sum, cost) => sum + cost, 0);
+      if (costs.length >= needed && total <= upgradeBudget) {
         upgrades.push({ name, copies: target });
         upgradeFit += build ? 6 : 4;
+        upgradeBudget -= total;
       }
     }
   }
 
   // Show one affordable recipe. Multiple recipes may compete for the same components.
-  const recommendedItems = new Map(comp.builds.flatMap((build) =>
+  const recommendedItems = new Map([...core.values()].flatMap((build) =>
     build.itemIds.map((id, index) => [id, build.items[index]] as const)));
   for (const [id, name] of recommendedItems) {
     const recipe = recipes.get(id);

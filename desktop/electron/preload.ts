@@ -5,7 +5,7 @@ import type { AppUpdateCheckResult, AppUpdateDownloadProgress } from './appUpdat
 import type { BugReportUiSnapshot } from './bugReportService';
 import type { LiveStatsBundle } from './liveStatsService';
 import type { DataPackStatus, S19Bundle } from './s19Data';
-import type { LiveDetectionFrame } from './visionEngine';
+import type { HudShopScores, LiveDetectionFrame } from './visionEngine';
 
 export interface OverlayHotkeyCaptureEvent {
   imageDataUrl: string;
@@ -42,8 +42,16 @@ const api = {
   setAutoScan: (enabled: boolean) => ipcRenderer.invoke('vision:setAutoScan', enabled),
   setShowHud: (visible: boolean) => ipcRenderer.invoke('hud:setVisible', visible),
   setPinnedComp: (compId: string | null) => ipcRenderer.invoke('hud:setPinnedComp', compId),
-  setTransitionUnits: (unitIds: string[]) => ipcRenderer.invoke('hud:setTransitionUnits', unitIds),
+  setTransitionUnits: (unitIds: string[], allowHighlights?: boolean) =>
+    ipcRenderer.invoke('hud:setTransitionUnits', unitIds, allowHighlights),
   updateCalibration: (cal: Partial<HudCalibration>) => ipcRenderer.invoke('hud:updateCalibration', cal),
+  captureCalibration: (mode?: 'window' | 'screen') => ipcRenderer.invoke('hud:captureCalibration', mode),
+  setHudShopScores: (scores: HudShopScores) => ipcRenderer.invoke('hud:setShopScores', scores),
+  onHudShopScores: (callback: (scores: HudShopScores) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, scores: HudShopScores) => callback(scores);
+    ipcRenderer.on('hud:shopScores', listener);
+    return () => ipcRenderer.removeListener('hud:shopScores', listener);
+  },
   // Optional on-demand LLM Q&A
   testConnection: () => ipcRenderer.invoke('ai:test'),
   askCoach: (payload: AskCoachPayload) => ipcRenderer.invoke('ai:ask', payload),
@@ -57,6 +65,11 @@ const api = {
   quitApp: () => ipcRenderer.invoke('app:quit'),
   copyText: (text: string) => ipcRenderer.invoke('clipboard:writeText', text),
   // Push events
+  onCompactModeChanged: (cb: (compact: boolean) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, compact: boolean) => cb(compact);
+    ipcRenderer.on('overlay:compactChanged', listener);
+    return () => ipcRenderer.removeListener('overlay:compactChanged', listener);
+  },
   onClickThroughChanged: (cb: (enabled: boolean) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, enabled: boolean) => cb(enabled);
     ipcRenderer.on('overlay:clickThroughChanged', listener);

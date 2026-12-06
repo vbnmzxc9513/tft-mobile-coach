@@ -13,11 +13,8 @@ import type {
   S19DataBundle,
   TftOverlayApi,
 } from '../types';
-import s19Current from '../../../S19/current.json';
-import s19Catalog from '../../../S19/19.1-catalog.json';
-import s19Rules from '../../../S19/19.1-rules.json';
-import s19Comps from '../../../S19/19.1-comps.json';
-import s19LiveStats from '../../../S19/19.1-live-stats.json';
+import { bundle as bundledData, liveStats as bundledLiveStats } from 'virtual:tft-data-pack';
+import { withCompRuleText } from './ruleText';
 
 const STORAGE_KEY = 'tft-s19-overlay-web-config';
 
@@ -64,13 +61,11 @@ function loadWebConfig(): OverlayConfig {
 }
 
 function createWebFallbackApi(): TftOverlayApi {
-  const bundle: S19DataBundle = {
-    current: s19Current,
-    catalog: s19Catalog as S19DataBundle['catalog'],
-    rules: s19Rules as S19DataBundle['rules'],
-    comps: s19Comps as S19DataBundle['comps'],
+  const bundle = bundledData;
+  const liveStats = {
+    ...bundledLiveStats,
+    liveComps: bundledLiveStats.liveComps.map((comp) => withCompRuleText(comp, bundle.rules)),
   };
-  const liveStats = s19LiveStats as LiveStatsBundle;
 
   const saveWeb = (partial: Partial<OverlayConfig>): OverlayConfig => {
     const prev = loadWebConfig();
@@ -236,16 +231,16 @@ function createWebFallbackApi(): TftOverlayApi {
           {
             slot: 0,
             box: { x: 0.011, y: 0.185, w: 0.021, h: 0.037 },
-            traitId: s19Catalog.traits[3]?.id || 'DA_Trait_1',
-            name: s19Catalog.traits[3]?.name || '秘術',
+            traitId: bundledData.catalog.traits[3]?.id || 'DA_Trait_1',
+            name: bundledData.catalog.traits[3]?.name || '秘術',
             count: 3,
             confidence: 0.89,
           },
           {
             slot: 1,
             box: { x: 0.011, y: 0.241, w: 0.021, h: 0.037 },
-            traitId: s19Catalog.traits[5]?.id || 'DA_Trait_2',
-            name: s19Catalog.traits[5]?.name || '護衛',
+            traitId: bundledData.catalog.traits[5]?.id || 'DA_Trait_2',
+            name: bundledData.catalog.traits[5]?.name || '護衛',
             count: 2,
             confidence: 0.86,
           },
@@ -255,21 +250,21 @@ function createWebFallbackApi(): TftOverlayApi {
 
   const webPackStatus: DataPackStatus = {
     source: 'bundled',
-    set: s19Current.set,
-    setCode: s19Current.set_code || `TFTSet${s19Current.set}`,
-    titleZhTw: s19Current.title_zh_tw,
-    patch: s19Current.patch,
-    livePatch: s19Current.live_patch || s19Current.patch,
-    dataDragonBuild: s19Current.data_dragon_build || s19Catalog.data_dragon_build,
-    packVersion: s19Current.pack_version || `${s19Current.patch}-${s19Current.checked_on}`,
-    updatedAt: s19Current.updated_at || s19Current.checked_on,
+    set: bundledData.current.set,
+    setCode: bundledData.current.set_code || `TFTSet${bundledData.current.set}`,
+    titleZhTw: bundledData.current.title_zh_tw,
+    patch: bundledData.current.patch,
+    livePatch: bundledData.current.live_patch || bundledData.current.patch,
+    dataDragonBuild: bundledData.current.data_dragon_build || bundledData.catalog.data_dragon_build,
+    packVersion: bundledData.current.pack_version || `${bundledData.current.patch}-${bundledData.current.checked_on}`,
+    updatedAt: bundledData.current.updated_at || bundledData.current.checked_on,
     activeDir: 'S19 (內建快照)',
   };
 
   const webBuildInfo: AppBuildInfo = {
     appVersion: '0.1.0',
     gitSha: 'web-preview',
-    builtAt: s19Current.updated_at || '',
+    builtAt: bundledData.current.updated_at || '',
     repo: 'vbnmzxc9513/tft-mobile-coach',
     releaseTag: 'latest-portable',
     exeName: 'TFT-S19-Coach-Portable.exe',
@@ -296,7 +291,7 @@ function createWebFallbackApi(): TftOverlayApi {
       remote: {
         appVersion: '0.1.0',
         gitSha: 'latest',
-        builtAt: s19Current.updated_at || '',
+        builtAt: bundledData.current.updated_at || '',
         exeName: 'TFT-S19-Coach-Portable.exe',
         sizeBytes: 75855382,
         releaseUrl: 'https://github.com/vbnmzxc9513/tft-mobile-coach/releases/tag/latest-portable',
@@ -492,7 +487,7 @@ function createAndroidNativeApi(): TftOverlayApi {
     setAutoScan: (enabled) => rpc('vision:setAutoScan', { enabled }),
     setShowHud: (visible) => rpc('hud:setVisible', { visible }),
     setPinnedComp: (compId) => rpc('hud:setPinnedComp', { compId }),
-    setTransitionUnits: (unitIds) => rpc('hud:setTransitionUnits', { unitIds }),
+    setTransitionUnits: (unitIds, allowHighlights) => rpc('hud:setTransitionUnits', { unitIds, allowHighlights }),
     updateCalibration: (cal: Partial<HudCalibration>) => rpc('hud:updateCalibration', { cal }),
     testConnection: () => rpc('ai:test'),
     askCoach: (payload: AskCoachPayload) => rpc('ai:ask', { payload }),

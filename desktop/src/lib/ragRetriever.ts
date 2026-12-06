@@ -1,6 +1,7 @@
 import type { LiveStatsBundle, S19DataBundle } from '../types';
 import type { GoldPrEvaluation } from './economyEngine';
 import type { FlexRouteTreeSummary } from './scoringEngine';
+import { getPatchNotes } from '../../electron/patchNotes';
 
 export type RagChunkCategory = 'board_score' | 'next_pick' | 'roadmap' | 'champion' | 'item' | 'rule';
 
@@ -111,7 +112,7 @@ export function retrieveLocalRagContext(params: {
     // 2. Dynamic Next-Pick & Flexible Item Slam Chunk
     const pickLines = routeTree.nextPicks.slice(0, 5).map(
       (p) =>
-        `- ${p.name}（${p.cost}費｜${p.pickTag}）：進牌分 ${p.score}（當下 ${p.nowScore} / 終陣 ${p.endScore}）｜均#${p.avgPlace}｜單刷機率 ${p.rollHitPct}%｜${p.reason}`
+        `- ${p.name}（${p.cost}費｜${p.pickTag}）：進牌分 ${p.score}（當下 ${p.nowScore} / 終陣 ${p.endScore}）｜均#${p.avgPlace}｜${p.guaranteedFirstRefresh ? '解鎖首刷' : p.rollHitPct > 0 ? `單刷機率 ${p.rollHitPct}%` : '商店現有'}｜${p.reason}`
     );
     const itemLines = routeTree.recommendedItems.slice(0, 3).map(
       (it) =>
@@ -176,11 +177,11 @@ export function retrieveLocalRagContext(params: {
     });
   }
 
-  // 5. Static Entity Knowledge Base: Craftable Items + 19.1 Reworks
-  const reworks = s19.rules.item_reworks_19_1 || {};
+  // 5. Craftable items and reworks for the loaded rules patch.
+  const { rulesPatch, reworks, levelEight } = getPatchNotes(s19.rules, s19.current.patch);
   for (const recipe of s19.catalog.craftable_items) {
     const stat = liveStats.items[recipe.id];
-    const reworkNote = reworks[recipe.id] ? `｜19.1改動：${reworks[recipe.id]}` : '';
+    const reworkNote = reworks[recipe.id] ? `｜${rulesPatch} 改動：${reworks[recipe.id]}` : '';
     index.push({
       id: `item-${recipe.id}`,
       category: 'item',
@@ -197,8 +198,8 @@ export function retrieveLocalRagContext(params: {
     id: 'rule-core',
     category: 'rule',
     categoryLabel: '版本規則',
-    title: `Set ${s19.current.set} ${s19.current.patch} 核心規則與經濟節奏`,
-    content: `7升8經驗=${s19.rules.experience.xp_to_next_level['7'] ?? 60} XP（${s19.rules.experience.patch_19_1_change}）；${s19.rules.shop.legendary_pool_note}；目前經濟建議：${goldEvaluation.interestTip} ${goldEvaluation.actionTip}`,
+    title: `Set ${s19.current.set} ${rulesPatch} 核心規則與經濟節奏`,
+    content: `${levelEight}。${s19.rules.shop.legendary_pool_note ?? ''} ${goldEvaluation.interestTip} ${goldEvaluation.actionTip}`,
     keywords: ['經驗', 'xp', '升8', '升等', '利息', '經濟', '金錢', 'pr', '規則'],
     alwaysIncludePriority: 0,
   });

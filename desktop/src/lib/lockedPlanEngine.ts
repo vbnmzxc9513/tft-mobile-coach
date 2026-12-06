@@ -1,5 +1,8 @@
 import type { CompRecommendation } from './compEngine';
 import type { RoadmapStageNode } from './scoringEngine';
+import { withActiveRuleText } from './ruleText';
+import { buildFirstUnlockRefreshAdvice, buildRerollAdvice } from './shopFeasibility';
+import { evaluateUnlockRequirements, filterDecisionShopOffers, getCompCoreIds, resolveDecisionUnlockTasks, type ConfirmedUnlocks, type UnlockTaskResolution } from './unlockState';
 import type { CompGuide, DetectedShopSlot, LiveCompStat, S19DataBundle } from '../types';
 
 export function countUnits(unitIds: readonly string[]): Map<string, number> {
@@ -15,6 +18,8 @@ export interface LockedCompTarget {
   activationLevel: number | null;
   tier: LiveCompStat['tier'] | null;
   units: string[];
+  guide?: CompGuide;
+  strategy?: LiveCompStat['strategy'];
   builds: Array<Pick<LiveCompStat['builds'][number], 'championId' | 'championName' | 'itemIds' | 'items' | 'roleLabel'>>;
 }
 
@@ -24,6 +29,11 @@ export function targetFromGuide(guide: CompGuide, s19: S19DataBundle): LockedCom
   const activationLevel = guide.style.startsWith('84') ? 8 : guide.style.startsWith('速9') ? 9 : null;
   return {
     id: guide.id, name: guide.name, tier: null, teamCode: guide.team_code, activationLevel, units: guide.core_units,
+    guide: {
+      ...guide,
+      stage_plan: Object.fromEntries(Object.entries(guide.stage_plan).map(([stage, text]) =>
+        [stage, withActiveRuleText(text, s19.rules)])),
+    },
     builds: [...guide.carries, ...guide.tanks].map((unit) => ({
       championId: unit.champion_id,
       championName: units.get(unit.champion_id) ?? unit.champion_id,
@@ -49,43 +59,94 @@ export interface LockedPlanInput {
   equippedItemIds: string[];
   s19: S19DataBundle;
   roadmap?: RoadmapStageNode[];
+  confirmedUnlocks?: ConfirmedUnlocks;
+  confirmedOwnedIds?: readonly string[];
+  unlockTasks?: UnlockTaskResolution;
 }
 
 export function computeLockedPlan(input: LockedPlanInput) {
   const { comp, round, level, gold, hp, boardUnitIds, benchUnitIds, shop, componentIds, equippedItemIds, s19 } = input;
-  const core = new Set(comp.builds.length ? comp.builds.map((unit) => unit.championId) : comp.units);
-  const target = new Set(comp.units);
-  const transitions = new Set(input.transitionUnitIds.filter((id) => !core.has(id)));
+  const lateAdditions = new Set(comp.strategy?.lateAdditionIds);
+  const core = new Set(getCompCoreIds(comp));
   const owned = countUnits([...(input.boardCopyIds ?? new Set(boardUnitIds)), ...benchUnitIds]);
-  const names = new Map(s19.catalog.champions.map((unit) => [unit.id, unit.name]));
-  const missingCore = [...core].filter((id) => !owned.has(id)).map((id) => names.get(id) ?? id);
+  const effectiveUnlockTasks = resolveDecisionUnlockTasks(s19.catalog, input.unlockTasks,
+    input.confirmedOwnedIds ?? owned.keys(), shop, input.confirmedUnlocks, round);
+  const unlockRequirement = evaluateUnlockRequirements([...core], effectiveUnlockTasks);
+  const blockedUnit = (id: string) => Boolean(effectiveUnlockTasks.tasks[id]?.blocked);
+  const target = new Set(unlockRequirement.blocked ? [] : comp.units.filter((id) => !blockedUnit(id)));
+  const transitions = new Set(input.transitionUnitIds.filter((id) => !core.has(id) && !blockedUnit(id)));
+  const priorityCore = unlockRequirement.blocked ? new Set<string>() : core;
+  const champions = new Map(s19.catalog.champions.map((unit) => [unit.id, unit]));
+  const nameOf = (id: string) => champions.get(id)?.name ?? id;
+  const missingCore = [...core].filter((id) => !owned.has(id)).map(nameOf);
   const trackedUpgrades = [...owned].filter(([id, count]) =>
     (target.has(id) || transitions.has(id)) && [2, 7, 8].includes(count)
-  ).map(([id, count]) => `${names.get(id) ?? id}差 ${count < 3 ? 3 - count : 9 - count} 張${count < 3 ? '二星' : '三星'}`);
+  ).map(([id, count]) => `${nameOf(id)}差 ${count < 3 ? 3 - count : 9 - count} 張${count < 3 ? '二星' : '三星'}`);
 
+  let remainingGold = gold;
   const shopCopies = new Map<string, number>();
-  const shopPicks = shop.flatMap((slot) => {
+  const prioritizedShop = filterDecisionShopOffers(shop, s19.catalog).filter((slot) => !blockedUnit(slot.championId));
+  prioritizedShop.sort((left, right) => Number(priorityCore.has(right.championId)) - Number(priorityCore.has(left.championId)));
+  const shopPicks = prioritizedShop.flatMap((slot) => {
     const id = slot.championId;
-    if (!id) return [];
-    const copies = (owned.get(id) ?? 0) + (shopCopies.get(id) ?? 0);
-    shopCopies.set(id, (shopCopies.get(id) ?? 0) + 1);
+    if (!id || slot.empty) return [];
+    const alreadyPlanned = shopCopies.get(id) ?? 0;
+    const copies = (owned.get(id) ?? 0) + alreadyPlanned;
     const upgrade = copies === 1 ? '湊對子' : copies === 2 ? '可升二星' : copies === 8 ? '可升三星' : '';
-    const upgradeText = upgrade && shopCopies.get(id)! > 1 ? `連買後${upgrade}` : upgrade;
-    const tag = core.has(id) ? '★ 必買' : transitions.has(id) ? '⚡ 過渡' : target.has(id) ? '陣容補位' : '';
-    if (!tag && !upgrade) return [];
-    return [{ slot: slot.slot, name: slot.name ?? names.get(id) ?? id, tag, upgrade: upgradeText }];
+    const role = priorityCore.has(id) ? '★ 核心' : transitions.has(id) ? '⚡ 過渡'
+      : !target.has(id) ? '' : lateAdditions.has(id) ? '後期補強' : '陣容補位';
+    if (!role && !upgrade) return [];
+
+    const cost = slot.cost ?? champions.get(id)?.cost;
+    let purchaseNote = '';
+    if (remainingGold == null) purchaseNote = '待確認金錢';
+    else if (!cost) purchaseNote = '待確認價格';
+    else if (remainingGold < cost) purchaseNote = `預算差 ${cost - remainingGold} 金`;
+    else {
+      remainingGold -= cost;
+      shopCopies.set(id, alreadyPlanned + 1);
+    }
+    return [{
+      slot: slot.slot, name: slot.name ?? nameOf(id),
+      tag: priorityCore.has(id) && !purchaseNote ? '★ 必買' : role,
+      upgrade: purchaseNote ? '' : upgrade && alreadyPlanned ? `連買後${upgrade}` : upgrade,
+      purchaseNote,
+    }];
   });
-  const skip = [...new Set(shop.filter((slot) => slot.championId && !shopPicks.some((pick) => pick.slot === slot.slot))
-    .map((slot) => slot.name ?? names.get(slot.championId!) ?? slot.championId!))];
+  const skip = [...new Set(prioritizedShop.filter((slot) => !shopPicks.some((pick) => pick.slot === slot.slot))
+    .map((slot) => slot.name ?? nameOf(slot.championId!)))];
 
   const equipment = planEquipment(comp, s19, componentIds, equippedItemIds, hp);
-  const milestones = planMilestones(input, equipment);
+  const stage = round == null ? null : Math.min(Number(round[0]), 5);
+  const milestones = planMilestones(input, equipment, stage);
+  const guide = comp.guide && {
+    conditions: comp.guide.conditions,
+    recommendedAugments: comp.guide.recommended_augments,
+    unlocks: comp.guide.unlock_targets.map((id) => {
+      const champion = champions.get(id);
+      const unlock = champion?.unlock;
+      return {
+        id,
+        name: champion?.name ?? id,
+        conditions: [unlock?.required_level ? `Lv${unlock.required_level}+` : '',
+          ...unlock?.conditions.map((condition) => condition.description) ?? []].filter(Boolean).join(' · '),
+      };
+    }),
+  };
 
-  let action: string;
-  if (hp != null && hp <= 35) {
+  const visibleUnlocks = new Map(Object.entries(effectiveUnlockTasks.statuses));
+  let action: string | null;
+  if (level != null && comp.activationLevel != null && comp.activationLevel <= 7 && level >= comp.activationLevel && comp.strategy) {
+    action = buildRerollAdvice({
+      targetIds: comp.strategy.rerollTargetIds.filter((id) => !blockedUnit(id)),
+      s19, level, gold, hp, owned, unlocks: visibleUnlocks,
+    });
+  } else if (hp != null && hp <= 35) {
     action = `血量偏低（HP ${hp}），別硬存 50 金。${level != null && comp.activationLevel != null && level >= comp.activationLevel
       ? '用現有金幣 D 牌補核心或前排二星，優先止血。'
       : '有預算就拉等補前排，或先 D 牌找二星止血。'}`;
+  } else if (stage != null && comp.guide?.stage_plan[String(stage)]) {
+    action = null;
   } else if (round?.startsWith('1-')) {
     action = '開局先留對子和低費前排，等商店自然刷新。';
   } else if (round == null || level == null || gold == null) {
@@ -103,6 +164,12 @@ export function computeLockedPlan(input: LockedPlanInput) {
       : `先存錢並用過渡牌穩住，準備升 ${comp.activationLevel} 等啟動。`;
   }
 
+  if (unlockRequirement.blocked) action = `${unlockRequirement.blockingReasons.join('；')}。請選擇可行替代路線，停止為此核心花錢刷新。`;
+  else {
+    action = buildFirstUnlockRefreshAdvice(unlockRequirement.pendingIds, s19, level, gold, visibleUnlocks) ?? action;
+    if (unlockRequirement.reasons.length && (action != null || input.unlockTasks)) action = `${unlockRequirement.reasons.join('；')}。${action ?? ''}`;
+  }
+
   return {
     action,
     shopPicks,
@@ -113,6 +180,7 @@ export function computeLockedPlan(input: LockedPlanInput) {
     itemPlan: equipment.nextItem,
     equipment: equipment.loadouts,
     milestones,
+    guide,
   };
 }
 
@@ -132,23 +200,31 @@ function planEquipment(
     const observed = (finished.get(id) ?? 0) > 0;
     if (observed) finished.set(id, finished.get(id)! - 1);
     const parts = recipe?.components ?? [];
-    const missing = [...countUnits(parts)].flatMap(([part, needed]) =>
-      Array<string>(Math.max(0, needed - (components.get(part) ?? 0))).fill(componentNames.get(part) ?? part));
     return {
       id, name: build.items?.[index] ?? recipe?.name ?? id,
       recipe: parts.map((part) => componentNames.get(part) ?? part),
-      missing, observed,
-      canCraft: Boolean(recipe) && missing.length === 0 && !observed,
+      missing: [] as string[],
+      observed,
+      canCraft: false,
     };
   }));
   // Prefer the first item on each role before filling its second or third slot.
   const itemCount = Math.max(0, ...itemsByBuild.map((items) => items.length));
   const priorities = Array.from({ length: itemCount }, (_, index) =>
     itemsByBuild.flatMap((items, buildIndex) => items[index]
-      ? [{ ...items[index], holder: builds[buildIndex].championName }] : [])
-  ).flat().filter((item) => item.recipe.length > 0 && !item.observed);
-  const next = priorities.find((item) => item.canCraft)
-    ?? priorities.slice().sort((a, b) => a.missing.length - b.missing.length)[0];
+      ? [{ item: items[index], holder: builds[buildIndex].championName }] : [])
+  ).flat().filter(({ item }) => item.recipe.length > 0 && !item.observed);
+  for (const { item } of priorities) {
+    const needed = countUnits(recipes.get(item.id)!.components);
+    item.missing = [...needed].flatMap(([part, count]) =>
+      Array<string>(Math.max(0, count - (components.get(part) ?? 0))).fill(componentNames.get(part) ?? part));
+    item.canCraft = item.missing.length === 0;
+    if (item.canCraft) {
+      for (const [part, count] of needed) components.set(part, components.get(part)! - count);
+    }
+  }
+  const next = priorities.find(({ item }) => item.canCraft)
+    ?? priorities.slice().sort((a, b) => a.item.missing.length - b.item.missing.length)[0];
   return {
     loadouts: builds.map((build, index) => ({
       championId: build.championId,
@@ -157,13 +233,12 @@ function planEquipment(
       items: itemsByBuild[index],
     })),
     nextItem: next
-      ? `${next.holder} · ${next.name}${next.canCraft ? `可合（${next.recipe.join('＋')}）` : `（缺 ${next.missing.join('、')}）`}`
+      ? `${next.holder} · ${next.item.name}${next.item.canCraft ? `可合（${next.item.recipe.join('＋')}）` : `（缺 ${next.item.missing.join('、')}）`}`
       : '沒有待合的核心推薦裝備',
   };
 }
 
-function planMilestones(input: LockedPlanInput, equipment: ReturnType<typeof planEquipment>) {
-  const current = input.round ? Number(input.round[0]) : null;
+function planMilestones(input: LockedPlanInput, equipment: ReturnType<typeof planEquipment>, current: number | null) {
   const level = input.comp.activationLevel;
   const reroll = level != null && level <= 7;
   const carry = equipment.loadouts.find((build) => build.role.includes('主C')) ?? equipment.loadouts[0];
@@ -178,16 +253,17 @@ function planMilestones(input: LockedPlanInput, equipment: ReturnType<typeof pla
     { stage: 5, target: level === 9 ? 'Lv9 啟動' : 'Lv8–9 補上限', goal: '補核心星級、高費支援與缺少的羈絆', gear: '補完主 C／主坦配置，再分減抗、減療等功能裝' },
   ];
   return plan.map((fallback) => {
-    const guide = input.roadmap?.find((node) => node.stage === fallback.stage);
+    const roadmap = input.roadmap?.find((node) => node.stage === fallback.stage);
+    const guideNote = input.comp.guide?.stage_plan[String(fallback.stage)];
     return {
       ...fallback,
-      target: guide?.targetLevelLabel ?? fallback.target,
-      goal: guide?.headline ?? fallback.goal,
-      detail: guide?.detail,
-      units: guide?.keyUnits.map((unit) => unit.name).join('、'),
-      unlocks: guide?.unlockReminders ?? [],
-      state: current == null ? 'unverified' : Math.min(current, 5) === fallback.stage ? 'current'
-        : Math.min(current, 5) > fallback.stage ? 'past' : 'upcoming',
+      target: guideNote ? null : roadmap?.targetLevelLabel ?? fallback.target,
+      goal: guideNote || roadmap?.headline || fallback.goal,
+      detail: roadmap?.detail,
+      units: roadmap?.keyUnits.map((unit) => unit.name).join('、'),
+      unlocks: roadmap?.unlockReminders ?? [],
+      state: current == null ? 'unverified' : current === fallback.stage ? 'current'
+        : current > fallback.stage ? 'past' : 'upcoming',
     };
   });
 }
@@ -201,14 +277,13 @@ export function rankPivotRoutes(
 ) {
   if (!enabled) return [];
   const owned = new Set([...boardUnitIds, ...benchUnitIds]);
-  return routes.filter((route) => route.comp.id !== pinnedId).map((route) => {
+  return routes.filter((route) => route.comp.id !== pinnedId && route.windowStatus !== 'too_late').map((route) => {
     const reusable = new Set([...route.comp.units, ...route.transitionBoard.units.map((unit) => unit.championId)]);
     const kept = [...owned].filter((id) => reusable.has(id)).length;
     const retention = owned.size ? Math.round(100 * kept / owned.size) : null;
     return { route, kept, retention };
   }).sort((a, b) => {
-    const fit = (entry: typeof a) => entry.route.score + (entry.retention ?? 0) * 0.2
-      - (entry.route.windowStatus === 'too_late' ? 20 : 0);
+    const fit = (entry: typeof a) => entry.route.score + (entry.retention ?? 0) * 0.2;
     return fit(b) - fit(a);
   }).slice(0, 3);
 }

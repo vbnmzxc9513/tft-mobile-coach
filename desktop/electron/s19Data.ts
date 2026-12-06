@@ -1,6 +1,7 @@
 import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import type { RuleTextRules } from './ruleText';
 
 export interface DataPackManifest {
   set: number;
@@ -74,7 +75,7 @@ export interface S19Bundle {
     augments: Array<{ id: string; name: string; description: string; image: string }>;
     encounters: Array<{ id: string; name: string }>;
   };
-  rules: Record<string, unknown>;
+  rules: Record<string, unknown> & RuleTextRules;
   comps: {
     set: number;
     patch: string;
@@ -231,16 +232,17 @@ export function getActiveDataPackStatus(): DataPackStatus {
   const activeDir = cachedDir || resolveS19Dir();
   const hotDir = getHotDataPackDir();
   const c = bundle.current;
-  const setNum = Number(c.set) || 19;
+  const setNum = Number(c.set) || bundle.catalog.set;
+  const patch = c.patch || bundle.catalog.patch;
   return {
     source: path.resolve(activeDir) === path.resolve(hotDir) ? 'hot_update' : 'bundled',
     set: setNum,
     setCode: c.set_code || `TFTSet${setNum}`,
-    titleZhTw: c.title_zh_tw || `Set ${setNum}`,
-    patch: c.patch || '19.1',
-    livePatch: c.live_patch || c.patch || '19.1',
+    titleZhTw: c.title_zh_tw || bundle.catalog.title_zh_tw || `Set ${setNum}`,
+    patch,
+    livePatch: c.live_patch || patch,
     dataDragonBuild: c.data_dragon_build || bundle.catalog.data_dragon_build || 'unknown',
-    packVersion: c.pack_version || `${c.patch}-${c.checked_on}`,
+    packVersion: c.pack_version || `${patch}-${c.checked_on}`,
     updatedAt: c.updated_at || c.checked_on || '',
     activeDir,
   };

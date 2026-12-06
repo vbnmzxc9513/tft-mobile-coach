@@ -136,7 +136,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
           </button>
           <button
             className="chip"
-            onClick={() => void onSendMessage('我現在這套散件和階段，推薦哪 2 套 S19 19.1 定陣方向？請說明要解鎖哪些英雄。', 'comp_direction')}
+            onClick={() => void onSendMessage('依目前版本、散件和階段，推薦哪 2 套定陣方向？請說明要解鎖哪些英雄。', 'comp_direction')}
             disabled={isLoading}
           >
             <Sparkles size={12} /> 依散件定陣
@@ -162,7 +162,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
         {messages.length === 0 ? (
           <div className="card" style={{ color: '#cbd5e1', fontSize: 12 }}>
             <div style={{ fontWeight: 700, color: '#f5c451', marginBottom: 6 }}>
-              S19 稜鏡巡演（19.1）即時教練已就緒
+              即時教練已就緒
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 11.5, color: '#94a3b8' }}>
               <div>• 按 <span className="hotkey-kbd">Alt+S</span> 直接擷取 TFT 視窗並分析當回合動作</div>
@@ -186,7 +186,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
 
         {isLoading && (
           <div className="msg-bubble assistant" style={{ color: '#f5c451' }}>
-            正在分析盤面與 S19 19.1 資料…
+            正在分析盤面與當前版本資料…
           </div>
         )}
         <div ref={endRef} />

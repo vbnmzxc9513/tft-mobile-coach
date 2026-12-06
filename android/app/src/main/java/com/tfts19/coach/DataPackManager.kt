@@ -6,109 +6,102 @@ import okhttp3.Request
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeParseException
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-class DataPackManager(private val context: Context) {
+class DataPackManager internal constructor(
+    private val filesDir: File,
+    private val readAsset: (String) -> ByteArray
+) {
+    constructor(context: Context) : this(
+        context.filesDir, { assetPath -> context.assets.open(assetPath).use { it.readBytes() } }
+    )
+
     private val http = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .build()
 
     private val hotDir: File
-        get() = File(context.filesDir, "s19-pack")
+        get() = File(filesDir, "s19-pack")
 
-    private fun readTextAsset(assetPath: String): String {
-        return context.assets.open(assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
-    }
+    private fun readTextAsset(assetPath: String): String = readAsset(assetPath).toString(Charsets.UTF_8)
 
     companion object {
         private val packLock = Any()
         private val updateLock = Any()
-        private val packFilename = Regex("[A-Za-z0-9][A-Za-z0-9._-]*\\.json")
     }
 
-    private val previousDir get() = File(context.filesDir, "s19-pack-previous")
-    private val bundledManifest by lazy { JSONObject(readTextAsset("S19/current.json")) }
+    private val previousDir get() = File(filesDir, "s19-pack-previous")
+    private val bundledPack by lazy { ActivePack(PackManifest(readTextAsset("S19/current.json"))) }
 
-    private fun hasCompleteHotPack(): Boolean {
-        if (!hotDir.exists() && previousDir.exists()) {
-            check(previousDir.renameTo(hotDir)) { "無法復原上一份資料包" }
-        }
-        val currentFile = File(hotDir, "current.json")
-        if (!currentFile.exists()) return false
+    private data class ActivePack(
+        val manifest: PackManifest,
+        val hotFiles: Map<String, ByteArray>? = null,
+        val hotPackError: String? = null
+    )
+
+    private fun getActivePack(): ActivePack {
         return try {
-            val cur = JSONObject(currentFile.readText(Charsets.UTF_8))
-            if (cur.optString("updated_at") < bundledManifest.optString("updated_at")) return false
-            val required = listOf(
-                cur.optString("catalog", "19.1-catalog.json"),
-                cur.optString("rules", "19.1-rules.json"),
-                cur.optString("comps", "19.1-comps.json"),
-                cur.optString("live_stats", "19.1-live-stats.json"),
-                cur.optString("fingerprints", "19.1-fingerprints.json")
-            )
-            (required + listOfNotNull(cur.optString("vision_config").takeIf { it.isNotBlank() }))
-                .all { packFilename.matches(it) && File(hotDir, it).isFile }
-        } catch (_: Exception) {
-            false
+            if (!hotDir.exists() && previousDir.exists()) {
+                check(previousDir.renameTo(hotDir)) { "無法復原上一份資料包" }
+            }
+            if (!hotDir.exists()) return bundledPack
+
+            val manifest = PackManifest(File(hotDir, "current.json").readText(Charsets.UTF_8))
+            if (manifest.updated < bundledPack.manifest.updated) return bundledPack
+
+            val hotFiles = manifest.files.values.associateWith { name ->
+                File(hotDir, name).readBytes().also { manifest.checkHash(name, it) }
+            }
+            ActivePack(manifest, hotFiles)
+        } catch (e: Exception) {
+            bundledPack.copy(hotPackError = e.message ?: "無法讀取熱更新資料包")
         }
     }
 
-    private fun readPackFile(fileName: String): String {
-        val hotFile = File(hotDir, fileName)
-        if (hasCompleteHotPack() && hotFile.exists()) {
-            return hotFile.readText(Charsets.UTF_8)
-        }
-        return readTextAsset("S19/$fileName")
+    private fun ActivePack.readJson(field: String): JSONObject? {
+        val name = manifest.files[field] ?: return null
+        val bytes = hotFiles?.getValue(name) ?: readAsset("S19/$name").also { manifest.checkHash(name, it) }
+        return JSONObject(bytes.toString(Charsets.UTF_8))
     }
-
-    private fun getCurrentManifest(): JSONObject = JSONObject(readPackFile("current.json"))
 
     fun getS19BundleJson(): JSONObject = synchronized(packLock) {
-        val current = getCurrentManifest()
-        val catalogFile = current.optString("catalog", "19.1-catalog.json")
-        val rulesFile = current.optString("rules", "19.1-rules.json")
-        val compsFile = current.optString("comps", "19.1-comps.json")
-
+        val pack = getActivePack()
         JSONObject().apply {
-            put("current", current)
-            put("catalog", JSONObject(readPackFile(catalogFile)))
-            put("rules", JSONObject(readPackFile(rulesFile)))
-            put("comps", JSONObject(readPackFile(compsFile)))
+            put("current", JSONObject(pack.manifest.raw))
+            put("catalog", pack.readJson("catalog"))
+            put("rules", pack.readJson("rules"))
+            put("comps", pack.readJson("comps"))
         }
     }
 
     fun getLiveStatsJson(): JSONObject = synchronized(packLock) {
-        val current = getCurrentManifest()
-        val liveStatsFile = current.optString("live_stats", "19.1-live-stats.json")
-        JSONObject(readPackFile(liveStatsFile))
+        requireNotNull(getActivePack().readJson("live_stats"))
     }
 
     fun getVisualFingerprintsJson(): JSONObject? = synchronized(packLock) {
-        try {
-            val current = getCurrentManifest()
-            val fpFile = current.optString("fingerprints", "19.1-fingerprints.json")
-            JSONObject(readPackFile(fpFile))
-        } catch (_: Exception) {
-            null
-        }
+        runCatching { getActivePack().readJson("fingerprints") }.getOrNull()
     }
 
     fun getVisionConfigJson(): JSONObject? = synchronized(packLock) {
-        try {
-            val current = getCurrentManifest()
-            val cfgFile = current.optString("vision_config", "vision-config.json")
-            JSONObject(readPackFile(cfgFile))
-        } catch (_: Exception) {
-            null
-        }
+        runCatching { getActivePack().readJson("vision_config") }.getOrNull()
     }
 
     fun getStatusJson(): JSONObject = synchronized(packLock) {
-        val isHot = hasCompleteHotPack()
-        val current = getCurrentManifest()
+        getActivePack().statusJson()
+    }
+
+    private fun ActivePack.statusJson(): JSONObject {
+        val isHot = hotFiles != null
+        val current = manifest.json
         val setNum = current.optInt("set", 19)
-        val patch = current.optString("patch", "19.1")
-        JSONObject().apply {
+        val patch = manifest.patch
+        return JSONObject().apply {
             put("source", if (isHot) "hot_update" else "bundled")
             put("set", setNum)
             put("setCode", current.optString("set_code", "TFTSet$setNum"))
@@ -116,9 +109,10 @@ class DataPackManager(private val context: Context) {
             put("patch", patch)
             put("livePatch", current.optString("live_patch", patch))
             put("dataDragonBuild", current.optString("data_dragon_build", ""))
-            put("packVersion", current.optString("pack_version", "$patch-${current.optString("checked_on", "")}"))
-            put("updatedAt", current.optString("updated_at", current.optString("checked_on", "")))
+            put("packVersion", manifest.version)
+            put("updatedAt", manifest.updatedAt)
             put("activeDir", if (isHot) hotDir.absolutePath else "assets/S19 (內建快照)")
+            put("hotPackError", hotPackError)
         }
     }
 
@@ -141,45 +135,29 @@ class DataPackManager(private val context: Context) {
 
     fun checkAndHotUpdate(baseUrlRaw: String, force: Boolean): JSONObject = synchronized(updateLock) {
         val baseUrl = baseUrlRaw.trim().trimEnd('/')
-        val currentStatus = getStatusJson()
-        val localVersion = currentStatus.optString("packVersion", "")
-        val stagingDir = File(context.filesDir, "s19-pack-staging")
+        val localPack = synchronized(packLock) { getActivePack() }
+        val currentStatus = localPack.statusJson()
+        val localManifest = localPack.manifest
+        val stagingDir = File(filesDir, "s19-pack-staging")
         try {
-            val remoteManifestRaw = fetchString("$baseUrl/current.json")
-            val remoteManifest = JSONObject(remoteManifestRaw)
-            val remoteVersion = remoteManifest.optString("pack_version", "")
-            val localManifest = synchronized(packLock) { getCurrentManifest() }
-            if (remoteManifest.optString("updated_at") < localManifest.optString("updated_at") ||
-                (!force && remoteManifest.toString() == localManifest.toString())) {
+            val remoteManifest = PackManifest(fetchString("$baseUrl/current.json"))
+            val remoteVersion = remoteManifest.version
+            if (remoteManifest.updated < localManifest.updated ||
+                (!force && localPack.hotPackError == null && remoteManifest.json.toString() == localManifest.json.toString())) {
                 return@synchronized JSONObject().apply {
                     put("status", "up_to_date")
-                    put("message", "資料包已是最新版本（$localVersion）")
+                    put("message", "資料包已是最新版本（${localManifest.version}）")
                     put("pack", currentStatus)
                     put("remotePackVersion", remoteVersion)
                 }
             }
 
-            val fileNames = mutableListOf(
-                remoteManifest.optString("catalog", "19.1-catalog.json"),
-                remoteManifest.optString("rules", "19.1-rules.json"),
-                remoteManifest.optString("comps", "19.1-comps.json"),
-                remoteManifest.optString("live_stats", "19.1-live-stats.json"),
-                remoteManifest.optString("fingerprints", "19.1-fingerprints.json")
-            )
-            val visionCfgFile = remoteManifest.optString("vision_config", "")
-            if (visionCfgFile.isNotBlank()) fileNames.add(visionCfgFile)
-            val uniqueFiles = fileNames.distinct()
-
             check(stagingDir.deleteRecursively() && stagingDir.mkdirs()) { "無法建立資料包暫存區" }
 
-            File(stagingDir, "current.json").writeText(remoteManifestRaw, Charsets.UTF_8)
-            for (name in uniqueFiles) {
-                require(packFilename.matches(name) && name != "current.json") { "無效的資料包檔名" }
-                val expected = remoteManifest.getJSONObject("sha256").getString(name)
+            File(stagingDir, "current.json").writeText(remoteManifest.raw, Charsets.UTF_8)
+            for (name in remoteManifest.files.values) {
                 val bytes = fetchBytes("$baseUrl/$name")
-                val actual = MessageDigest.getInstance("SHA-256").digest(bytes)
-                    .joinToString("") { "%02x".format(it) }
-                require(actual.equals(expected, ignoreCase = true)) { "$name SHA-256 不符" }
+                remoteManifest.checkHash(name, bytes)
                 JSONObject(bytes.toString(Charsets.UTF_8))
                 File(stagingDir, name).writeBytes(bytes)
             }
@@ -266,5 +244,53 @@ class DataPackManager(private val context: Context) {
             if (!res.isSuccessful) throw RuntimeException("HTTP ${res.code}")
             return res.body?.bytes() ?: throw RuntimeException("Empty response")
         }
+    }
+}
+
+private class PackManifest(val raw: String) {
+    val json = JSONObject(raw)
+    val patch = (json.opt("patch") as? String).orEmpty()
+    val version = json.optString("pack_version").ifBlank { "$patch-${json.optString("checked_on")}" }
+    val updatedAt = json.optString("updated_at").ifBlank { json.optString("checked_on") }
+    val updated: Instant = try {
+        Instant.parse(updatedAt)
+    } catch (_: DateTimeParseException) {
+        LocalDate.parse(updatedAt).atStartOfDay().toInstant(ZoneOffset.UTC)
+    }
+    private val hashes = json.getJSONObject("sha256")
+    val files: Map<String, String> = buildMap {
+        require(patch.isNotBlank()) { "資料包缺少版號" }
+        val names = mutableSetOf("current.json")
+        for ((field, suffix) in fields) {
+            val fallback = if (field == "vision_config") "vision-config.json" else "$patch-$suffix.json"
+            val name = if (json.has(field)) json.opt(field) as? String
+                else fallback.takeIf { field != "vision_config" || hashes.has(it) }
+            if (!json.has(field) && name == null) continue
+            require(name != null && packFilename.matches(name) &&
+                !windowsDevice.matches(name.substringBefore('.')) &&
+                names.add(name.lowercase(Locale.ROOT))) { "無效或重複的資料包檔名（$field）" }
+            require((hashes.opt(name) as? String)?.matches(sha256) == true) { "$name 缺少有效的 SHA-256" }
+            put(field, name)
+        }
+    }
+
+    fun checkHash(name: String, bytes: ByteArray) {
+        val actual = MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it) }
+        require(actual.equals(hashes.getString(name), ignoreCase = true)) { "$name SHA-256 不符" }
+    }
+
+    companion object {
+        private val packFilename = Regex("[A-Za-z0-9][A-Za-z0-9._-]*\\.json")
+        private val windowsDevice = Regex("CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", RegexOption.IGNORE_CASE)
+        private val sha256 = Regex("[A-Fa-f0-9]{64}")
+        private val fields = mapOf(
+            "catalog" to "catalog",
+            "rules" to "rules",
+            "comps" to "comps",
+            "live_stats" to "live-stats",
+            "fingerprints" to "fingerprints",
+            "vision_config" to "vision-config"
+        )
     }
 }

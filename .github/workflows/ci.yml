@@ -17,6 +17,8 @@ jobs:
         run: python3 S18/validate_snapshot.py
       - name: Validate S19 Prismatic Tour snapshot
         run: python3 S19/validate_snapshot.py
+      - name: Test S19 snapshot validation and stats generation
+        run: python3 -m unittest discover -s S19 -p 'test_*.py'
 
   build-desktop-windows:
     runs-on: windows-latest
@@ -36,3 +38,6 @@ jobs:
       - name: Test coaching, readout and OCR
         working-directory: desktop
         run: npm test
+      - name: Test real desktop shop captures with NativeImage
+        working-directory: desktop
+        run: npm run test:vision:fixtures

@@ -1,3 +1,5 @@
+import type { CompStrategy } from '../electron/compStrategy';
+
 export type AiProvider = 'gemini' | 'openai';
 export type TierGrade = 'S' | 'A' | 'B' | 'C' | 'D';
 
@@ -5,6 +7,17 @@ export interface HudCalibration {
   shopYOffset: number;
   augmentYOffset: number;
   showBoxes: boolean;
+  regions?: Record<string, NormalizedBox>;
+  captureMode?: 'window' | 'screen';
+  screenRegions?: Record<string, NormalizedBox>;
+}
+
+export interface CalibrationCapture {
+  captureMode: 'window' | 'screen';
+  imageDataUrl: string;
+  width: number;
+  height: number;
+  boxes: Record<string, NormalizedBox>;
 }
 
 export interface OverlayConfig {
@@ -163,13 +176,13 @@ export interface S19Rules {
   patch: string;
   checked_on: string;
   shop: {
+    cost_order?: number[];
     slot_odds_percent_by_level: Record<string, number[]>;
     pool_copies_per_champion: Record<string, number>;
     legendary_pool_note: string;
   };
   experience: {
     xp_to_next_level: Record<string, number>;
-    patch_19_1_change: string;
   };
   set_mechanics: {
     unlockables: {
@@ -182,7 +195,6 @@ export interface S19Rules {
       rule_zh_tw: string;
     };
   };
-  item_reworks_19_1: Record<string, string>;
   stage_decision_guide: StageGuideItem[];
   economy_benchmarks?: EconomyBenchmarksConfig;
   riot_policy_note: string;
@@ -306,6 +318,7 @@ export interface LiveCompStat extends RankedMetrics {
   unitNames: string[];
   builds: CompBuildUnit[];
   supportUnits: CompSupportUnit[];
+  strategy?: CompStrategy;
 }
 
 export interface LiveStatsBundle {
@@ -417,6 +430,8 @@ export interface DetectedBenchSlot {
 }
 
 export interface LiveDetectionFrame {
+  captureMode?: 'window' | 'screen';
+  hudViewport?: NormalizedBox | null;
   timestamp: number;
   sourceName: string;
   tftWindowFound: boolean;
@@ -583,8 +598,11 @@ export interface TftOverlayApi {
   setAutoScan: (enabled: boolean) => Promise<OverlayConfig>;
   setShowHud: (visible: boolean) => Promise<OverlayConfig>;
   setPinnedComp: (compId: string | null) => Promise<OverlayConfig>;
-  setTransitionUnits: (unitIds: string[]) => Promise<boolean>;
+  setTransitionUnits: (unitIds: string[], allowHighlights?: boolean) => Promise<boolean>;
   updateCalibration: (cal: Partial<HudCalibration>) => Promise<OverlayConfig>;
+  captureCalibration?: (mode?: 'window' | 'screen') => Promise<CalibrationCapture>;
+  setHudShopScores?: (scores: import('../electron/visionEngine').HudShopScores) => Promise<void>;
+  onHudShopScores?: (callback: (scores: import('../electron/visionEngine').HudShopScores) => void) => () => void;
   testConnection: () => Promise<string>;
   askCoach: (payload: AskCoachPayload) => Promise<string>;
   transcribeAudio: (payload: { audioBase64: string; mimeType: string }) => Promise<string>;
@@ -595,6 +613,7 @@ export interface TftOverlayApi {
   hideWindow: () => Promise<void>;
   quitApp: () => Promise<void>;
   copyText: (text: string) => Promise<boolean>;
+  onCompactModeChanged?: (cb: (compact: boolean) => void) => () => void;
   onClickThroughChanged: (cb: (enabled: boolean) => void) => () => void;
   onHotkeyCapture: (cb: (payload: OverlayHotkeyCaptureEvent) => void) => () => void;
   onHotkeyBugReport: (cb: () => void) => () => void;

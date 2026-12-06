@@ -30,7 +30,8 @@ import { HudCalibration, loadConfig, OverlayConfig, readLowSpecModeEarly, saveCo
 import { checkAndUpdateDataPack } from './dataPackService';
 import { loadLiveStats, refreshLiveStats } from './liveStatsService';
 import { getActiveDataPackStatus, loadS19Bundle } from './s19Data';
-import { LiveDetectionFrame, pickBestTftCaptureSource, runLiveScreenDetection } from './visionEngine';
+import { LiveDetectionFrame, localVisionMatcher, pickBestTftCaptureSource, pickPrimaryScreen, runLiveScreenDetection, unavailableDetection } from './visionEngine';
+import type { HudShopScores } from './visionEngine';
 
 // Zero-VRAM optimization for older 2GB GPUs (e.g. GTX 950): disable Electron GPU process
 // so the overlay uses software rendering and leaves 100% of GPU/VRAM for TFT.
@@ -48,6 +49,8 @@ let scanTimer: NodeJS.Timeout | null = null;
 let scanInFlight: Promise<LiveDetectionFrame | null> | null = null;
 let lastDetection: LiveDetectionFrame | null = null;
 let transitionUnitIds: Set<string> = new Set();
+// Wait for the strategy check before decorating a restored or newly pinned route.
+let allowPinnedHighlights = false;
 
 const IS_DEV =
   !app.isPackaged &&
@@ -81,7 +84,7 @@ function broadcast(channel: string, payload: unknown): void {
 }
 
 function getPinnedUnitIds(cfg: OverlayConfig): Set<string> {
-  if (!cfg.pinnedCompId) return new Set();
+  if (!allowPinnedHighlights || !cfg.pinnedCompId) return new Set();
   const stats = loadLiveStats();
   const liveMatch = stats.liveComps.find((c) => c.id === cfg.pinnedCompId);
   if (liveMatch) return new Set(liveMatch.builds.length ? liveMatch.builds.map((build) => build.championId) : liveMatch.units);
@@ -97,7 +100,7 @@ function publishDetection(frame: LiveDetectionFrame, cfg: OverlayConfig): LiveDe
     shop: frame.shop.map((slot) => ({
       ...slot,
       inPinnedComp: Boolean(cfg.pinnedCompId && slot.championId && pinned.has(slot.championId)),
-      inTransitionPick: Boolean(cfg.pinnedCompId && slot.championId &&
+      inTransitionPick: Boolean(allowPinnedHighlights && cfg.pinnedCompId && slot.championId &&
         !pinned.has(slot.championId) && transitionUnitIds.has(slot.championId)),
     })),
   };
@@ -116,6 +119,8 @@ function performAutoScan(): Promise<LiveDetectionFrame | null> {
   }).catch((err: unknown) => {
     console.error('Auto-scan error:', err);
     appendDiagnosticLog('error', `Auto-scan error: ${err instanceof Error ? err.message : String(err)}`);
+    lastDetection = unavailableDetection();
+    broadcast('vision:detection', lastDetection);
     return null;
   }).finally(() => { scanInFlight = null; });
   return scanInFlight;
@@ -128,10 +133,13 @@ function restartAutoScanLoop(): void {
   }
   const cfg = loadConfig();
   if (!cfg.autoScanEnabled) return;
+  // Keep the extra pixels needed for desktop HUD digits without increasing
+  // the capture pixel rate in low-spec mode.
+  const interval = cfg.lowSpecMode ? Math.max(2800, cfg.scanIntervalMs) : cfg.scanIntervalMs;
   void performAutoScan();
   scanTimer = setInterval(() => {
     void performAutoScan();
-  }, cfg.scanIntervalMs);
+  }, interval);
 }
 
 function setClickThroughState(enabled: boolean): void {
@@ -152,12 +160,29 @@ function setClickThroughState(enabled: boolean): void {
 
 function toggleVisibility(): void {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  if (mainWindow.isVisible()) {
+  if (mainWindow.isVisible() && !mainWindow.isMinimized() && !isCompact) {
     mainWindow.hide();
   } else {
-    mainWindow.show();
-    if (!isClickThrough) mainWindow.focus();
+    revealControlPanel();
   }
+}
+
+function revealControlPanel(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (isCompact) setCompactModeState(false);
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  setClickThroughState(false);
+  const area = screen.getDisplayMatching(mainWindow.getBounds()).workArea;
+  const bounds = mainWindow.getBounds();
+  const width = Math.min(bounds.width, area.width);
+  const height = Math.min(bounds.height, area.height);
+  mainWindow.setBounds({
+    x: Math.max(area.x, Math.min(bounds.x, area.x + area.width - width)),
+    y: Math.max(area.y, Math.min(bounds.y, area.y + area.height - height)),
+    width, height,
+  });
+  mainWindow.show();
+  mainWindow.focus();
 }
 
 function updateHudVisibility(visible: boolean): void {
@@ -169,37 +194,42 @@ function updateHudVisibility(visible: boolean): void {
   }
 }
 
-async function captureTftScreen(onlyTft = false): Promise<{ imageDataUrl: string; sourceName: string }> {
+async function captureTftImage(onlyTft = false, maxWidth = 1600, maxHeight = 900, forceScreen = false) {
   const display = screen.getPrimaryDisplay();
-  const targetWidth = Math.min(1600, display.size.width);
-  const targetHeight = Math.min(900, display.size.height);
+  const targetWidth = Math.min(maxWidth, display.size.width);
+  const targetHeight = Math.min(maxHeight, display.size.height);
 
-  const wasVisible = Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible());
-  if (wasVisible && mainWindow) {
-    mainWindow.setOpacity(0);
-    await new Promise((r) => setTimeout(r, 80));
-  }
+  const panel = mainWindow?.isVisible() ? mainWindow : null;
+  const overlay = forceScreen && hudWindow?.isVisible() ? hudWindow : null;
+  const hudOpacity = overlay?.getOpacity();
+  panel?.setOpacity(0);
+  overlay?.setOpacity(0);
 
   try {
+    if (panel || overlay) await new Promise((r) => setTimeout(r, 80));
     const sources = await desktopCapturer.getSources({
-      types: ['window', 'screen'],
+      types: forceScreen ? ['screen'] : ['window', 'screen'],
       thumbnailSize: { width: targetWidth, height: targetHeight },
       fetchWindowIcons: false,
     });
 
-    const { chosen, tftWindowFound } = pickBestTftCaptureSource(sources);
-    if (!chosen || (onlyTft && !tftWindowFound)) throw new Error('找不到可擷取的遊戲視窗。');
-
-    const jpegBuffer = chosen.thumbnail.toJPEG(82);
-    return {
-      imageDataUrl: `data:image/jpeg;base64,${jpegBuffer.toString('base64')}`,
-      sourceName: chosen.name,
-    };
-  } finally {
-    if (wasVisible && mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.setOpacity(loadConfig().opacity);
+    const { chosen: detected, tftWindowFound } = pickBestTftCaptureSource(sources);
+    const chosen = forceScreen ? pickPrimaryScreen(sources, String(display.id)) : detected;
+    if (!chosen || (onlyTft && !tftWindowFound)) {
+      throw new Error(forceScreen ? '目前無法擷取主螢幕。' : '找不到可擷取的 TFT 對局視窗。請將對局移到前景，再按「擷取遊戲視窗」，或選擇「擷取主螢幕」。');
     }
+
+    if (chosen.thumbnail.isEmpty()) throw new Error('沒有可用的遊戲畫面。請讓 TFT 視窗保持開啟。');
+    return { image: chosen.thumbnail, sourceName: chosen.name };
+  } finally {
+    if (panel && !panel.isDestroyed()) panel.setOpacity(loadConfig().opacity);
+    if (overlay && !overlay.isDestroyed()) overlay.setOpacity(hudOpacity ?? 1);
   }
+}
+
+async function captureTftScreen(onlyTft = false): Promise<{ imageDataUrl: string; sourceName: string }> {
+  const { image, sourceName } = await captureTftImage(onlyTft);
+  return { imageDataUrl: `data:image/jpeg;base64,${image.toJPEG(82).toString('base64')}`, sourceName };
 }
 
 async function triggerHotkeyCapture(mode: 'chat' | 'comp_direction'): Promise<void> {
@@ -229,6 +259,7 @@ function setCompactModeState(compact: boolean): void {
   if (compact) {
     expandedBounds = { width: bounds.width, height: bounds.height };
     isCompact = true;
+    mainWindow.setMinimumSize(190, 44);
     mainWindow.setResizable(false);
     mainWindow.setBounds({
       x: bounds.x + Math.max(0, bounds.width - 190),
@@ -253,7 +284,9 @@ function setCompactModeState(compact: boolean): void {
       width: expandedBounds.width,
       height: expandedBounds.height,
     });
+    mainWindow.setMinimumSize(350, 480);
   }
+  mainWindow.webContents.send('overlay:compactChanged', isCompact);
 }
 
 function rebuildTrayMenu(): void {
@@ -360,13 +393,15 @@ function createControlPanelWindow(): void {
     minHeight: 480,
     x: workArea.x + workArea.width - width - 16,
     y: workArea.y + 32,
-    transparent: true,
+    // The control panel must remain visible with software rendering on Windows.
+    // Native window opacity still provides translucency; only the HUD needs per-pixel alpha.
+    transparent: false,
     frame: false,
     hasShadow: false,
     resizable: true,
     alwaysOnTop: cfg.alwaysOnTop,
     skipTaskbar: false,
-    backgroundColor: '#00000000',
+    backgroundColor: '#0b0f1b',
     title: 'TFT S19 透明教練掛件',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -541,26 +576,45 @@ function registerIpc(): void {
     updateHudVisibility(visible);
     broadcast('config:changed', updated);
     rebuildTrayMenu();
+    if (visible) void performAutoScan();
     return updated;
   });
   ipcMain.handle('hud:setPinnedComp', (_event, compId: string | null) => {
+    allowPinnedHighlights = false;
     transitionUnitIds = new Set();
     const updated = saveConfig({ pinnedCompId: compId });
     broadcast('config:changed', updated);
     if (lastDetection) publishDetection(lastDetection, updated);
     return updated;
   });
-  ipcMain.handle('hud:setTransitionUnits', (_event, unitIds: string[]) => {
+  ipcMain.handle('hud:setTransitionUnits', (_event, unitIds: string[], allowHighlights?: boolean) => {
+    allowPinnedHighlights = allowHighlights === true;
     transitionUnitIds = new Set(Array.isArray(unitIds) ? unitIds : []);
     if (lastDetection) publishDetection(lastDetection, loadConfig());
     return true;
+  });
+  ipcMain.handle('hud:setShopScores', (event, scores: HudShopScores) => {
+    if (event.sender === mainWindow?.webContents && scores.timestamp === lastDetection?.timestamp &&
+        hudWindow && !hudWindow.isDestroyed()) {
+      hudWindow.webContents.send('hud:shopScores', scores);
+    }
   });
   ipcMain.handle('hud:updateCalibration', (_event, cal: Partial<HudCalibration>) => {
     const prev = loadConfig();
     const updated = saveConfig({ calibration: { ...prev.calibration, ...cal } });
     broadcast('config:changed', updated);
-    void performAutoScan();
+    // If a scan started before saving, let it finish before reading new boxes.
+    void Promise.resolve(scanInFlight).then(() => performAutoScan());
     return updated;
+  });
+  ipcMain.handle('hud:captureCalibration', async (_event, requestedMode?: 'window' | 'screen') => {
+    const { calibration, lowSpecMode } = loadConfig();
+    const captureMode = requestedMode === 'screen' ? 'screen' : 'window';
+    const { image, sourceName } = await captureTftImage(captureMode === 'window', lowSpecMode ? 1280 : 1600,
+      lowSpecMode ? 720 : 900, captureMode === 'screen');
+    const frame = localVisionMatcher.analyzeImage(image, sourceName, captureMode === 'window', loadLiveStats(),
+      new Set(), calibration, new Set(), true, captureMode);
+    return { imageDataUrl: image.toDataURL(), ...image.getSize(), boxes: frame.calibrationBoxes ?? {}, captureMode };
   });
 
   // Optional on-demand LLM handlers
@@ -606,6 +660,11 @@ function registerIpc(): void {
   });
 }
 
+const ownsInstance = app.requestSingleInstanceLock();
+if (!ownsInstance) {
+  app.quit();
+} else {
+app.on('second-instance', () => revealControlPanel());
 app.whenReady().then(() => {
   registerIpc();
   createHudWindow();
@@ -613,7 +672,7 @@ app.whenReady().then(() => {
 
   tray = new Tray(createTrayIcon());
   tray.setToolTip('TFT S19 透明掛件 (Alt+A 自動偵測 / Alt+T 穿透 / Alt+S 問 AI)');
-  tray.on('click', () => toggleVisibility());
+  tray.on('click', () => revealControlPanel());
   rebuildTrayMenu();
   registerShortcuts();
 
@@ -640,3 +699,4 @@ app.on('will-quit', () => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
+}

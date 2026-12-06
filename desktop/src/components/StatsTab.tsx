@@ -1,11 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { Pin, PinOff, RefreshCw, Search, ShieldAlert, Unlock } from 'lucide-react';
 import type { LiveStatsBundle, S19DataBundle } from '../types';
+import { getPatchNotes } from '../../electron/patchNotes';
+import type { UnlockTaskResolution } from '../lib/unlockState';
+import { describeRouteBlock, type AugmentChoices } from '../lib/strategy';
 
 interface StatsTabProps {
   s19: S19DataBundle;
   liveStats: LiveStatsBundle;
   pinnedCompId: string | null;
+  augmentChoices?: AugmentChoices;
+  unlockTasks?: UnlockTaskResolution;
   onRefreshStats: () => Promise<void>;
   onSetPinnedComp: (compId: string | null) => Promise<void>;
 }
@@ -17,6 +22,8 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   s19,
   liveStats,
   pinnedCompId,
+  augmentChoices,
+  unlockTasks,
   onRefreshStats,
   onSetPinnedComp,
 }) => {
@@ -26,6 +33,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   const [costFilter, setCostFilter] = useState<number | null>(null);
   const [rarityFilter, setRarityFilter] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const { rulesPatch, reworks } = getPatchNotes(s19.rules, s19.current.patch);
 
   const craftableById = useMemo(
     () => new Map(s19.catalog.craftable_items.map((i) => [i.id, i])),
@@ -165,8 +173,9 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         {subTab === 'comps' &&
           compsList.map((comp) => {
             const isPinned = pinnedCompId === comp.id;
+            const blocked = describeRouteBlock(s19, comp, augmentChoices, unlockTasks);
             return (
-              <div key={comp.id} className={`card ${isPinned ? 'card-gold' : ''}`}>
+              <div key={comp.id} className={`card ${isPinned && !blocked ? 'card-gold' : ''}`}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 6 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
                     <span className={`tier-pill tier-${comp.tier}`}>{comp.tier}</span>
@@ -184,14 +193,16 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                     <button
                       className={`icon-btn ${isPinned ? 'active' : ''}`}
                       onClick={() => void onSetPinnedComp(isPinned ? null : comp.id)}
-                      title="釘選後，商店出現該陣容英雄會自動金框高亮"
+                      disabled={Boolean(blocked && !isPinned)}
+                      title={blocked ?? '釘選後，商店出現該陣容英雄會自動金框高亮'}
                     >
                       {isPinned ? <PinOff size={11} /> : <Pin size={11} />}
-                      <span>{isPinned ? '已釘選' : '釘選'}</span>
+                      <span>{isPinned ? blocked ? '解除釘選' : '已釘選' : '釘選'}</span>
                     </button>
                   </div>
                 </div>
 
+                {blocked && <small>{blocked}</small>}
                 <div className="stat-grid-row" style={{ marginTop: 6 }}>
                   <span>
                     吃雞 <strong style={{ color: '#22d3ee' }}>{comp.winRate}%</strong>
@@ -276,7 +287,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
         {subTab === 'items' &&
           itemsList.map((item) => {
             const recipe = craftableById.get(item.id);
-            const rework = s19.rules.item_reworks_19_1[item.id];
+            const rework = reworks[item.id];
             return (
               <div key={item.id} className={`card ${rework ? 'card-gold' : ''}`} style={{ padding: '8px 10px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
@@ -297,7 +308,7 @@ export const StatsTab: React.FC<StatsTabProps> = ({
                 )}
                 {rework && (
                   <div style={{ fontSize: 10.5, color: '#fde68a', marginTop: 3 }}>
-                    19.1 改動：{rework}
+                    {rulesPatch} 改動：{rework}
                   </div>
                 )}
               </div>

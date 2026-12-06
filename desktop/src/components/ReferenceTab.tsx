@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Search, Sparkles, Unlock } from 'lucide-react';
 import type { S19DataBundle } from '../types';
+import { getPatchNotes } from '../../electron/patchNotes';
+import { withActiveRuleText } from '../lib/ruleText';
 
 interface ReferenceTabProps {
   s19: S19DataBundle;
@@ -14,7 +16,8 @@ export const ReferenceTab: React.FC<ReferenceTabProps> = ({ s19 }) => {
   const [query, setQuery] = useState('');
   const [costFilter, setCostFilter] = useState<number | null>(null);
 
-  const reworks = s19.rules.item_reworks_19_1 || {};
+  const { rulesPatch, reworks, levelEight } = getPatchNotes(s19.rules, s19.current.patch);
+  const costOrder = s19.rules.shop.cost_order ?? [1, 2, 3, 4, 5];
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -55,7 +58,7 @@ export const ReferenceTab: React.FC<ReferenceTabProps> = ({ s19 }) => {
           裝備合成
         </button>
         <button className={`subtab ${subTab === 'unlocks' ? 'active' : ''}`} onClick={() => setSubTab('unlocks')}>
-          解鎖(32)
+          解鎖（{s19.rules.set_mechanics.unlockables.unlockable_count}）
         </button>
         <button className={`subtab ${subTab === 'odds' ? 'active' : ''}`} onClick={() => setSubTab('odds')}>
           機率/回合
@@ -82,7 +85,7 @@ export const ReferenceTab: React.FC<ReferenceTabProps> = ({ s19 }) => {
                   ? '搜尋成裝或散件名稱（如：精進、藍Buff、反曲弓）'
                   : subTab === 'unlocks'
                   ? '搜尋解鎖英雄或條件（如：斯米奇、瑟菈紛、K/DA）'
-                  : '搜尋 345 個官方 S19 增幅名稱或關鍵字…'
+                  : '搜尋官方增幅名稱或關鍵字…'
               }
             />
           </div>
@@ -95,7 +98,7 @@ export const ReferenceTab: React.FC<ReferenceTabProps> = ({ s19 }) => {
                 className={`chip ${activeComponentId === null ? 'selected' : ''}`}
                 onClick={() => setActiveComponentId(null)}
               >
-                全部 (36)
+                全部（{s19.catalog.craftable_items.length}）
               </button>
               {s19.catalog.components.map((comp) => (
                 <button
@@ -122,7 +125,7 @@ export const ReferenceTab: React.FC<ReferenceTabProps> = ({ s19 }) => {
                     <div style={{ marginTop: 4, fontSize: 11, color: '#fde68a', display: 'flex', gap: 4 }}>
                       <Sparkles size={12} style={{ flexShrink: 0, marginTop: 2 }} />
                       <span>
-                        <strong>19.1 改動：</strong>
+                        <strong>{rulesPatch} 改動：</strong>
                         {reworkNote}
                       </span>
                     </div>
@@ -177,8 +180,7 @@ export const ReferenceTab: React.FC<ReferenceTabProps> = ({ s19 }) => {
         {subTab === 'odds' && (
           <>
             <div className="card card-gold" style={{ fontSize: 11.5 }}>
-              <strong style={{ color: '#fde68a' }}>19.1 重要改動：</strong>
-              {s19.rules.experience.patch_19_1_change}
+              <strong style={{ color: '#fde68a' }}>{rulesPatch} 升級經驗</strong> · {levelEight}
             </div>
 
             <div className="card">
@@ -187,23 +189,18 @@ export const ReferenceTab: React.FC<ReferenceTabProps> = ({ s19 }) => {
                 <thead>
                   <tr>
                     <th>等級</th>
-                    <th className="cost-1">1費</th>
-                    <th className="cost-2">2費</th>
-                    <th className="cost-3">3費</th>
-                    <th className="cost-4">4費</th>
-                    <th className="cost-5">5費</th>
+                    {costOrder.map((cost) => <th key={cost} className={`cost-${cost}`}>{cost}費</th>)}
                     <th>升等XP</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {['4', '5', '6', '7', '8', '9', '10'].map((lv) => {
-                    const odds = s19.rules.shop.slot_odds_percent_by_level[lv];
+                  {Object.entries(s19.rules.shop.slot_odds_percent_by_level).filter(([lv]) => Number(lv) >= 4).map(([lv, odds]) => {
                     const xp = s19.rules.experience.xp_to_next_level[lv];
                     return (
                       <tr key={lv}>
                         <td style={{ fontWeight: 700 }}>Lv{lv}</td>
-                        {odds.map((pct, i) => (
-                          <td key={i}>{pct}%</td>
+                        {costOrder.map((cost, i) => (
+                          <td key={cost}>{odds[i] === undefined ? '-' : `${odds[i]}%`}</td>
                         ))}
                         <td style={{ color: lv === '7' ? '#fb7185' : '#fde68a', fontWeight: 700 }}>
                           {xp ? `${xp}` : '-'}
@@ -214,7 +211,8 @@ export const ReferenceTab: React.FC<ReferenceTabProps> = ({ s19 }) => {
                 </tbody>
               </table>
               <div style={{ marginTop: 6, fontSize: 11, color: '#94a3b8' }}>
-                共享牌池：1費 30｜2費 25｜3費 18｜4費 10｜5費 & 7費 各 9 張
+                共享牌池：{Object.entries(s19.rules.shop.pool_copies_per_champion)
+                  .map(([cost, count]) => `${cost}費 ${count} 張`).join('｜')}
               </div>
             </div>
 
@@ -224,15 +222,15 @@ export const ReferenceTab: React.FC<ReferenceTabProps> = ({ s19 }) => {
                 {s19.rules.stage_decision_guide.map((item) => (
                   <div key={item.stage} style={{ borderBottom: '1px solid rgba(148,163,184,0.14)', paddingBottom: 6 }}>
                     <div style={{ fontWeight: 700, color: '#f5c451', fontSize: 12 }}>{item.stage}</div>
-                    <div style={{ fontSize: 11, color: '#94a3b8' }}>先看：{item.check}</div>
-                    <div style={{ fontSize: 11.5, color: '#e2e8f0', marginTop: 2 }}>{item.action}</div>
+                    <div style={{ fontSize: 11, color: '#94a3b8' }}>先看：{withActiveRuleText(item.check, s19.rules)}</div>
+                    <div style={{ fontSize: 11.5, color: '#e2e8f0', marginTop: 2 }}>{withActiveRuleText(item.action, s19.rules)}</div>
                   </div>
                 ))}
               </div>
             </div>
 
             <div className="card">
-              <div className="section-label">S19 開局奇遇（{s19.catalog.encounters.length}）</div>
+              <div className="section-label">S{s19.current.set} 開局奇遇（{s19.catalog.encounters.length}）</div>
               <div className="chip-row">
                 {s19.catalog.encounters.map((enc) => (
                   <span key={enc.id} className="chip" style={{ cursor: 'default' }}>

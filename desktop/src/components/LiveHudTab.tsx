@@ -1,20 +1,26 @@
 import React, { useMemo, useState } from 'react';
 import { Compass, Copy, Crosshair, Sparkles } from 'lucide-react';
-import type { DetectedTraitSlot, ReadingSource, HudCalibration, LiveCompStat, LiveDetectionFrame, LiveStatsBundle, MatchReadings, OverlayConfig, S19DataBundle } from '../types';
+import type { DetectedShopSlot, DetectedTraitSlot, ReadingSource, HudCalibration, LiveCompStat, LiveDetectionFrame, LiveStatsBundle, MatchReadings, OverlayConfig, S19DataBundle } from '../types';
 import type { CompRecommendation, StageRecommendationResult } from '../lib/compEngine';
 import { rankExplorationRoutes } from '../lib/explorationEngine';
 import type { GoldPrEvaluation } from '../lib/economyEngine';
 import { getOverlayApi, isAndroidRuntime } from '../lib/bridge';
 import { countUnits, rankPivotRoutes, type computeLockedPlan, type LockedCompTarget } from '../lib/lockedPlanEngine';
-import { evaluateShopPickValues } from '../lib/shopPickValue';
+import type { evaluateShopPickValues } from '../lib/shopPickValue';
 import { BoardUnitEditor } from './BoardUnitEditor';
 import { MatchStatusCard } from './MatchStatusCard';
+import { CalibrationEditor } from './CalibrationEditor';
+import { getUnlockUnitName, type MatchUnlockState, type resolveUnlockTasks } from '../lib/unlockState';
+import type { ShopUnlockStatus } from '../lib/shopFeasibility';
+import { describeRouteBlock, getStrategyAugmentIds, type AugmentChoice, type AugmentChoices } from '../lib/strategy';
 
 interface LiveHudTabProps {
   s19: S19DataBundle;
   liveStats: LiveStatsBundle;
   config: OverlayConfig;
   detection: LiveDetectionFrame | null;
+  rosterEditorShop?: DetectedShopSlot[];
+  shopEvaluation: ReturnType<typeof evaluateShopPickValues> | null;
   readings: MatchReadings;
   goldEvaluation: GoldPrEvaluation | null;
   boardUnitIds: string[];
@@ -32,6 +38,13 @@ interface LiveHudTabProps {
   selectedComponentIds: string[];
   lockedPlan: ReturnType<typeof computeLockedPlan> | null;
   pinnedComp?: LockedCompTarget;
+  pinnedBlock?: string | null;
+  unlockState?: MatchUnlockState;
+  unlockTasks?: ReturnType<typeof resolveUnlockTasks>;
+  onChangeUnlock?: (id: string, status: ShopUnlockStatus, progress?: number) => void;
+  onChangeUnlockProgress?: (id: string, progress?: number) => void;
+  augmentChoices?: AugmentChoices;
+  onChangeAugmentChoice?: (id: string, choice: AugmentChoice) => void;
   autoSyncTelemetry: boolean;
   recommendationResult: StageRecommendationResult;
   onToggleAutoSyncTelemetry: (enabled: boolean) => void;
@@ -55,15 +68,21 @@ interface LiveHudTabProps {
 }
 
 export function LiveHudTab({
-  s19, liveStats, config, detection, readings, goldEvaluation, boardUnitIds, benchUnitIds,
+  s19, liveStats, config, detection, rosterEditorShop, shopEvaluation, readings, goldEvaluation, boardUnitIds, benchUnitIds,
   boardCopyIds, boardSource, benchSource, traitSource, displayTraits, boardStars, benchStars,
   inferredBoardNote, unknownBenchCount = 0, onRestoreRoster,
-  selectedComponentIds, lockedPlan, pinnedComp, autoSyncTelemetry, recommendationResult,
+  selectedComponentIds, lockedPlan, pinnedComp, pinnedBlock, augmentChoices, onChangeAugmentChoice, unlockState, unlockTasks, onChangeUnlock, onChangeUnlockProgress,
+  autoSyncTelemetry, recommendationResult,
   onToggleAutoSyncTelemetry, onChangeLevel, onChangeRound, onChangeGold, onChangeHp, onAddBoardUnit,
   onRemoveBoardUnit, onAddBenchUnit, onRemoveBenchUnit, onChangeComponentCount, onToggleAutoScan, onToggleShowHud,
   onScanOnce, onSelectComp, onSetPinnedComp, onUpdateCalibration, onOpenAdvisorTab, onAskAiWithContext,
 }: LiveHudTabProps) {
+  const [unlockUnitId, setUnlockUnitId] = useState('');
+  const unlockUnit = s19.catalog.champions.find((unit) => unit.id === unlockUnitId && unit.unlockable);
+  const unlockRecord = unlockUnit ? unlockState?.manual?.[unlockUnit.id] : undefined;
+  const unlockTask = unlockUnit ? unlockTasks?.tasks[unlockUnit.id] : undefined;
   const [showCalibration, setShowCalibration] = useState(false);
+  const [editingRegions, setEditingRegions] = useState(false);
   const [scanningNow, setScanningNow] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState('');
   const [pivotFor, setPivotFor] = useState<string | null>(null);
@@ -79,11 +98,10 @@ export function LiveHudTab({
   const names = new Map(s19.catalog.champions.map((unit) => [unit.id, unit.name]));
   const nameOf = (id: string) => names.get(id) ?? id;
   const shop = detection?.shop ?? [];
+  const rosterEditorDetection = detection && rosterEditorShop ? { ...detection, shop: rosterEditorShop } : detection;
   const componentCounts = countUnits(selectedComponentIds);
-  const shopEvaluation = useMemo(() => evaluateShopPickValues({
-    s19, liveStats, shop: detection?.shop ?? [], detectedTraits: detection?.traitPanelVisible === false && detection.items.length ? [] : detection?.activeTraits ?? [],
-    boardUnitIds, boardCopyIds, benchUnitIds, pinnedCompId: pinnedId, currentLevel, stageNum,
-  }), [s19, liveStats, detection, boardUnitIds, boardCopyIds, benchUnitIds, pinnedId, currentLevel, stageNum]);
+  const strategyAugmentIds = getStrategyAugmentIds(s19.current?.set ?? 0);
+  const strategyAugments = s19.catalog.augments?.filter((augment) => strategyAugmentIds.includes(augment.id)) ?? [];
 
   const scan = async () => {
     setScanningNow(true);
@@ -162,6 +180,16 @@ export function LiveHudTab({
   return (
     <div className="tab-body">
       <div className={`scroll-pane match-pane ${isAndroid ? 'match-mobile' : ''}`}>
+        {!isAndroid && (
+          <div className="card" role="status">
+            {!config.autoScanEnabled ? '畫面辨識已暫停，按 Alt+A 恢復'
+              : !detection ? '正在取得遊戲畫面…'
+                : !detection.tftWindowFound ? '未辨識到 TFT 對局。請確認遊戲在前景，或從座標校準擷取主螢幕。'
+                  : detection.captureMode === 'screen' ? '已從主螢幕辨識 TFT 對局'
+                    : detection.hudViewport === null ? '已擷取 TFT 視窗，浮標正在等待座標對齊'
+                      : `已連接遊戲視窗：${detection.sourceName}`}
+          </div>
+        )}
         <MatchStatusCard
           readings={readings} onRefresh={() => void scan()} refreshing={scanningNow} refreshMessage={refreshMessage} goldPr={goldEvaluation?.pr ?? null}
           traits={displayTraits ?? detection?.activeTraits ?? []}
@@ -173,13 +201,56 @@ export function LiveHudTab({
         >
           {inferredBoardNote && <small>{inferredBoardNote}</small>}
           <details>
-            <summary>手動微調棋子</summary>
+            <summary>登記備戰區與上場棋子</summary>
             {(boardSource === 'manual' || benchSource === 'manual') && onRestoreRoster &&
               <button className="chip" onClick={onRestoreRoster}>恢復自動辨識</button>}
-            <BoardUnitEditor s19={s19} detection={detection} boardUnitIds={boardUnitIds} benchUnitIds={benchUnitIds}
+            <BoardUnitEditor s19={s19} championStats={liveStats.champions} detection={rosterEditorDetection}
+              boardUnitIds={boardUnitIds} benchUnitIds={benchUnitIds}
               onAddBoardUnit={onAddBoardUnit} onRemoveBoardUnit={onRemoveBoardUnit}
               onAddBenchUnit={onAddBenchUnit} onRemoveBenchUnit={onRemoveBenchUnit} />
           </details>
+          {onChangeUnlock && <details>
+            <summary>登記本局解鎖任務</summary>
+            <div className="match-editor">
+              <label>解鎖英雄 <select value={unlockUnitId} onChange={(event) => setUnlockUnitId(event.currentTarget.value)}>
+                <option value="">選擇英雄</option>
+                {s19.catalog.champions.filter((unit) => unit.unlockable).map((unit) =>
+                  <option key={unit.id} value={unit.id}>{getUnlockUnitName(unit)}</option>)}
+              </select></label>
+              {unlockUnit && <>
+                <small>{unlockUnit.unlock?.conditions.map((condition) => condition.description).join('；')}</small>
+                <label>任務狀態 <select value={unlockRecord?.status ?? 'unknown'}
+                  onChange={(event) => onChangeUnlock(unlockUnit.id, event.currentTarget.value as ShopUnlockStatus, unlockRecord?.progress)}>
+                  <option value="unknown">未確認</option>
+                  <option value="not_unlocked">尚未完成</option>
+                  <option value="pending_first_refresh">任務已完成，待首次刷新</option>
+                  <option value="unlocked">已確認解鎖</option>
+                </select></label>
+                <label>已完成次數（選填） <input type="number" min="0" max="999" step="1"
+                  value={unlockRecord?.progress ?? ''} onChange={(event) => {
+                    const value = event.currentTarget.value;
+                    if (value === '' || (Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 999))
+                      onChangeUnlockProgress?.(unlockUnit.id, value === '' ? undefined : Number(value));
+                  }} /></label>
+                {unlockTask && <small>{unlockTask.reason}</small>}
+                <small>次數只作紀錄；完成任務後請確認狀態。新對局會清空。</small>
+              </>}
+            </div>
+          </details>}
+          {strategyAugments.length > 0 && onChangeAugmentChoice && <details>
+            <summary>登記已選增幅</summary>
+            <div className="match-editor">
+              {strategyAugments.map((augment) => <label key={augment.id}>
+                {augment.name}{' '}
+                <select value={augmentChoices?.[augment.id] ?? 'unknown'}
+                  onChange={(event) => onChangeAugmentChoice(augment.id, event.currentTarget.value as AugmentChoice)}>
+                  <option value="unknown">未確認</option>
+                  <option value="selected">已選</option>
+                  <option value="missing">未選</option>
+                </select>
+              </label>)}
+            </div>
+          </details>}
           <details>
             <summary>登記手上散件{selectedComponentIds.length ? `（${selectedComponentIds.length}）` : ''}</summary>
             <div className="chip-row" style={{ marginTop: 4 }}>
@@ -199,7 +270,8 @@ export function LiveHudTab({
 
         {pinnedId ? (
           <section className="card card-gold match-status">
-            <strong>已鎖定陣容 · {pinnedComp?.name ?? '資料包中找不到陣容'}</strong>
+            <strong>{pinnedBlock ? '已暫停鎖定陣容' : `已鎖定陣容 · ${pinnedComp?.name ?? '資料包中找不到陣容'}`}</strong>
+            {pinnedBlock && <small>{pinnedBlock}</small>}
             {pinnedComp && <small>
               {pinnedComp.tier && <span className={`tier-pill tier-${pinnedComp.tier}`}>{pinnedComp.tier}</span>}
               {pinnedComp.activationLevel != null ? ` ${pinnedComp.activationLevel} 等啟動` : '沿用攻略陣容'}
@@ -213,9 +285,9 @@ export function LiveHudTab({
               <button className="chip" onClick={() => { setPivotFor(null); void onSetPinnedComp(null); }}>✕ 解除鎖定</button>
             </div>
             {lockedPlan && <ol className="match-plan">
-              <li><strong>本回合操作</strong> · {lockedPlan.action}</li>
+              {lockedPlan.action && <li><strong>本回合操作</strong> · {lockedPlan.action}</li>}
               <li><strong>商店取捨</strong> · {lockedPlan.shopPicks.length
-                ? lockedPlan.shopPicks.map((pick) => [pick.tag, pick.name, pick.upgrade].filter(Boolean).join(' ')).join('、')
+                ? lockedPlan.shopPicks.map((pick) => [pick.tag, pick.name, pick.upgrade, pick.purchaseNote].filter(Boolean).join(' ')).join('、')
                 : '目前沒有辨識到可補位的牌'}
                 {lockedPlan.skip.length > 0 && <small>可跳過 {lockedPlan.skip.join('、')}</small>}
               </li>
@@ -224,14 +296,28 @@ export function LiveHudTab({
                 {lockedPlan.upgradeProgress && <small>按登記張數估算 · {lockedPlan.upgradeProgress}</small>}
               </li>
             </ol>}
+            {lockedPlan?.guide && <div className="match-editor">
+              {lockedPlan.guide.conditions && <small><strong>開局條件</strong> · {lockedPlan.guide.conditions}</small>}
+              {lockedPlan.guide.recommendedAugments.length > 0 && <small>
+                <strong>攻略推薦增幅</strong> · {lockedPlan.guide.recommendedAugments.join('、')}
+              </small>}
+              {lockedPlan.guide.unlocks.length > 0 && <details>
+                <summary>解鎖目標</summary>
+                <div className="match-editor">
+                  {lockedPlan.guide.unlocks.map((unlock) => <small key={unlock.id}>
+                    <strong>{unlock.name}</strong>{unlock.conditions && ` · ${unlock.conditions}`}
+                  </small>)}
+                </div>
+              </details>}
+            </div>}
             {lockedPlan && (
-              <section className="match-milestones" aria-label="等級里程碑">
-                <strong>等級里程碑</strong>
+              <section className="match-milestones" aria-label={lockedPlan.guide ? '階段攻略' : '等級里程碑'}>
+                <strong>{lockedPlan.guide ? '階段攻略' : '等級里程碑'}</strong>
                 {lockedPlan.milestones.map((step) => (
                   <details key={`${step.stage}-${step.state}`} open={step.state === 'current'}
                     className={`match-milestone match-milestone-${step.state}`}>
                     <summary aria-current={step.state === 'current' ? 'step' : undefined}>
-                      <strong>階段 {step.stage}{step.stage === 5 ? '+' : ''}</strong> · {step.target}
+                      <strong>階段 {step.stage}{step.stage === 5 ? '+' : ''}</strong>{step.target && ` · ${step.target}`}
                       {step.state === 'current' && <span className="match-source match-source-auto">目前</span>}
                       <span className="match-milestone-goal">{step.goal}</span>
                     </summary>
@@ -271,7 +357,7 @@ export function LiveHudTab({
                     </div>
                   </details>
                 ))}
-                <small>✓ 表示以目前散件可單獨合成。成裝辨識僅代表有看到該裝備。</small>
+                <small>✓ 表示按計畫分配散件後可以合成。成裝辨識僅代表有看到該裝備。</small>
               </section>
             )}
             {showingPivots && <div className="match-editor" aria-label="轉陣候選">
@@ -293,6 +379,20 @@ export function LiveHudTab({
               <small>{stageNum && currentLevel ? '目前沒有在啟動時機內的候選，可查看全部路線。'
                 : '讀到回合與等級後會顯示候選，也可在上方手動修正。'}</small>
             )}
+            {s19.comps.comps.length > 0 && <details>
+              <summary>選擇人工攻略</summary>
+              <div className="match-editor">
+                {s19.comps.comps.map((guide) => {
+                  const blocked = describeRouteBlock(s19, guide, augmentChoices, unlockTasks);
+                  return <div className="match-route" key={guide.id}>
+                    <strong>{guide.name}</strong>
+                    <small>{guide.conditions}</small>
+                    {blocked && <small>{blocked}</small>}
+                    <button className="btn-secondary" disabled={Boolean(blocked)} onClick={() => void onSetPinnedComp(guide.id)}>鎖定攻略</button>
+                  </div>;
+                })}
+              </div>
+            </details>}
           </section>
         )}
 
@@ -302,9 +402,12 @@ export function LiveHudTab({
           <div className="match-editor">
             <div className="chip-row">
               <button className={`chip ${config.autoScanEnabled ? 'selected' : ''}`} onClick={() => void onToggleAutoScan(!config.autoScanEnabled)}>自動掃描</button>
-              <button className={`chip ${config.showOnScreenHud ? 'selected' : ''}`} onClick={() => void onToggleShowHud(!config.showOnScreenHud)}>螢幕浮標</button>
+              <button className={`chip ${config.showOnScreenHud ? 'selected' : ''}`} aria-pressed={config.showOnScreenHud}
+                onClick={() => void onToggleShowHud(!config.showOnScreenHud)}>螢幕浮標 {config.showOnScreenHud ? '開' : '關'}</button>
               <button className={`chip ${autoSyncTelemetry ? 'selected' : ''}`} onClick={() => onToggleAutoSyncTelemetry(!autoSyncTelemetry)}>自動同步數值</button>
-              <button className="chip" onClick={() => setShowCalibration((value) => !value)}>微調座標</button>
+              {typeof window !== 'undefined' && window.tftOverlay?.captureCalibration
+                ? <button className="chip" onClick={() => setEditingRegions(true)}>拖曳校準辨識框</button>
+                : <button className="chip" onClick={() => setShowCalibration((value) => !value)}>微調座標</button>}
             </div>
             {detection && <small>{detection.sourceName} · {detection.scanDurationMs}ms</small>}
             {showCalibration && <>
@@ -319,12 +422,14 @@ export function LiveHudTab({
             </>}
           </div>
         </details>
+        {editingRegions && <CalibrationEditor calibration={config.calibration}
+          onSave={onUpdateCalibration} onClose={() => setEditingRegions(false)} />}
 
         <section className="card match-status">
           <strong>商店選牌期望值</strong>
-          <small>{shopEvaluation.source}{shopEvaluation.source === '辨識羈絆' && '估分（未計換位）'}</small>
+          <small>{shopEvaluation?.source}{shopEvaluation?.source === '辨識羈絆' && '估分（未計換位）'}</small>
           {shop.length ? shop.map((slot) => {
-            const pick = shopEvaluation.values.get(slot.slot);
+            const pick = shopEvaluation?.values.get(slot.slot);
             return <div className="match-route" key={slot.slot}>
               <div className="match-heading">
                 <span>{slot.slot + 1} · {slot.name ?? (slot.empty ? '空位' : '未辨識')}</span>

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { LiveDetectionFrame, OverlayConfig } from './types';
+import type { HudShopScores } from '../electron/visionEngine';
 import { getOverlayApi } from './lib/bridge';
 
 /**
@@ -11,6 +12,7 @@ export const HudOverlay: React.FC = () => {
   const api = useMemo(() => getOverlayApi(), []);
   const [frame, setFrame] = useState<LiveDetectionFrame | null>(null);
   const [config, setConfig] = useState<OverlayConfig | null>(null);
+  const [shopScores, setShopScores] = useState<HudShopScores | null>(null);
 
   useEffect(() => {
     void Promise.all([api.getLastDetection(), api.getConfig()]).then(([last, cfg]) => {
@@ -19,24 +21,41 @@ export const HudOverlay: React.FC = () => {
     });
     const unsubDet = api.onLiveDetection((next) => setFrame(next));
     const unsubCfg = api.onConfigChanged((next) => setConfig(next));
+    const unsubScores = api.onHudShopScores?.(setShopScores);
     return () => {
       unsubDet();
       unsubCfg();
+      unsubScores?.();
     };
   }, [api]);
 
   if (!config || !config.showOnScreenHud) return null;
 
   const showBoxes = config.calibration.showBoxes;
+  const viewport = frame?.hudViewport;
+  const status = !config.autoScanEnabled ? '浮標已開啟 · 自動掃描暫停'
+    : !frame ? '浮標已開啟 · 正在擷取'
+      : !frame.tftWindowFound ? '浮標已開啟 · 等待 TFT 對局'
+        : viewport === null ? '已擷取 TFT · 等待畫面對齊'
+          : !frame.shop.some((slot) => slot.championId && slot.tier) && !frame.augmentModalActive && !frame.items.length
+            ? '浮標已開啟 · 等待商店或增幅辨識' : null;
+  if (status) return <div className="fullscreen-hud-root"><span className="hud-capture-status">{status}</span></div>;
 
   return (
     <div className="fullscreen-hud-root">
+      <div style={viewport ? {
+        position: 'absolute', left: `${viewport.x * 100}%`, top: `${viewport.y * 100}%`,
+        width: `${viewport.w * 100}%`, height: `${viewport.h * 100}%`,
+      } : { position: 'absolute', inset: 0 }}>
       {/* Shop Card Floating Badges */}
       {frame?.shop.map((slot) => {
         const leftPct = slot.box.x * 100;
         const topPct = slot.box.y * 100;
         const widthPct = slot.box.w * 100;
         const heightPct = slot.box.h * 100;
+        const score = shopScores?.timestamp === frame.timestamp
+          ? shopScores.slots.find((entry) => entry.slot === slot.slot && entry.championId === slot.championId)?.score
+          : undefined;
 
         return (
           <React.Fragment key={`shop-${slot.slot}`}>
@@ -54,7 +73,7 @@ export const HudOverlay: React.FC = () => {
               </div>
             )}
 
-            {slot.championId && slot.tier && (!config.pinnedCompId || slot.inPinnedComp || slot.inTransitionPick) && (
+            {slot.championId && slot.tier && (
               <div
                 className={`hud-shop-badge ${slot.inPinnedComp ? 'pinned' : slot.inTransitionPick ? 'transition' : ''}`}
                 style={{
@@ -66,6 +85,7 @@ export const HudOverlay: React.FC = () => {
                 <div className="hud-shop-badge-top">
                   <span className={`tier-pill tier-${slot.tier}`}>{slot.tier}</span>
                   <span className="hud-shop-name">{slot.name}</span>
+                  {score != null && <strong className="hud-shop-score">{score > 0 ? '+' : ''}{score} 分</strong>}
                   {slot.inPinnedComp ? (
                     <span className="hud-pin-star">★ 必買</span>
                   ) : slot.inTransitionPick ? (
@@ -147,7 +167,7 @@ export const HudOverlay: React.FC = () => {
       )}
 
       {/* Calibration helper when no augment modal is active */}
-      {showBoxes && !frame?.augmentModalActive && (
+      {showBoxes && viewport === undefined && !frame?.augmentModalActive && (
         <>
           {[0.241, 0.472, 0.703].map((x, idx) => (
             <div
@@ -165,6 +185,7 @@ export const HudOverlay: React.FC = () => {
           ))}
         </>
       )}
+      </div>
     </div>
   );
 };

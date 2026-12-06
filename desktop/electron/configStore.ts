@@ -1,6 +1,7 @@
 import { app, safeStorage } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import { readCalibrationRegions, type CalibrationRegions } from './calibrationRegions';
 
 export type AiProvider = 'gemini' | 'openai';
 
@@ -8,6 +9,9 @@ export interface HudCalibration {
   shopYOffset: number;     // -0.05 to +0.05 normalized screen height tweak
   augmentYOffset: number;  // -0.05 to +0.05 normalized screen height tweak
   showBoxes: boolean;      // Draw alignment boxes on HUD for easy calibration
+  regions?: CalibrationRegions;
+  captureMode?: 'window' | 'screen';
+  screenRegions?: CalibrationRegions;
 }
 
 export interface OverlayConfig {
@@ -149,6 +153,9 @@ export function loadConfig(): OverlayConfig {
             ? Math.min(0.08, Math.max(-0.08, raw.calibration.augmentYOffset))
             : 0,
         showBoxes: Boolean(raw.calibration?.showBoxes),
+        regions: readCalibrationRegions(raw.calibration?.regions),
+        screenRegions: readCalibrationRegions(raw.calibration?.screenRegions),
+        captureMode: raw.calibration?.captureMode === 'screen' ? 'screen' : 'window',
       },
       autoUpdateDataPack:
         typeof raw.autoUpdateDataPack === 'boolean' ? raw.autoUpdateDataPack : DEFAULT_CONFIG.autoUpdateDataPack,
@@ -175,6 +182,9 @@ export function saveConfig(next: Partial<OverlayConfig>): OverlayConfig {
     },
   };
   merged.opacity = Math.min(1.0, Math.max(0.25, merged.opacity));
+  merged.calibration.regions = readCalibrationRegions(merged.calibration.regions);
+  merged.calibration.screenRegions = readCalibrationRegions(merged.calibration.screenRegions);
+  merged.calibration.captureMode = merged.calibration.captureMode === 'screen' ? 'screen' : 'window';
   merged.scanIntervalMs = Math.min(5000, Math.max(600, merged.scanIntervalMs));
   merged.dataPackBaseUrl = (merged.dataPackBaseUrl || DEFAULT_DATA_PACK_BASE_URL).trim().replace(/\/+$/, '');
 

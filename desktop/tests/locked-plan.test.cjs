@@ -3,14 +3,16 @@ const assert = require('node:assert/strict');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { loadSource } = require('./load-source.cjs');
-const { computeLockedPlan, rankPivotRoutes } = loadSource('src/lib/lockedPlanEngine.ts');
+const { computeLockedPlan, rankPivotRoutes, targetFromGuide } = loadSource('src/lib/lockedPlanEngine.ts');
 const { ageMatchReadings, applyDetectedTelemetry, emptyMatchReadings } = loadSource('src/lib/matchReadings.ts');
 const { LiveHudTab } = loadSource('src/components/LiveHudTab.tsx');
+const { StatsTab } = loadSource('src/components/StatsTab.tsx');
+const { describeCompBlock, evaluateCompEligibility } = loadSource('src/lib/strategy.ts');
 const { BoardUnitEditor } = loadSource('src/components/BoardUnitEditor.tsx');
 
 const s19 = {
   catalog: {
-    champions: [{ id: 'carry', name: '主C' }, { id: 'tank', name: '主坦' }, { id: 'front', name: '過渡前排' }],
+    champions: [{ id: 'carry', name: '主C', cost: 3 }, { id: 'tank', name: '主坦', cost: 3 }, { id: 'front', name: '過渡前排', cost: 1 }],
     traits: [],
     components: [{ id: 'rod', short_name: '大棒' }, { id: 'tear', short_name: '水滴' }],
     craftable_items: [{ id: 'staff', name: '法杖', components: ['rod', 'tear'] }],
@@ -59,6 +61,21 @@ test('shop combines field and bench copies and tracks pairs, upgrades, and item 
   assert.doesNotMatch(plan({ equippedItemIds: ['staff'] }).itemPlan, /可合/);
 });
 
+test('locked shop plans reserve gold for core purchases and only promise affordable chained upgrades', () => {
+  const offers = [slot(0, 'front', '過渡前排'), slot(1, 'carry', '主C'), slot(2, 'carry', '主C')];
+  const short = plan({ gold: 4, benchUnitIds: [], shop: offers }).shopPicks;
+  assert.deepEqual(short.map(({ slot }) => slot), [1, 2, 0]);
+  assert.equal(short[0].upgrade, '湊對子');
+  assert.equal(short[1].upgrade, '');
+  assert.match(short[1].purchaseNote, /預算差 2 金/);
+  assert.equal(short[2].purchaseNote, '');
+  const enough = plan({ gold: 6, benchUnitIds: [], shop: offers }).shopPicks;
+  assert.equal(enough[1].upgrade, '連買後可升二星');
+  assert.match(enough[2].purchaseNote, /預算差 1 金/);
+  assert.ok(plan({ gold: null, shop: offers }).shopPicks.every(({ purchaseNote, upgrade }) =>
+    purchaseNote === '待確認金錢' && upgrade === ''));
+});
+
 test('milestones cover every stage, identify the current one, and distinguish reroll and fast-9 levels', () => {
   const reroll = plan({ round: '3-2' });
   assert.deepEqual(reroll.milestones.map((step) => step.stage), [1, 2, 3, 4, 5]);
@@ -92,6 +109,32 @@ test('role loadouts show recipes, count duplicate items, and favor tank gear whe
   const critical = plan({ comp: duplicate, hp: 32 });
   assert.equal(critical.equipment[0].role, '核心主坦');
   assert.match(critical.itemPlan, /前排棋子/);
+});
+
+test('locked rerolls confirm shop access and preserve enough gold to buy a target after refreshing', () => {
+  const rules = { ...s19, rules: { shop: { slot_odds_percent_by_level: { '6': [30, 40, 25, 5, 0] } } },
+    catalog: { ...s19.catalog, champions: [...s19.catalog.champions, { id: 'late', name: '五費', cost: 5 }] } };
+  const route = (id) => ({ ...comp, strategy: { rerollTargetIds: [id] } });
+  const blocked = plan({ s19: rules, comp: route('late'), gold: 60 });
+  assert.match(blocked.action, /確認解鎖任務與目前等級的商店機率/);
+  assert.doesNotMatch(blocked.action, /慢刷五費/);
+  assert.match(plan({ s19: rules, comp: route('carry'), gold: 55 }).action, /慢刷 主C 三星/);
+  assert.match(plan({ s19: rules, comp: route('carry'), gold: 54 }).action, /有多餘金幣再慢刷/);
+  assert.match(plan({ s19: rules, comp: route('carry'), gold: 4, hp: 25 }).action, /不足以同時支付一次刷新與買牌/);
+});
+
+test('locked equipment plans share one component inventory across roles and repeated recipes', () => {
+  const repeated = { ...comp, builds: [
+    { ...comp.builds[0], itemIds: ['staff', 'staff'], items: ['法杖', '法杖'] },
+    { ...comp.builds[1], itemIds: ['staff'], items: ['法杖'] },
+  ] };
+  const single = plan({ comp: repeated });
+  assert.deepEqual(single.equipment.map(({ items }) => items.map(({ canCraft }) => canCraft)), [[true, false], [false]]);
+  assert.deepEqual(single.equipment[1].items[0].missing, ['大棒', '水滴']);
+  const two = plan({ comp: repeated, componentIds: ['rod', 'tear', 'rod', 'tear'] });
+  assert.deepEqual(two.equipment.map(({ items }) => items.map(({ canCraft }) => canCraft)), [[true, false], [true]]);
+  const lowHp = plan({ comp: repeated, hp: 20 });
+  assert.deepEqual(lowHp.equipment.map(({ items }) => items.map(({ canCraft }) => canCraft)), [[true], [false, false]]);
 });
 
 test('pivots are opt-in and rank eligible alternatives by board/bench retention', () => {
@@ -162,4 +205,89 @@ test('mobile and desktop show the locked comp even outside the top three, with n
   }));
   assert.match(editor, /備戰區/);
   assert.match(editor, /主C（1）/);
+});
+
+
+test('manual guide locks keep the opening, augments, unlock targets, and published stage notes', () => {
+  const current = require('../../S19/current.json');
+  const bundle = { current,
+    catalog: require(`../../S19/${current.catalog}`), comps: require(`../../S19/${current.comps}`) };
+  const pinnedCompId = 'kda_neeko_seraphine_reroll';
+  const guide = bundle.comps.comps.find(({ id }) => id === pinnedCompId);
+  const pinnedComp = targetFromGuide(guide, bundle);
+  const lockedPlan = plan({ s19: bundle, comp: pinnedComp, round: '2-1', level: 3 });
+  assert.equal(lockedPlan.guide.conditions, guide.conditions);
+  assert.deepEqual(lockedPlan.guide.recommendedAugments, guide.recommended_augments);
+  assert.deepEqual(lockedPlan.guide.unlocks.map(({ id }) => id), guide.unlock_targets);
+  assert.deepEqual(lockedPlan.milestones.slice(1).map(({ goal }) => goal), Object.values(guide.stage_plan));
+  assert.equal(lockedPlan.milestones[1].state, 'current');
+  assert.equal(lockedPlan.milestones[1].target, null);
+  assert.equal(lockedPlan.action, null);
+
+  const readings = applyDetectedTelemetry(emptyMatchReadings, { round: '2-1', level: 3 }, {}, 1);
+  for (const isAndroid of [true, false]) {
+    global.window = isAndroid ? { tftAndroid: {} } : {};
+    const shared = {
+      s19: bundle, liveStats: { champions: {}, liveComps: [] },
+      readings, boardUnitIds: [], benchUnitIds: [], selectedComponentIds: [], detection: null,
+      recommendationResult: { recommendations: [], viableRecommendations: [] },
+    };
+    const picker = renderToStaticMarkup(React.createElement(LiveHudTab, {
+      ...shared, config: { pinnedCompId: null, calibration: {} }, lockedPlan: null,
+    }));
+    assert.match(picker, /選擇人工攻略.*賭妮可瑟菈紛.*鎖定攻略/);
+    const locked = renderToStaticMarkup(React.createElement(LiveHudTab, {
+      ...shared, config: { pinnedCompId, calibration: {} }, lockedPlan, pinnedComp,
+    }));
+    assert.match(locked, /已鎖定陣容 · 賭妮可瑟菈紛/);
+    assert.match(locked, /開局條件.*開局妮可、莉莉亞/);
+    assert.match(locked, /攻略推薦增幅.*稜彩票券/);
+    assert.match(locked, /瑟菈紛.*在階段2聯合徵召前重抽4次/);
+    assert.match(locked, /match-milestone-current.*2-3 前手動刷新 4 次解鎖瑟菈紛/);
+    const stale = renderToStaticMarkup(React.createElement(LiveHudTab, {
+      ...shared, config: { pinnedCompId: 'missing-guide', calibration: {} }, lockedPlan: null,
+    }));
+    assert.match(stale, /資料包中找不到陣容.*解除鎖定/);
+  }
+});
+
+
+test('shared HUD records an explicit hero augment choice and the rankings cannot pin an ineligible Annie route', () => {
+  const current = require('../../S19/current.json');
+  const bundle = { current, rules: require(`../../S19/${current.rules}`),
+    catalog: require(`../../S19/${current.catalog}`), comps: require(`../../S19/${current.comps}`) };
+  const stats = require(`../../S19/${current.live_stats}`);
+  const pinnedCompId = 'cluster_430017';
+  const augmentId = 'DA_Annie19_HeroAugment';
+  const annie = stats.liveComps.find(({ id }) => id === pinnedCompId);
+  const liveStats = { ...stats, liveComps: [annie] };
+  const blocked = (choices) => describeCompBlock(evaluateCompEligibility(current.set, annie, choices), bundle.catalog.augments);
+  assert.match(blocked({}), /需確認已選「泰貝爾！我看不到舞台」/);
+  assert.match(blocked({ [augmentId]: 'missing' }), /本局未選「泰貝爾！我看不到舞台」/);
+  assert.equal(blocked({ [augmentId]: 'selected' }), null);
+  assert.equal(evaluateCompEligibility(20, annie).status, 'eligible');
+
+  const rankings = (augmentChoices, pin = null) => renderToStaticMarkup(React.createElement(StatsTab, {
+    s19: bundle, liveStats, pinnedCompId: pin, augmentChoices,
+  }));
+  assert.match(rankings({}), /disabled="" title="需確認已選「泰貝爾！我看不到舞台」"/);
+  assert.doesNotMatch(rankings({ [augmentId]: 'selected' }), /disabled=""/);
+  assert.match(rankings({}, pinnedCompId), /解除釘選/);
+
+  for (const isAndroid of [true, false]) {
+    global.window = isAndroid ? { tftAndroid: {} } : {};
+    const surface = (augmentChoices) => renderToStaticMarkup(React.createElement(LiveHudTab, {
+      s19: bundle, liveStats, config: { pinnedCompId, calibration: {} }, detection: null,
+      readings: emptyMatchReadings, boardUnitIds: [], benchUnitIds: [], selectedComponentIds: [],
+      pinnedBlock: blocked(augmentChoices), pinnedComp: blocked(augmentChoices) ? undefined : annie, lockedPlan: null,
+      augmentChoices, onChangeAugmentChoice() {}, recommendationResult: { recommendations: [], viableRecommendations: [] },
+    }));
+    const waiting = surface({});
+    assert.match(waiting, /登記已選增幅.*泰貝爾！我看不到舞台.*<option value="unknown" selected="">未確認/);
+    assert.match(waiting, /已暫停鎖定陣容.*需確認已選/);
+    assert.doesNotMatch(waiting, /複製代碼/);
+    const chosen = surface({ [augmentId]: 'selected' });
+    assert.match(chosen, /<option value="selected" selected="">已選/);
+    assert.match(chosen, /已鎖定陣容 · Ionic Spark 安妮.*複製代碼/);
+  }
 });

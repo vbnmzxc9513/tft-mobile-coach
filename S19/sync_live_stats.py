@@ -1,6 +1,7 @@
-"""Sync live S19 ranked stats (MetaTFT + LoLCHESS zh-TW + official Team Planner codes) into S19/19.1-live-stats.json."""
+"""Sync ranked stats, zh-TW metadata and Team Planner codes into the active data pack's live stats file."""
 
 import json
+import math
 import re
 import tempfile
 import urllib.request
@@ -85,7 +86,25 @@ def assign_tiers(records: dict[str, dict], min_games: int = 500) -> None:
             v["tier"] = "S" if avg <= 4.15 else "A" if avg <= 4.38 else "B" if avg <= 4.62 else "C" if avg <= 4.85 else "D"
 
 
-def infer_activation_profile(levelling: str, unit_ids: list[str], champ_by_id: dict[str, dict]) -> dict:
+def format_level_up_xp(rules: dict, target_level: int) -> str:
+    xp = rules.get("experience", {}).get("xp_to_next_level", {}).get(str(target_level - 1))
+    return f"{xp:g} XP" if type(xp) in (int, float) and math.isfinite(xp) else "未提供經驗值"
+
+
+def format_reroll_odds(rules: dict, level: int, cost: int) -> str:
+    shop = rules.get("shop", {})
+    cost_order = shop.get("cost_order")
+    level_odds = shop.get("slot_odds_percent_by_level", {}).get(str(level), [])
+    cost_index = cost - 1 if cost_order is None else (cost_order.index(cost) if cost in cost_order else -1)
+    odds = level_odds[cost_index] if 0 <= cost_index < len(level_odds) else None
+    if type(odds) not in (int, float) or not math.isfinite(odds):
+        return f"{cost} 費商店機率未提供，確認可刷出後再"
+    if odds == 0:
+        return f"{cost} 費商店機率為 0%，可刷出時再"
+    return f"{odds:g}% 機率出 {cost} 費，"
+
+
+def infer_activation_profile(levelling: str, rules: dict) -> dict:
     lv_lower = (levelling or "").strip().lower()
     if "5" in lv_lower:
         return {
@@ -121,8 +140,8 @@ def infer_activation_profile(levelling: str, unit_ids: list[str], champ_by_id: d
             "activationStage": "階段 3-5～4-1",
             "howToPlay": {
                 "early": "前中期用過渡前排＋打工輸出保血，不要在 5～6 等亂刷，目標 3-5／4-1 拉 7 等。",
-                "spike": "現在正是 7 等啟動期！40% 機率出 3 費，卡 30–50 金慢刷追核心 3 費三星，血量危險時直接抽二星穩血。",
-                "late": "核心 3 費三星後再補 60 XP 拉 8 等補齊完整羈絆與高費副角。",
+                "spike": f"現在正是 7 等啟動期！{format_reroll_odds(rules, 7, 3)}卡 30–50 金慢刷追核心 3 費三星，血量危險時直接抽二星穩血。",
+                "late": f"核心 3 費三星後再補 {format_level_up_xp(rules, 8)} 拉 8 等補齊完整羈絆與高費副角。",
                 "missed": "你已上 8 等以上，除非手上已有 6+ 張核心 3 費，否則直接轉 4 費 84 營運收益更高。",
             },
         }
@@ -141,13 +160,14 @@ def infer_activation_profile(levelling: str, unit_ids: list[str], champ_by_id: d
         }
 
     # Default: Fast 8 / Standard (4-cost carry boards)
+    patch = f"{rules['patch']} " if rules.get("patch") else ""
     return {
         "activationLevel": 8,
         "maxViableLevel": 8,
         "activationLabel": "8等啟動（4費營運）",
         "activationStage": "階段 4-1～4-2",
         "howToPlay": {
-            "early": "2～3 階段用低費二星打工帶主C裝保血存錢；記得 19.1 升 8 需要 60 XP，4-2 至少預留 30+ 金刷牌。",
+            "early": f"2～3 階段用低費二星打工帶主C裝保血存錢；記得 {patch}升 8 需要 {format_level_up_xp(rules, 8)}，4-2 至少預留 30+ 金刷牌。",
             "spike": "現在正是 8 等啟動期！4-1／4-2 拉 8 大抽找到核心 4 費主C＋主坦二星即停手回存經濟。",
             "late": "8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。",
             "missed": "若血量已低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。",
@@ -155,11 +175,60 @@ def infer_activation_profile(levelling: str, unit_ids: list[str], champ_by_id: d
     }
 
 
-def generate_team_code(unit_ids: list[str], hex_code_by_id: dict[str, str], set_code: str = "TFTSet19") -> str:
+def generate_team_code(unit_ids: list[str], hex_code_by_id: dict[str, str], set_code: str) -> str:
     codes = [hex_code_by_id[u] for u in unit_ids if u in hex_code_by_id][:10]
     while len(codes) < 10:
         codes.append("000")
     return f"02{''.join(codes)}{set_code}"
+
+
+def set_comp_strategy(comp: dict, champ_by_id: dict[str, dict], set_num: int) -> None:
+    activation = comp["activationLevel"]
+    reroll_cost = activation - 4 if 5 <= activation <= 7 else None
+
+    def is_deferred(champion_id: str, cost: int) -> bool:
+        required_level = champ_by_id.get(champion_id, {}).get("unlock", {}).get("required_level", 0)
+        return (reroll_cost is not None and cost >= 4) or required_level > activation
+
+    builds = comp["builds"]
+    active_builds = [b for b in builds if not is_deferred(b["championId"], b["cost"])]
+    main_carry = None
+    # This identified hero augment build uses Annie as the damage dealer; catalog class is a tank.
+    if set_num == 19 and comp["id"] == "cluster_430017":
+        main_carry = next((b for b in active_builds if b["championId"] == "DA_Annie19"), None)
+    if main_carry is None:
+        main_carry = next((b for b in active_builds if b["roleLabel"] == "核心主C"), None)
+    if main_carry is None:
+        main_carry = next((b for b in active_builds if "坦" not in b["roleLabel"]), None)
+    main_tank = next((b for b in active_builds if b is not main_carry and "坦" in b["roleLabel"]), None)
+    main_carry_id = main_carry["championId"] if main_carry else None
+    main_tank_id = main_tank["championId"] if main_tank else None
+    reroll_targets = list(dict.fromkeys(
+        b["championId"] for b in [main_carry, main_tank, *active_builds] if b and b["cost"] == reroll_cost
+    ))
+    unit_ids = dict.fromkeys([*comp["units"], *(b["championId"] for b in builds)])
+    late_additions = [
+        uid for uid in unit_ids
+        if uid in champ_by_id and uid not in (main_carry_id, main_tank_id)
+        and (champ_by_id[uid]["cost"] >= 5 or is_deferred(uid, champ_by_id[uid]["cost"]))
+    ]
+    comp["strategy"] = {
+        "mainCarryId": main_carry_id,
+        "mainTankId": main_tank_id,
+        "rerollTargetIds": reroll_targets,
+        "lateAdditionIds": late_additions,
+    }
+    for build in builds:
+        if build is main_carry:
+            build["roleLabel"] = "核心主C"
+        elif build is main_tank:
+            build["roleLabel"] = "核心主坦"
+        elif build["championId"] in late_additions:
+            build["roleLabel"] = "後期補強"
+        elif "坦" in build["roleLabel"]:
+            build["roleLabel"] = "副坦／核心"
+        else:
+            build["roleLabel"] = "副C／核心"
 
 
 def main():
@@ -172,6 +241,9 @@ def main():
     metatft_urls = build_metatft_urls(metatft_lookup)
 
     catalog = json.loads((ROOT / current["catalog"]).read_bytes())
+    rules = json.loads((ROOT / current["rules"]).read_bytes())
+    rules["patch"] = rules.get("patch") or current["patch"]
+    curated_comps = json.loads((ROOT / current["comps"]).read_bytes())["comps"]
     champ_by_id = {c["id"]: c for c in catalog["champions"]}
     item_by_id = {i["id"]: i for i in catalog["items"]}
     trait_by_id = {t["id"]: t for t in catalog["traits"]}
@@ -274,7 +346,6 @@ def main():
     assign_tiers(traits, min_games=1000)
 
     # 4. Augments metadata
-    curated_comps = json.loads((ROOT / "19.1-comps.json").read_bytes())["comps"]
     highlighted_aug_names = {
         aug_name
         for comp in curated_comps
@@ -371,10 +442,10 @@ def main():
         ]
 
         levelling = details.get("levelling", "Standard")
-        activation = infer_activation_profile(levelling, unit_ids, champ_by_id)
+        activation = infer_activation_profile(levelling, rules)
         team_code = generate_team_code(unit_ids, hex_code_by_id, set_code)
 
-        live_comps.append({
+        comp = {
             "id": f"cluster_{cid}",
             "name": comp_name,
             "levelling": levelling,
@@ -386,7 +457,9 @@ def main():
             "supportUnits": support_units,
             **activation,
             **metrics,
-        })
+        }
+        set_comp_strategy(comp, champ_by_id, set_num)
+        live_comps.append(comp)
 
     live_comps.sort(key=lambda c: c["avgPlace"])
     live_comps = live_comps[:25]

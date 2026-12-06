@@ -32,6 +32,9 @@ jobs:
       - name: Verify cross-platform RPC contract & shared config sync
         run: node scripts/verify-cross-platform-sync.mjs
 
+      - name: Test Android data pack asset sync
+        run: node --test android/scripts/sync-assets.test.mjs
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:

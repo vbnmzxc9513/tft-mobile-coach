@@ -1,6 +1,7 @@
 import { OverlayConfig } from './configStore';
 import type { LiveStatsBundle } from './liveStatsService';
 import { S19Bundle } from './s19Data';
+import { getPatchNotes } from './patchNotes';
 
 export interface ChatTurn {
   role: 'user' | 'assistant';
@@ -41,27 +42,26 @@ function buildSystemPrompt(s19: S19Bundle, liveStats: LiveStatsBundle): string {
     )
     .join('\n');
 
-  const itemReworks = Object.entries(
-    (s19.rules as { item_reworks_19_1?: Record<string, string> }).item_reworks_19_1 || {}
-  )
+  const { rulesPatch, reworks, levelEight } = getPatchNotes(s19.rules, s19.current.patch);
+  const itemReworks = Object.entries(reworks)
     .map(([id, desc]) => `- ${id.replace(/^DA_/, '')}: ${desc}`)
     .join('\n');
+  const mechanics = s19.rules.set_mechanics as { unlockables?: { rules_zh_tw?: string[] } } | undefined;
+  const unlockRules = (mechanics?.unlockables?.rules_zh_tw ?? []).map((line) => `- ${line}`).join('\n');
 
   return `你是《聯盟戰棋》（TFT）台服繁體中文（TW2）按需問答教練，目前版本為 **Set ${liveStats.set}「${s19.current.title_zh_tw}」Patch ${liveStats.patch}**。
 平常的英雄／裝備 Tier、雙視角評分（過渡分 vs 終陣分）與進牌數據已由本機零 LLM 引擎直接算出；使用者現在主動向你發問，請優先引用 [本機評分引擎 RAG 檢索依據] 中的實際分數與數據，給出精簡、實戰可執行的繁中建議。
 
 ## 當前版本核心規則
-- 7 升 8 經驗值在 19.1 已調回 **60 XP**；無神火機制。
-- 5 費與 7 費皆屬傳說單位（共享池各 9 張）。
-- 32 位解鎖英雄完成任務後，下一抽必出在商店最右格。
+- ${levelEight}。
+${unlockRules}
 
-## 19.1 重要道具重製
-${itemReworks}
+${itemReworks ? `## ${rulesPatch} 重要道具重製\n${itemReworks}` : ''}
 
 ## 當前排位 Top 10 即時陣容（已分析 ${liveStats.totalBoardsAnalyzed.toLocaleString()} 場）
 ${topLiveComps}
 
-## S19 32 位解鎖英雄條件
+## S${s19.current.set} 解鎖英雄條件
 ${unlockSummary}
 
 ## 回覆格式（適合透明側欄快速掃讀）

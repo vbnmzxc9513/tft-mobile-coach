@@ -24,8 +24,61 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def require_references(ids, allowed: set[str], context: str):
+    unknown = set(ids) - allowed
+    require(not unknown, f"Unknown reference in {context}: {', '.join(sorted(map(str, unknown)))}")
+
+
+def validate_live_stats(live_stats: dict, current: dict, catalog: dict):
+    require(live_stats.get("set") == current["set"], "live_stats set mismatch")
+    require(
+        live_stats.get("patch") == current["live_patch"],
+        f"live_stats patch mismatch: expected {current['live_patch']}, got {live_stats.get('patch')}",
+    )
+    require(len(live_stats.get("liveComps", [])) >= 5, "Expected at least 5 live comps")
+
+    champ_ids = {entry["id"] for entry in catalog["champions"]}
+    item_ids = {entry["id"] for entry in catalog["items"]}
+    component_ids = {entry["id"] for entry in catalog["components"]}
+    trait_ids = {entry["id"] for entry in catalog["traits"]}
+
+    for group in ("champions", "items", "traits", "augments"):
+        for entry_id, entry in live_stats[group].items():
+            require(entry_id == entry.get("id"), f"live_stats {group} key/ID mismatch: {entry_id}")
+    require_references(live_stats["champions"], champ_ids, "live_stats champions")
+    require_references(live_stats["items"], item_ids, "live_stats items")
+    require_references((trait["traitId"] for trait in live_stats["traits"].values()), trait_ids, "live_stats traits")
+    require_references(live_stats.get("teamPlannerCodes", {}), champ_ids, "live_stats teamPlannerCodes")
+
+    comp_ids = set()
+    for comp in live_stats["liveComps"]:
+        comp_id = comp["id"]
+        require(bool(comp_id) and comp_id not in comp_ids, f"Missing or duplicate live comp ID: {comp_id}")
+        comp_ids.add(comp_id)
+        context = f"live comp {comp_id}"
+        require_references(comp["units"], champ_ids, f"{context} units")
+        require_references(comp["keyComponents"], component_ids, f"{context} keyComponents")
+        require_references((unit["championId"] for unit in comp["supportUnits"]), champ_ids, f"{context} supportUnits")
+        for build in comp["builds"]:
+            require_references([build["championId"]], champ_ids, f"{context} builds")
+            require_references(build["itemIds"], item_ids, f"{context} build itemIds")
+        if "strategy" in comp:
+            strategy = comp["strategy"]
+            strategy_units = set(comp["units"]) | {build["championId"] for build in comp["builds"]}
+            for role in ("mainCarryId", "mainTankId"):
+                if strategy[role] is not None:
+                    require_references([strategy[role]], strategy_units, f"{context} strategy {role}")
+            for role in ("rerollTargetIds", "lateAdditionIds"):
+                require_references(strategy[role], strategy_units, f"{context} strategy {role}")
+
+
 def main():
     current = read_json(ROOT / "current.json")
+    for key in (
+        "set_code", "lolchess_season", "metatft_lookup", "data_dragon_build",
+        "live_patch", "live_stats", "fingerprints", "pack_version",
+    ):
+        require(bool(current.get(key)), f"Missing manifest key in current.json: {key}")
     rules = read_json(ROOT / current["rules"])
     catalog = read_json(ROOT / current["catalog"])
     comps = read_json(ROOT / current["comps"])
@@ -43,7 +96,11 @@ def main():
         current["catalog"],
         current["comps"],
         current["source_manifest"],
+        current["live_stats"],
+        current["fingerprints"],
     }
+    if current.get("vision_config"):
+        required_hashes.add(current["vision_config"])
     require(required_hashes <= current["sha256"].keys(), "Missing published hash in current.json")
     for rel_path, expected in current["sha256"].items():
         actual = sha256(ROOT / rel_path)
@@ -94,15 +151,17 @@ def main():
             )
 
     # Validate hot-reloadable live_stats & fingerprints artifacts
-    for key in ("set_code", "lolchess_season", "metatft_lookup", "data_dragon_build", "live_stats", "fingerprints", "pack_version"):
-        require(bool(current.get(key)), f"Missing manifest key in current.json: {key}")
-
     live_stats = read_json(ROOT / current["live_stats"])
-    require(live_stats.get("set") == current["set"], "live_stats set mismatch")
-    require(len(live_stats.get("liveComps", [])) >= 5, "Expected at least 5 live comps")
+    validate_live_stats(live_stats, current, catalog)
     fingerprints = read_json(ROOT / current["fingerprints"])
     require(fingerprints.get("set") == current["set"], "fingerprints set mismatch")
+    require(fingerprints.get("patch") == current["patch"], "fingerprints patch mismatch")
     require(len(fingerprints.get("champions", {})) >= 50, "Expected champion visual fingerprints")
+    for group in ("champions", "champions_mobile", "champions_mobile_alt"):
+        require_references(fingerprints.get(group, {}), champ_ids, f"fingerprints {group}")
+    # Fingerprints use Riot IDs. LoLCHESS live augment metadata has a separate inventory.
+    require_references(fingerprints["augments"], {entry["id"] for entry in catalog["augments"]}, "fingerprints augments")
+    require_references(fingerprints["items"], item_ids, "fingerprints items")
     mobile_alt = fingerprints.get("champions_mobile_alt", {})
     require(fingerprints["dims"].get("champions_mobile_alt") == [10, 8], "Invalid alternate mobile fingerprint grid")
     require(len(mobile_alt) >= 93 and "DA_Ziggs19" in mobile_alt, "Missing alternate mobile portraits")

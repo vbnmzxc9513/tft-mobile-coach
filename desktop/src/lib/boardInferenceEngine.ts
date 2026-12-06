@@ -43,16 +43,23 @@ function getTraitIndex(s19: S19DataBundle, stats: LiveStatsBundle) {
 
 export function inferBoard(input: InferenceInput): BoardInferenceResult {
   const observations = new Map<string, number>();
+  let incomplete = false;
+  let conflicting = false;
   for (const trait of input.activeTraits) {
-    if (trait.name && Number.isInteger(trait.count) && trait.count! > 0 && trait.count! <= 12) {
-      observations.set(trait.name, Math.max(trait.count!, observations.get(trait.name) ?? 0));
+    if (trait.confidence != null && (!Number.isFinite(trait.confidence) || trait.confidence < 0.68)) {
+      incomplete = true;
+      continue;
     }
+    if (trait.name && Number.isInteger(trait.count) && trait.count! > 0 && trait.count! <= 12) {
+      if (observations.has(trait.name) && observations.get(trait.name) !== trait.count) conflicting = true;
+      observations.set(trait.name, trait.count!);
+    } else incomplete = true;
   }
   const empty: BoardInferenceResult = {
     inferredUnitIds: [], lockedCertainIds: [], candidateCount: 0, source: 'inferred',
     confidence: 'low', emblemSuspected: false, explanation: '羈絆資訊不足，暫無可確認的上場棋子',
   };
-  if (!observations.size) return empty;
+  if (!observations.size || conflicting) return empty;
   const names = [...observations.keys()];
   const counts = [...observations.values()];
   const traits = new Map(names.map((name, index) => [name, index]));
@@ -74,7 +81,6 @@ export function inferBoard(input: InferenceInput): BoardInferenceResult {
     const score = (owned.has(unit.id) ? 30 : 0) + (previous.has(unit.id) ? 15 : 0) + (pinned.has(unit.id) ? 4 : 0) - costPenalty;
     return [{ id: unit.id, hits, hidden, score }];
   }).sort((a, b) => b.score - a.score || Number(a.id > b.id) - Number(a.id < b.id));
-  const maxUnitScore = Math.max(0, candidates[0]?.score ?? 0);
   const byTrait = names.map((_, index) => candidates.filter((unit) => unit.hits.includes(index)));
   const selected: typeof candidates = [];
   let visits = 0;
@@ -85,12 +91,11 @@ export function inferBoard(input: InferenceInput): BoardInferenceResult {
   let ties = 0;
   let residual = 0;
   let emblem = false;
-  const hiddenLimit = input.hiddenTraitCount == null ? Infinity : input.hiddenTraitCount + 1;
+  const hiddenLimit = input.hiddenTraitCount == null ? Infinity : Math.max(0, input.hiddenTraitCount);
 
   function search(remaining: number[], score: number, hidden: bigint, allowedHidden: number) {
     if (++visits > 1500) { truncated = true; return; }
     const space = limit - selected.length;
-    if (score + space * maxUnitScore < bestScore) return;
     let options: typeof candidates | undefined;
     let required = 0;
     let mostConstrained = Infinity;
@@ -109,16 +114,15 @@ export function inferBoard(input: InferenceInput): BoardInferenceResult {
       }
     }
     if (!options) {
-      if (!selected.length || score < bestScore) return;
+      if (!selected.length) return;
       const ids = selected.map((unit) => unit.id).sort();
+      // Ownership and a pinned plan rank hypotheses; they cannot prove placement.
+      // Certainty is the intersection of every feasible board, including lower-scoring ones.
+      certain = ties ? certain.filter((id) => ids.includes(id)) : ids;
+      ties++;
       if (score > bestScore) {
         bestScore = score;
         best = ids;
-        certain = ids;
-        ties = 1;
-      } else {
-        certain = certain.filter((id) => ids.includes(id));
-        ties++;
       }
       return;
     }
@@ -159,15 +163,18 @@ export function inferBoard(input: InferenceInput): BoardInferenceResult {
     }
     emblem = ties > 0;
   }
+  let relaxedHidden = false;
   if (!ties && !truncated && Number.isFinite(hiddenLimit)) {
+    relaxedHidden = true;
     search([...counts], 0, 0n, hiddenLimit + 1);
   }
   if (!ties) return empty;
-  const lockedCertainIds = truncated ? [] : certain;
+  const uncertain = truncated || residual > 0 || relaxedHidden || incomplete;
+  const lockedCertainIds = uncertain ? [] : certain;
   return {
     inferredUnitIds: best, lockedCertainIds, candidateCount: ties, source: 'inferred', emblemSuspected: emblem && !truncated,
-    confidence: !truncated && residual === 0 && ties === 1 ? 'high'
-      : !truncated && lockedCertainIds.length * 2 >= best.length ? 'medium' : 'low',
-    explanation: `依 ${names.length} 項羈絆推論，${lockedCertainIds.length} 位在最佳解中一致${emblem && !truncated ? '，可能有紋章' : ''}`,
+    confidence: !uncertain && ties === 1 ? 'high'
+      : !uncertain && lockedCertainIds.length * 2 >= best.length ? 'medium' : 'low',
+    explanation: `依 ${names.length} 項羈絆推論，${lockedCertainIds.length} 位在所有可行解中一致${emblem && !truncated ? '，可能有紋章' : ''}${uncertain ? '；證據不足，推測不列為確定盤面' : ''}`,
   };
 }
