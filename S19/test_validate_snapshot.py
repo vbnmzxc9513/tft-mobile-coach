@@ -60,6 +60,47 @@ class SnapshotValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fingerprints augments: unknown-augment"):
             validate_snapshot.main()
 
+    def test_invalid_item_categories_or_vectors_fail_with_valid_hash(self):
+        base_fp = validate_snapshot.read_json(self.root / self.current["fingerprints"])
+        sample_emblem = next(k for k, v in base_fp["item_categories"].items() if v == "emblem")
+        sample_artifact = next(k for k, v in base_fp["item_categories"].items() if v == "artifact")
+        cases = [
+            (
+                lambda fp: fp.pop("item_categories"),
+                r"fingerprints\.item_categories must be an object",
+            ),
+            (
+                lambda fp: fp["item_categories"].pop(sample_emblem),
+                r"item_categories keys must match fingerprints\.items keys",
+            ),
+            (
+                lambda fp: fp["item_categories"].__setitem__(sample_emblem, "radiant"),
+                r"Invalid item_categories values: radiant",
+            ),
+            (
+                lambda fp: fp["item_categories"].__setitem__(sample_emblem, "artifact"),
+                r"Non-artifact item tagged as artifact",
+            ),
+            (
+                lambda fp: fp["items"].__setitem__(sample_artifact, [1, 2, 3]),
+                r"Invalid item RGB vector length",
+            ),
+            (
+                lambda fp: (
+                    [fp["items"].pop(k) for k, v in list(fp["item_categories"].items()) if v == "emblem"],
+                    [fp["item_categories"].pop(k) for k, v in list(fp["item_categories"].items()) if v == "emblem"],
+                ),
+                r"Expected at least 1 emblem visual fingerprint",
+            ),
+        ]
+        for idx, (mutate, pattern) in enumerate(cases):
+            with self.subTest(case=idx):
+                fp = json.loads(json.dumps(base_fp))
+                mutate(fp)
+                self.save_and_rehash("fingerprints", fp)
+                with self.assertRaisesRegex(ValueError, pattern):
+                    validate_snapshot.main()
+
     def test_unknown_hero_carry_strategy_references_fail(self):
         base_rules = validate_snapshot.read_json(self.root / self.current["rules"])
         cases = [

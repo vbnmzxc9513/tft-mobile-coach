@@ -145,7 +145,14 @@ function buildReadableSummary(payload: Record<string, unknown>): string {
       });
     }
     if (det.items.length) {
-      lines.push(`裝備欄：${det.items.map((i) => `${i.name}(conf=${i.confidence})`).join(', ')}`);
+      lines.push(`裝備欄：${det.items.map((i) => `${i.name}${i.category ? `[${i.category}]` : ''}(conf=${i.confidence})`).join(', ')}`);
+    }
+    if (det.lowConfidenceItems?.length) {
+      lines.push(
+        `低信心裝備回退：${det.lowConfidenceItems
+          .map((i) => `slot#${i.slot + 1}[${i.category}/${i.reason}](cand=${i.candidateName || i.candidateItemId || '-'}, conf=${i.confidence}, margin=${i.margin})`)
+          .join(', ')}`
+      );
     }
   }
 

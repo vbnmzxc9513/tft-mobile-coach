@@ -2,6 +2,7 @@ import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { HeroCarryStrategyRule } from './compStrategy';
+import type { ItemCategory } from './itemRecognition';
 import type { RuleTextRules } from './ruleText';
 import {
   isSafePackFilename,
@@ -122,6 +123,7 @@ export interface VisualFingerprints {
   champions: Record<string, number[]>;
   augments: Record<string, number[]>;
   items: Record<string, number[]>;
+  item_categories?: Record<string, ItemCategory>;
   traits?: Record<string, number[]>;
 }
 
@@ -246,6 +248,10 @@ export interface SharedVisionThresholds {
   augmentMinHits?: number;
   itemMinStd?: number;
   itemConfidence?: number;
+  emblemItemConfidence?: number;
+  artifactItemConfidence?: number;
+  specialItemMinMargin?: number;
+  specialItemLowConfidenceFloor?: number;
   traitMinStd?: number;
   traitConfidence?: number;
   digitConfidence?: number;

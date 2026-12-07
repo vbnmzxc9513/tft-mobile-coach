@@ -9,6 +9,10 @@
     "augmentMinHits": 2,
     "itemMinStd": 18,
     "itemConfidence": 0.75,
+    "emblemItemConfidence": 0.8,
+    "artifactItemConfidence": 0.8,
+    "specialItemMinMargin": 0.05,
+    "specialItemLowConfidenceFloor": 0.65,
     "traitMinStd": 14,
     "traitConfidence": 0.68,
     "digitConfidence": 0.62
@@ -258,6 +262,10 @@
       "augmentMinHits": 2,
       "itemMinStd": 18,
       "itemConfidence": 0.78,
+      "emblemItemConfidence": 0.82,
+      "artifactItemConfidence": 0.82,
+      "specialItemMinMargin": 0.05,
+      "specialItemLowConfidenceFloor": 0.65,
       "traitMinStd": 12,
       "traitConfidence": 0.68,
       "digitConfidence": 0.58

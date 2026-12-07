@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent
 ROUND_RE = re.compile(r"^\d+-\d+$")
 REQUIRED_ACTIVATION_LEVELS = ("5", "6", "7", "8", "9")
 REQUIRED_HOW_TO_PLAY_KEYS = ("early", "spike", "late", "missed")
+VALID_ITEM_CATEGORIES = {"component", "completed", "emblem", "artifact"}
 
 
 def _is_int(value) -> bool:
@@ -281,6 +282,54 @@ def main():
     # Fingerprints use Riot IDs. LoLCHESS live augment metadata has a separate inventory.
     require_references(fingerprints["augments"], {entry["id"] for entry in catalog["augments"]}, "fingerprints augments")
     require_references(fingerprints["items"], item_ids, "fingerprints items")
+    item_dims = fingerprints["dims"].get("items")
+    require(
+        isinstance(item_dims, list) and len(item_dims) == 2 and all(_is_int(v) and v > 0 for v in item_dims),
+        f"Invalid item fingerprint grid: {item_dims}",
+    )
+    expected_item_vec_len = item_dims[0] * item_dims[1] * 3
+    require(
+        all(isinstance(vector, list) and len(vector) == expected_item_vec_len for vector in fingerprints["items"].values()),
+        "Invalid item RGB vector length",
+    )
+    craftable_ids = {recipe["id"] for recipe in catalog["craftable_items"]}
+    item_by_id = {entry["id"]: entry for entry in catalog["items"]}
+    item_categories = fingerprints.get("item_categories")
+    require(isinstance(item_categories, dict), "fingerprints.item_categories must be an object")
+    require(
+        set(item_categories.keys()) == set(fingerprints["items"].keys()),
+        "fingerprints.item_categories keys must match fingerprints.items keys",
+    )
+    invalid_categories = sorted({str(cat) for cat in item_categories.values() if cat not in VALID_ITEM_CATEGORIES})
+    require(not invalid_categories, f"Invalid item_categories values: {', '.join(invalid_categories)}")
+    require(
+        all(item_categories.get(cid) == "component" for cid in comp_ids),
+        "All base components must be tagged as component in fingerprints.item_categories",
+    )
+    require(
+        all(item_categories.get(cid) == "completed" for cid in craftable_ids),
+        "All craftable items must be tagged as completed in fingerprints.item_categories",
+    )
+    for item_id, category in item_categories.items():
+        if category == "component":
+            require(item_id in comp_ids, f"Non-component item tagged as component: {item_id}")
+        elif category == "completed":
+            require(item_id in craftable_ids, f"Non-craftable item tagged as completed: {item_id}")
+        elif category == "emblem":
+            entry = item_by_id[item_id]
+            require(
+                "emblem" in item_id.lower() or "徽章" in entry.get("name", ""),
+                f"Non-emblem item tagged as emblem: {item_id}",
+            )
+        elif category == "artifact":
+            require("artifact" in item_id.lower(), f"Non-artifact item tagged as artifact: {item_id}")
+    emblem_count = sum(1 for cat in item_categories.values() if cat == "emblem")
+    artifact_count = sum(1 for cat in item_categories.values() if cat == "artifact")
+    require(emblem_count >= 1, "Expected at least 1 emblem visual fingerprint")
+    require(artifact_count >= 1, "Expected at least 1 artifact visual fingerprint")
+    if current["patch"] == "19.1":
+        require(emblem_count >= 15, f"Expected at least 15 S19 19.1 emblem fingerprints, got {emblem_count}")
+        require(artifact_count >= 25, f"Expected at least 25 S19 19.1 artifact fingerprints, got {artifact_count}")
     mobile_alt = fingerprints.get("champions_mobile_alt", {})
     require(fingerprints["dims"].get("champions_mobile_alt") == [10, 8], "Invalid alternate mobile fingerprint grid")
     require(len(mobile_alt) >= 93 and "DA_Ziggs19" in mobile_alt, "Missing alternate mobile portraits")

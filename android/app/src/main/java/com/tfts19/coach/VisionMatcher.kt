@@ -24,6 +24,47 @@ private data class PreparedTemplate(
     val norm: Float
 )
 
+private data class ItemCandidateScore(
+    val id: String,
+    val category: String,
+    val score: Float
+)
+
+private sealed class ItemMatchDecision {
+    data class Matched(
+        val itemId: String,
+        val category: String,
+        val confidence: Double,
+        val margin: Double
+    ) : ItemMatchDecision()
+
+    data class Unknown(
+        val category: String,
+        val candidateItemId: String?,
+        val confidence: Double,
+        val margin: Double,
+        val reason: String
+    ) : ItemMatchDecision()
+
+    object None : ItemMatchDecision()
+}
+
+private val VALID_ITEM_CATEGORIES = setOf("component", "completed", "emblem", "artifact")
+
+private fun isSpecialItemCategory(category: String): Boolean =
+    category == "emblem" || category == "artifact"
+
+private fun inferItemCategory(itemId: String, mapped: String?, itemName: String?): String {
+    if (mapped != null && mapped in VALID_ITEM_CATEGORIES) return mapped
+    val lower = itemId.lowercase()
+    return when {
+        lower.contains("emblem") || (itemName != null && itemName.contains("徽章")) -> "emblem"
+        lower.contains("artifact") -> "artifact"
+        lower.contains("component") -> "component"
+        else -> "completed"
+    }
+}
+
 /**
  * Pure Kotlin zero-LLM visual recognition engine for TFT Mobile:
  * - Shop 5 cards (top-right square portraits via 10x8 champions_mobile RGB NCC)
@@ -53,6 +94,8 @@ class VisionMatcher internal constructor(
     private var digitTemplates: List<PreparedTemplate> = emptyList()
     private var championNameMap: Map<String, String> = emptyMap()
     private var traitNameMap: Map<String, String> = emptyMap()
+    private var itemNameMap: Map<String, String> = emptyMap()
+    private var itemCategoryMap: Map<String, String> = emptyMap()
 
     private var champDims = intArrayOf(10, 8)
     private var augDims = intArrayOf(10, 10)
@@ -68,6 +111,11 @@ class VisionMatcher internal constructor(
     private var augmentMinHits = 2
     private var itemMinStd = 18f
     private var itemConfidence = 0.78f
+    private var emblemItemConfidence = 0.82f
+    private var artifactItemConfidence = 0.82f
+    private var specialItemMinMargin = 0.05f
+    private var specialItemLowConfidenceFloor = 0.65f
+    private var standardItemMinMargin = 0.02f
     private var traitMinStd = 12f
     private var traitConfidence = 0.68f
     private var digitConfidence = 0.58f
@@ -173,6 +221,10 @@ class VisionMatcher internal constructor(
             ?: 2)
         itemMinStd = thr("itemMinStd", 18.0)
         itemConfidence = thr("itemConfidence", 0.78)
+        emblemItemConfidence = max(itemConfidence, thr("emblemItemConfidence", 0.82))
+        artifactItemConfidence = max(itemConfidence, thr("artifactItemConfidence", 0.82))
+        specialItemMinMargin = thr("specialItemMinMargin", 0.05)
+        specialItemLowConfidenceFloor = thr("specialItemLowConfidenceFloor", 0.65)
         traitMinStd = thr("traitMinStd", 12.0)
         traitConfidence = thr("traitConfidence", 0.68)
         digitConfidence = thr("digitConfidence", 0.58)
@@ -243,8 +295,20 @@ class VisionMatcher internal constructor(
                 }
             }
             traitNameMap = map
+            val itemsArr = catalog?.optJSONArray("items")
+            itemNameMap = buildMap {
+                if (itemsArr != null) {
+                    for (i in 0 until itemsArr.length()) {
+                        val item = itemsArr.optJSONObject(i) ?: continue
+                        val id = item.optString("id", "")
+                        val name = item.optString("name", "")
+                        if (id.isNotEmpty() && name.isNotEmpty()) put(id, name)
+                    }
+                }
+            }
         } catch (_: Exception) {
             traitNameMap = emptyMap()
+            itemNameMap = emptyMap()
         }
 
         val fp = fingerprints() ?: return false
@@ -269,6 +333,13 @@ class VisionMatcher internal constructor(
         } else emptyList()
         augTemplates = prepareTemplates(fp.optJSONObject("augments"))
         itemTemplates = prepareTemplates(fp.optJSONObject("items"))
+        val rawCategories = fp.optJSONObject("item_categories")
+        itemCategoryMap = buildMap {
+            for (tpl in itemTemplates) {
+                val mapped = rawCategories?.optString(tpl.id, "")?.takeIf { it.isNotEmpty() }
+                put(tpl.id, inferItemCategory(tpl.id, mapped, itemNameMap[tpl.id]))
+            }
+        }
         traitTemplates = prepareTemplates(fp.optJSONObject("traits"))
         return champTemplates.isNotEmpty()
     }
@@ -483,6 +554,119 @@ class VisionMatcher internal constructor(
             }
         }
         return if (bestId.isNotEmpty()) Pair(bestId, bestScore) else null
+    }
+
+    private fun matchItemSlot(vec: FloatArray): ItemMatchDecision {
+        val n = vec.size
+        if (n == 0 || itemTemplates.isEmpty()) return ItemMatchDecision.None
+        var sum = 0f
+        for (i in 0 until n) sum += vec[i]
+        val mean = sum / n
+        var sq = 0f
+        val zm = FloatArray(n)
+        for (i in 0 until n) {
+            val d = vec[i] - mean
+            zm[i] = d
+            sq += d * d
+        }
+        val norm = sqrt(sq)
+        if (norm < 1e-3f) return ItemMatchDecision.None
+
+        var best: ItemCandidateScore? = null
+        var second: ItemCandidateScore? = null
+        var bestSpecial: ItemCandidateScore? = null
+
+        for (tpl in itemTemplates) {
+            if (tpl.zeroMean.size != n) continue
+            var dot = 0f
+            val tzm = tpl.zeroMean
+            for (i in 0 until n) {
+                dot += zm[i] * tzm[i]
+            }
+            val score = dot / (norm * tpl.norm)
+            if (score.isNaN() || score.isInfinite()) continue
+            val category = itemCategoryMap[tpl.id] ?: inferItemCategory(tpl.id, null, itemNameMap[tpl.id])
+            val candidate = ItemCandidateScore(tpl.id, category, score)
+            if (best == null || score > best.score) {
+                if (best != null && best.id != candidate.id) {
+                    second = best
+                }
+                best = candidate
+            } else if (candidate.id != best.id && (second == null || score > second.score)) {
+                second = candidate
+            }
+            if (isSpecialItemCategory(category)) {
+                if (bestSpecial == null || score > bestSpecial.score) {
+                    bestSpecial = candidate
+                }
+            }
+        }
+
+        val top = best ?: return ItemMatchDecision.None
+        val runnerUp = second
+        val topSpecial = bestSpecial
+        val margin = if (runnerUp != null) top.score - runnerUp.score else top.score
+        val requiredConf = when (top.category) {
+            "emblem" -> emblemItemConfidence
+            "artifact" -> artifactItemConfidence
+            else -> itemConfidence
+        }
+        val round3 = { value: Float -> (max(0f, value) * 1000f).toInt() / 1000.0 }
+
+        // Cross-category conflict guard: do not misreport a standard item when an emblem/artifact is nearly tied.
+        if (!isSpecialItemCategory(top.category) &&
+            topSpecial != null &&
+            topSpecial.score >= specialItemLowConfidenceFloor &&
+            top.score - topSpecial.score < specialItemMinMargin
+        ) {
+            return ItemMatchDecision.Unknown(
+                category = topSpecial.category,
+                candidateItemId = topSpecial.id,
+                confidence = round3(top.score),
+                margin = round3(top.score - topSpecial.score),
+                reason = "cross_category_conflict"
+            )
+        }
+
+        if (isSpecialItemCategory(top.category)) {
+            if (top.score >= requiredConf) {
+                if (runnerUp != null && margin < specialItemMinMargin) {
+                    return ItemMatchDecision.Unknown(
+                        category = top.category,
+                        candidateItemId = top.id,
+                        confidence = round3(top.score),
+                        margin = round3(margin),
+                        reason = "ambiguous_margin"
+                    )
+                }
+                return ItemMatchDecision.Matched(
+                    itemId = top.id,
+                    category = top.category,
+                    confidence = round3(top.score),
+                    margin = round3(margin)
+                )
+            }
+            if (top.score >= specialItemLowConfidenceFloor) {
+                return ItemMatchDecision.Unknown(
+                    category = top.category,
+                    candidateItemId = top.id,
+                    confidence = round3(top.score),
+                    margin = round3(margin),
+                    reason = "low_confidence"
+                )
+            }
+            return ItemMatchDecision.None
+        }
+
+        if (top.score >= requiredConf && (runnerUp == null || margin >= standardItemMinMargin)) {
+            return ItemMatchDecision.Matched(
+                itemId = top.id,
+                category = top.category,
+                confidence = round3(top.score),
+                margin = round3(margin)
+            )
+        }
+        return ItemMatchDecision.None
     }
 
     // A thin digit one has a stable upright stem and a head that projects left.
@@ -852,28 +1036,53 @@ class VisionMatcher internal constructor(
             rawAugs.forEach { augmentsArray.put(it) }
         }
 
-        // Items
+        // Items (category-aware thresholds + low-confidence fallback for emblems/artifacts)
         val itemsArray = JSONArray()
+        val lowConfidenceItemsArray = JSONArray()
         if (ready && isLandscape) {
             val seen = HashSet<String>()
             for ((slotIdx, rawBox) in baseItemSlots.withIndex()) {
                 val box = projectToScreenNorm(rawBox, imgW, imgH)
                 val (vec, std) = samplePatchRgb(pixels, imgW, imgH, box, itemDims[0], itemDims[1])
                 if (std < itemMinStd) continue
-                val m = bestMatch(vec, itemTemplates) ?: continue
-                if (m.second < itemConfidence || seen.contains(m.first)) continue
-                val stat = itemsMap.optJSONObject(m.first) ?: continue
-                seen.add(m.first)
-                itemsArray.put(JSONObject().apply {
-                    put("slot", slotIdx)
-                    put("itemId", m.first)
-                    put("name", stat.optString("name", m.first))
-                    put("confidence", (m.second * 1000).toInt() / 1000.0)
-                    put("tier", stat.optString("tier", "B"))
-                    put("avgPlace", stat.optDouble("avgPlace", 4.5))
-                    put("winRate", stat.optDouble("winRate", 12.5))
-                    put("top4Rate", stat.optDouble("top4Rate", 50.0))
-                })
+                when (val decision = matchItemSlot(vec)) {
+                    is ItemMatchDecision.Matched -> {
+                        if (seen.contains(decision.itemId)) continue
+                        val stat = itemsMap.optJSONObject(decision.itemId)
+                        val resolvedName = stat?.optString("name", "")?.takeIf { it.isNotEmpty() }
+                            ?: itemNameMap[decision.itemId]
+                            ?: decision.itemId
+                        seen.add(decision.itemId)
+                        itemsArray.put(JSONObject().apply {
+                            put("slot", slotIdx)
+                            put("itemId", decision.itemId)
+                            put("name", resolvedName)
+                            put("category", decision.category)
+                            put("confidence", decision.confidence)
+                            put("tier", stat?.optString("tier", "")?.takeIf { it.isNotEmpty() } ?: JSONObject.NULL)
+                            put("avgPlace", if (stat != null && stat.has("avgPlace")) stat.optDouble("avgPlace") else JSONObject.NULL)
+                            put("winRate", if (stat != null && stat.has("winRate")) stat.optDouble("winRate") else JSONObject.NULL)
+                            put("top4Rate", if (stat != null && stat.has("top4Rate")) stat.optDouble("top4Rate") else JSONObject.NULL)
+                        })
+                    }
+                    is ItemMatchDecision.Unknown -> {
+                        val candidateId = decision.candidateItemId
+                        val candidateStat = candidateId?.let { itemsMap.optJSONObject(it) }
+                        val candidateName = candidateStat?.optString("name", "")?.takeIf { it.isNotEmpty() }
+                            ?: candidateId?.let { itemNameMap[it] ?: it }
+                        lowConfidenceItemsArray.put(JSONObject().apply {
+                            put("slot", slotIdx)
+                            put("status", "unknown")
+                            put("category", decision.category)
+                            put("candidateItemId", candidateId ?: JSONObject.NULL)
+                            put("candidateName", candidateName ?: JSONObject.NULL)
+                            put("confidence", decision.confidence)
+                            put("margin", decision.margin)
+                            put("reason", decision.reason)
+                        })
+                    }
+                    ItemMatchDecision.None -> Unit
+                }
             }
         }
 
@@ -1020,6 +1229,7 @@ class VisionMatcher internal constructor(
             put("augmentModalActive", augmentModalActive)
             put("augments", augmentsArray)
             put("items", itemsArray)
+            put("lowConfidenceItems", lowConfidenceItemsArray)
             put("telemetry", telemetryObj)
             put("activeTraits", traitsArray)
             put("traitPanelVisible", traitsAllowed && (text.visible || traitTextRecognizer == null && traitsArray.length() > 0))

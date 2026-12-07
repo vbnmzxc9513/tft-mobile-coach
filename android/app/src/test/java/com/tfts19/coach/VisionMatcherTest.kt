@@ -251,6 +251,61 @@ class VisionMatcherTest {
         assertEquals("pair", classifyShopGlow(GlowSignal(.08, .40), listOf(GlowSignal(.1, .05), GlowSignal(.08, .05))))
     }
 
+    private fun paintItemVector(pixels: IntArray, slotBox: JSONObject, vector: IntArray) {
+        val region = area(slotBox)
+        for (gy in 0 until 10) for (gx in 0 until 10) {
+            val cell = (gy * 10 + gx) * 3
+            val rgb = 0xff000000.toInt() or (vector[cell] shl 16) or (vector[cell + 1] shl 8) or vector[cell + 2]
+            for (y in gy * region.h / 10 until (gy + 1) * region.h / 10) {
+                for (x in gx * region.w / 10 until (gx + 1) * region.w / 10) {
+                    setPixel(pixels, region.x + x, region.y + y, rgb)
+                }
+            }
+        }
+    }
+
+    @Test fun itemBenchRecognizesEmblemsAndArtifactsAndFallsBackOnAmbiguousSpecialItems() {
+        val itemSlots = mobile.getJSONArray("itemSlots")
+        val itemsFp = fingerprints.getJSONObject("items")
+        val itemCategories = fingerprints.getJSONObject("item_categories")
+        val componentId = itemCategories.keys().asSequence().first { itemCategories.getString(it) == "component" }
+        val emblemId = itemCategories.keys().asSequence().first { itemCategories.getString(it) == "emblem" }
+        val artifactId = itemCategories.keys().asSequence().first { itemCategories.getString(it) == "artifact" }
+
+        fun toIntVec(arr: JSONArray) = IntArray(arr.length()) { arr.getInt(it) }
+        val sunfireVec = toIntVec(itemsFp.getJSONArray("DA_SunfireCape"))
+        val talismanVec = toIntVec(itemsFp.getJSONArray("DA_Item_Artifact_TalismanOfAscension"))
+        val ambiguousBlend = IntArray(sunfireVec.size) { idx ->
+            (sunfireVec[idx] * 0.55f + talismanVec[idx] * 0.45f).toInt().coerceIn(0, 255)
+        }
+
+        val pixels = frame()
+        paintItemVector(pixels, itemSlots.getJSONObject(0), toIntVec(itemsFp.getJSONArray(componentId)))
+        paintItemVector(pixels, itemSlots.getJSONObject(1), toIntVec(itemsFp.getJSONArray(emblemId)))
+        paintItemVector(pixels, itemSlots.getJSONObject(2), toIntVec(itemsFp.getJSONArray(artifactId)))
+        paintItemVector(pixels, itemSlots.getJSONObject(3), ambiguousBlend)
+
+        val observed = scan(pixels)
+        val detectedItems = observed.getJSONArray("items")
+        val lowConfidence = observed.getJSONArray("lowConfidenceItems")
+
+        assertEquals(3, detectedItems.length())
+        assertEquals(componentId, detectedItems.getJSONObject(0).getString("itemId"))
+        assertEquals("component", detectedItems.getJSONObject(0).getString("category"))
+        assertEquals(emblemId, detectedItems.getJSONObject(1).getString("itemId"))
+        assertEquals("emblem", detectedItems.getJSONObject(1).getString("category"))
+        assertEquals(artifactId, detectedItems.getJSONObject(2).getString("itemId"))
+        assertEquals("artifact", detectedItems.getJSONObject(2).getString("category"))
+
+        assertEquals(1, lowConfidence.length())
+        assertEquals(3, lowConfidence.getJSONObject(0).getInt("slot"))
+        assertEquals("unknown", lowConfidence.getJSONObject(0).getString("status"))
+        assertTrue(
+            lowConfidence.getJSONObject(0).getString("reason") in
+                setOf("cross_category_conflict", "ambiguous_margin", "low_confidence")
+        )
+    }
+
     @Test fun realScreenshotsMatchAtNativeAndCaptureSize() {
         val manifestPath = System.getenv("TFT_VISION_SCREENSHOT_MANIFEST")
         assumeTrue("Set TFT_VISION_SCREENSHOT_MANIFEST to enable the real-frame suite", !manifestPath.isNullOrBlank())

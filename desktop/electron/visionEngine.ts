@@ -1,4 +1,16 @@
 import { desktopCapturer, NativeImage, screen } from 'electron';
+import {
+  applyManualItemOverrides,
+  evaluateItemCandidates,
+  inferItemCategory,
+  selectPreferredItemDecision,
+  type ItemCandidateScore,
+  type ItemCategory,
+  type ItemFallbackReason,
+  type ItemMatchDecision,
+  type ItemMatchThresholds,
+  type ManualItemOverride,
+} from './itemRecognition';
 import { scanBenchSlot, shopGlow, classifyShopGlow } from './rosterVision';
 import { findShopViewport, maskShopTraitLabels, shopPortraitBox, standaloneShopLayout } from './standaloneShop';
 import type { CalibrationRegions } from './calibrationRegions';
@@ -58,11 +70,24 @@ export interface DetectedItemSlot {
   slot: number;
   itemId: string;
   name: string;
+  category?: ItemCategory;
   confidence: number;
   tier: string | null;
   avgPlace: number | null;
   winRate: number | null;
   top4Rate: number | null;
+  manualOverride?: boolean;
+}
+
+export interface DetectedLowConfidenceItemSlot {
+  slot: number;
+  status: 'unknown';
+  category: ItemCategory | 'unknown';
+  candidateItemId: string | null;
+  candidateName: string | null;
+  confidence: number;
+  margin: number;
+  reason: ItemFallbackReason;
 }
 
 export interface DetectedTelemetry {
@@ -105,6 +130,7 @@ export interface LiveDetectionFrame {
   augmentModalActive: boolean;
   augments: DetectedAugmentSlot[];
   items: DetectedItemSlot[];
+  lowConfidenceItems?: DetectedLowConfidenceItemSlot[];
   telemetry?: DetectedTelemetry;
   activeTraits?: DetectedTraitSlot[];
   traitPanelVisible?: boolean;
@@ -208,6 +234,8 @@ class LocalVisionMatcher {
   private digitTemplates: PrecomputedTemplate[] = [];
   private digitDims: [number, number] = [8, 12];
   private traitNameMap = new Map<string, string>();
+  private itemNameMap = new Map<string, string>();
+  private itemCategoryMap = new Map<string, ItemCategory>();
   private augmentCatalog = new Map<string, { name: string; description: string }>();
   private dims: VisualFingerprints['dims'] = {
     champions: [12, 7],
@@ -230,6 +258,10 @@ class LocalVisionMatcher {
     augmentMinHits: 2,
     itemMinStd: 18,
     itemConfidence: 0.75,
+    emblemItemConfidence: 0.8,
+    artifactItemConfidence: 0.8,
+    specialItemMinMargin: 0.05,
+    specialItemLowConfidenceFloor: 0.65,
     traitMinStd: 14,
     traitConfidence: 0.68,
     digitConfidence: 0.62,
@@ -250,6 +282,10 @@ class LocalVisionMatcher {
       augmentMinHits: deskThr.augmentMinHits ?? baseThr.augmentMinHits ?? 2,
       itemMinStd: deskThr.itemMinStd ?? baseThr.itemMinStd ?? 18,
       itemConfidence: deskThr.itemConfidence ?? baseThr.itemConfidence ?? 0.75,
+      emblemItemConfidence: deskThr.emblemItemConfidence ?? baseThr.emblemItemConfidence ?? 0.8,
+      artifactItemConfidence: deskThr.artifactItemConfidence ?? baseThr.artifactItemConfidence ?? 0.8,
+      specialItemMinMargin: deskThr.specialItemMinMargin ?? baseThr.specialItemMinMargin ?? 0.05,
+      specialItemLowConfidenceFloor: deskThr.specialItemLowConfidenceFloor ?? baseThr.specialItemLowConfidenceFloor ?? 0.65,
       traitMinStd: deskThr.traitMinStd ?? baseThr.traitMinStd ?? 14,
       traitConfidence: deskThr.traitConfidence ?? baseThr.traitConfidence ?? 0.68,
       digitConfidence: deskThr.digitConfidence ?? baseThr.digitConfidence ?? 0.62,
@@ -274,9 +310,11 @@ class LocalVisionMatcher {
     try {
       const bundle = loadS19Bundle();
       this.traitNameMap = new Map((bundle.catalog.traits || []).map((t) => [t.id, t.name]));
+      this.itemNameMap = new Map((bundle.catalog.items || []).map((item) => [item.id, item.name]));
       this.augmentCatalog = new Map((bundle.catalog.augments || []).map((augment) => [augment.id, augment]));
     } catch {
       this.traitNameMap = new Map();
+      this.itemNameMap = new Map();
       this.augmentCatalog.clear();
     }
     const fp = loadFingerprints();
@@ -287,6 +325,12 @@ class LocalVisionMatcher {
       [id, maskShopTraitLabels(vec, this.dims.champions[0], this.dims.champions[1])])));
     this.augments = this.prepareTemplates(fp.augments);
     this.items = this.prepareTemplates(fp.items);
+    this.itemCategoryMap = new Map(
+      this.items.map((tpl) => [
+        tpl.id,
+        inferItemCategory(tpl.id, fp.item_categories, this.itemNameMap.get(tpl.id)),
+      ]),
+    );
     this.traits = fp.traits ? this.prepareTemplates(fp.traits) : [];
     return this.champions.length > 0;
   }
@@ -297,6 +341,7 @@ class LocalVisionMatcher {
     this.standaloneChampions = [];
     this.augments = [];
     this.items = [];
+    this.itemCategoryMap.clear();
     this.traits = [];
     this.digitTemplates = [];
     this.ensureLoaded();
@@ -439,6 +484,50 @@ class LocalVisionMatcher {
       }
     }
     return bestId && bestScore - secondScore >= minimumMargin ? { id: bestId, score: bestScore } : null;
+  }
+
+  public matchItemVector(vec: ArrayLike<number>, standalone = false): ItemMatchDecision {
+    if (!this.ensureLoaded() || this.items.length === 0) return { status: 'none' };
+    const n = vec.length;
+    if (n === 0) return { status: 'none' };
+    let mean = 0;
+    for (let i = 0; i < n; i += 1) mean += vec[i];
+    mean /= n;
+
+    let sq = 0;
+    const zm = new Float32Array(n);
+    for (let i = 0; i < n; i += 1) {
+      const v = vec[i] - mean;
+      zm[i] = v;
+      sq += v * v;
+    }
+    const norm = Math.sqrt(sq);
+    if (norm < 1e-3) return { status: 'none' };
+
+    const candidates: ItemCandidateScore[] = [];
+    for (let t = 0; t < this.items.length; t += 1) {
+      const tpl = this.items[t];
+      if (tpl.zeroMean.length !== n) continue;
+      let dot = 0;
+      const tzm = tpl.zeroMean;
+      for (let i = 0; i < n; i += 1) {
+        dot += zm[i] * tzm[i];
+      }
+      const score = dot / (norm * tpl.norm);
+      const category = this.itemCategoryMap.get(tpl.id) ?? inferItemCategory(tpl.id, undefined, this.itemNameMap.get(tpl.id));
+      candidates.push({ id: tpl.id, category, score });
+    }
+
+    const thresholds: ItemMatchThresholds = {
+      standardConfidence: this.thresholds.itemConfidence,
+      emblemConfidence: Math.max(this.thresholds.itemConfidence, this.thresholds.emblemItemConfidence),
+      artifactConfidence: Math.max(this.thresholds.itemConfidence, this.thresholds.artifactItemConfidence),
+      standardMinMargin: standalone ? 0.035 : 0.02,
+      specialMinMargin: this.thresholds.specialItemMinMargin,
+      crossCategoryMargin: this.thresholds.specialItemMinMargin,
+      lowConfidenceFloor: this.thresholds.specialItemLowConfidenceFloor,
+    };
+    return evaluateItemCandidates(candidates, thresholds);
   }
 
   /**
@@ -618,6 +707,7 @@ class LocalVisionMatcher {
     transitionUnitIds: Set<string> = new Set(),
     includeCalibration = false,
     captureMode: 'window' | 'screen' = 'window',
+    manualItemOverrides: readonly ManualItemOverride[] = [],
   ): LiveDetectionFrame {
     const started = Date.now();
     const ready = this.ensureLoaded();
@@ -855,42 +945,77 @@ class LocalVisionMatcher {
       });
     }
 
-    // Left item bench scan
-    const items: DetectedItemSlot[] = [];
+    // Left item bench scan (category-aware thresholds + low-confidence fallback for emblems/artifacts)
+    const detectedItems: DetectedItemSlot[] = [];
+    const detectedLowConfidenceItems: DetectedLowConfidenceItemSlot[] = [];
     if (ready && !augmentModalActive) {
       itemBoxes.forEach((box, idx) => {
-        const matchItem = (crop: NormalizedBox) => {
+        const matchItem = (crop: NormalizedBox): ItemMatchDecision => {
           const sample = this.extractRgbVector(image, crop, ...this.dims.items);
-          if (!sample || sample.stdDev < this.thresholds.itemMinStd) return null;
-          const match = this.matchBest(sample.vec, this.items, false, undefined, standalone ? 0.035 : 0);
-          return match && match.score >= this.thresholds.itemConfidence ? match : null;
+          if (!sample || sample.stdDev < this.thresholds.itemMinStd) return { status: 'none' };
+          return this.matchItemVector(sample.vec, Boolean(standalone));
         };
         const automatic = autoItemBoxes[idx];
         const aligned = Math.abs(box.y + box.h / 2 - automatic.y - automatic.h / 2) < automatic.h / 2;
-        const readIcon = (bounds: NormalizedBox) => {
+        const readIcon = (bounds: NormalizedBox): ItemMatchDecision => {
           const margin = 0.14;
           const inner = {
             x: bounds.x + bounds.w * margin, y: bounds.y + bounds.h * margin,
             w: bounds.w * (1 - margin * 2), h: bounds.h * (1 - margin * 2),
           };
-          return matchItem(inner) ?? matchItem(bounds);
+          return selectPreferredItemDecision(matchItem(inner), matchItem(bounds));
         };
-        const best = !standalone ? matchItem(box)
-          : (manual[`item:${idx}`] && aligned ? readIcon(box) : null) ?? readIcon(automatic);
-        if (!best) return;
-        const itemStat = stats.items[best.id];
-        items.push({
-          slot: idx,
-          itemId: best.id,
-          name: itemStat?.name || best.id,
-          confidence: Math.round(best.score * 100) / 100,
+        const decision = !standalone
+          ? matchItem(box)
+          : selectPreferredItemDecision(
+              manual[`item:${idx}`] && aligned ? readIcon(box) : { status: 'none' },
+              readIcon(automatic),
+            );
+        if (decision.status === 'matched') {
+          const itemStat = stats.items[decision.itemId];
+          detectedItems.push({
+            slot: idx,
+            itemId: decision.itemId,
+            name: itemStat?.name || this.itemNameMap.get(decision.itemId) || decision.itemId,
+            category: decision.category,
+            confidence: decision.confidence,
+            tier: itemStat?.tier || null,
+            avgPlace: itemStat?.avgPlace ?? null,
+            winRate: itemStat?.winRate ?? null,
+            top4Rate: itemStat?.top4Rate ?? null,
+          });
+        } else if (decision.status === 'unknown') {
+          const candidateId = decision.candidateItemId;
+          const candidateStat = candidateId ? stats.items[candidateId] : undefined;
+          detectedLowConfidenceItems.push({
+            slot: idx,
+            status: 'unknown',
+            category: decision.category,
+            candidateItemId: candidateId,
+            candidateName: candidateId ? (candidateStat?.name || this.itemNameMap.get(candidateId) || candidateId) : null,
+            confidence: decision.confidence,
+            margin: decision.margin,
+            reason: decision.reason,
+          });
+        }
+      });
+    }
+    const { items, lowConfidenceItems } = applyManualItemOverrides(
+      detectedItems,
+      detectedLowConfidenceItems,
+      manualItemOverrides,
+      (itemId, override) => {
+        const itemStat = stats.items[itemId];
+        return {
+          name: override.name || itemStat?.name || this.itemNameMap.get(itemId) || itemId,
+          category: override.category ?? this.itemCategoryMap.get(itemId) ?? inferItemCategory(itemId, undefined, itemStat?.name),
           tier: itemStat?.tier || null,
           avgPlace: itemStat?.avgPlace ?? null,
           winRate: itemStat?.winRate ?? null,
           top4Rate: itemStat?.top4Rate ?? null,
-        });
-      });
-    }
+        };
+      },
+    );
 
     // Automatic HUD telemetry scan (Stage/Round like "3-2", Level 2..10, Gold 0..199)
     const DIGITS_ONLY = new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
@@ -1081,6 +1206,7 @@ class LocalVisionMatcher {
       augmentModalActive,
       augments: augmentModalActive ? rawAugments : [],
       items,
+      lowConfidenceItems,
       telemetry: {
         round,
         stageNum,
@@ -1124,7 +1250,7 @@ export function hasGameEvidence(frame: LiveDetectionFrame): boolean {
 export function unavailableDetection(sourceName = '', captureMode: 'window' | 'screen' = 'window'): LiveDetectionFrame {
   return {
     timestamp: Date.now(), sourceName, captureMode, tftWindowFound: false, scanDurationMs: 0,
-    hudViewport: null, shop: [], augmentModalActive: false, augments: [], items: [],
+    hudViewport: null, shop: [], augmentModalActive: false, augments: [], items: [], lowConfidenceItems: [],
     activeTraits: [], traitPanelVisible: false, benchBarVisible: false,
   };
 }

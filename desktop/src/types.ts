@@ -1,4 +1,7 @@
 import type { CompStrategy, HeroCarryStrategyRule } from '../shared/compStrategy';
+import type { ItemCategory, ItemFallbackReason } from '../shared/itemRecognition';
+
+export type { ItemCategory, ItemFallbackReason };
 
 export type AiProvider = 'gemini' | 'openai';
 export type TierGrade = 'S' | 'A' | 'B' | 'C' | 'D';
@@ -414,11 +417,24 @@ export interface DetectedItemSlot {
   slot: number;
   itemId: string;
   name: string;
+  category?: ItemCategory;
   confidence: number;
   tier: string | null;
   avgPlace: number | null;
   winRate: number | null;
   top4Rate: number | null;
+  manualOverride?: boolean;
+}
+
+export interface DetectedLowConfidenceItemSlot {
+  slot: number;
+  status: 'unknown';
+  category: ItemCategory | 'unknown';
+  candidateItemId: string | null;
+  candidateName: string | null;
+  confidence: number;
+  margin: number;
+  reason: ItemFallbackReason;
 }
 
 export type ReadingSource = 'auto' | 'auto_recent' | 'manual' | 'inferred' | 'unverified';
@@ -474,6 +490,7 @@ export interface LiveDetectionFrame {
   augmentModalActive: boolean;
   augments: DetectedAugmentSlot[];
   items: DetectedItemSlot[];
+  lowConfidenceItems?: DetectedLowConfidenceItemSlot[];
   telemetry?: DetectedTelemetry;
   activeTraits?: DetectedTraitSlot[];
   traitPanelVisible?: boolean;
