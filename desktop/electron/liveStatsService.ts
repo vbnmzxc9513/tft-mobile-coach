@@ -182,11 +182,14 @@ function generateTeamCode(unitIds: string[], codeMap: Record<string, string>, se
 
 export function loadLiveStats(): LiveStatsBundle {
   const { current, rules } = loadS19Bundle();
-  if (cachedStats?.manifest === current) return cachedStats.bundle;
   const { activeDir, set, patch, livePatch } = getActiveDataPackStatus();
+  if (cachedStats?.manifest === current && cachedStats.bundle.set === set) return cachedStats.bundle;
   const liveFile = current.live_stats || `${patch}-live-stats.json`;
   const activeStatsPath = path.join(activeDir, liveFile);
   const activePackStats = JSON.parse(fs.readFileSync(activeStatsPath, 'utf-8')) as LiveStatsBundle;
+  if (typeof activePackStats.set === 'number' && Number.isFinite(set) && activePackStats.set !== set) {
+    throw new Error(`即時資料棋組不一致（live_stats 為 Set ${activePackStats.set}，預期 Set ${set}）`);
+  }
 
   let stats = activePackStats;
   const cachePath = getCachePath(set);
@@ -272,7 +275,8 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
     }>(`https://tft.dakgg.io/api/v1/data/augments?hl=zh_TW&season=${lolchessSeason}`),
   ]);
 
-  const codeMap: Record<string, string> = { ...(base.teamPlannerCodes || {}) };
+  const sameSetBase = base.set === setNum ? base : null;
+  const codeMap: Record<string, string> = { ...(sameSetBase?.teamPlannerCodes || {}) };
   const roleMap: Record<string, string> = {};
   if (lookupResult.status === 'fulfilled' && Array.isArray(lookupResult.value.units)) {
     for (const u of lookupResult.value.units) {
@@ -281,7 +285,7 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
     }
   }
 
-  const augments: Record<string, LiveAugmentStat> = { ...base.augments };
+  const augments: Record<string, LiveAugmentStat> = { ...(sameSetBase?.augments || {}) };
   if (lcAugsResult.status === 'fulfilled' && Array.isArray(lcAugsResult.value.augments)) {
     const rarityLabelMap: Record<number, string> = { 1: '銀色', 2: '金色', 3: '稜鏡' };
     for (const aug of lcAugsResult.value.augments) {
@@ -308,7 +312,7 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
   for (const row of mtUnitsRes.results) {
     const meta = champById.get(row.unit);
     if (!meta) continue;
-    const prev = base.champions[row.unit];
+    const prev = sameSetBase?.champions[row.unit];
     const metrics = computePlaceMetrics(row.places, totalBoards);
     champions[row.unit] = {
       id: row.unit,
@@ -330,7 +334,7 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
   for (const row of mtItemsRes.results) {
     const meta = itemById.get(row.itemName);
     if (!meta) continue;
-    const prev = base.items[row.itemName];
+    const prev = sameSetBase?.items[row.itemName];
     const metrics = computePlaceMetrics(row.places, totalBoards);
     items[row.itemName] = {
       id: row.itemName,

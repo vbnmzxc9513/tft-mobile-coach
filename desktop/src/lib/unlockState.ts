@@ -2,7 +2,19 @@ import type { ChampionEntry, DetectedShopSlot, LiveDetectionFrame, S19DataBundle
 import { isVisionEvidenceFresh } from './visionFreshness';
 import type { ShopUnlockStatus } from './shopFeasibility';
 
-export type UnlockRulesSource = Pick<S19Rules, 'unlock_rules'> | null | undefined;
+export type UnlockRulesSource =
+  | (Partial<Pick<S19Rules, 'set'>> & Pick<S19Rules, 'unlock_rules'>)
+  | null
+  | undefined;
+
+export function getUnlockRulesForSet(
+  rules?: UnlockRulesSource,
+  set?: number,
+): S19Rules['unlock_rules'] | undefined {
+  if (!rules?.unlock_rules) return undefined;
+  if (typeof set === 'number' && rules.set !== set) return undefined;
+  return rules.unlock_rules;
+}
 
 export interface ManualUnlockTask {
   status: ShopUnlockStatus;
@@ -27,8 +39,8 @@ export function getDecisionShopOffers(frame: LiveDetectionFrame | null, catalog:
     : [];
 }
 
-export function getUnlockUnitName(unit: ChampionEntry, rules?: UnlockRulesSource): string {
-  for (const pair of rules?.unlock_rules?.exclusive_pairs ?? []) {
+export function getUnlockUnitName(unit: ChampionEntry, rules?: UnlockRulesSource, set?: number): string {
+  for (const pair of getUnlockRulesForSet(rules, set)?.exclusive_pairs ?? []) {
     const prefix = pair.display_prefixes?.[unit.id];
     if (prefix) return `${prefix}${unit.name}`;
   }
@@ -144,7 +156,8 @@ export function resolveUnlockTasks(
 ): UnlockTaskResolution {
   const directTasks: Record<string, UnlockTask> = {};
   const unlockable = catalog.champions.filter((unit) => unit.unlockable);
-  const deadlines = rules?.unlock_rules?.deadlines ?? [];
+  const activeUnlockRules = getUnlockRulesForSet(rules, catalog.set);
+  const deadlines = activeUnlockRules?.deadlines ?? [];
 
   for (const champion of unlockable) {
     const manual = state.manual?.[champion.id];
@@ -183,14 +196,14 @@ export function resolveUnlockTasks(
       status,
       reason,
       blocked,
-      name: getUnlockUnitName(champion, rules),
+      name: getUnlockUnitName(champion, rules, catalog.set),
       progress: manual?.progress,
       required: condition?.required_value,
     };
   }
 
   const unlockableIds = new Set(unlockable.map((unit) => unit.id));
-  const exclusivePairs: ReadonlyArray<readonly [string, string]> = (rules?.unlock_rules?.exclusive_pairs ?? [])
+  const exclusivePairs: ReadonlyArray<readonly [string, string]> = (activeUnlockRules?.exclusive_pairs ?? [])
     .map((pair) => pair.champion_ids)
     .filter((ids): ids is [string, string] => ids.length === 2 && ids.every((id) => unlockableIds.has(id)));
 

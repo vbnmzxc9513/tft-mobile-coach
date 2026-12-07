@@ -53,7 +53,7 @@ export function getHeroCarryStrategies(
   if (!rules) return [];
   if (Array.isArray(rules)) return rules;
   const source = rules as StrategyRulesSource;
-  if (typeof set === 'number' && typeof source.set === 'number' && source.set !== set) {
+  if (typeof set === 'number' && source.set !== set) {
     return [];
   }
   return Array.isArray(source.hero_carry_strategies) ? source.hero_carry_strategies : [];

@@ -196,8 +196,21 @@ function resolveActivePack(): ResolvedActivePack {
     }
 
     const { validated, fileBuffers } = validatePackDir(hotDir);
-    if (bundled.validated && validated.updatedMs < bundled.validated.updatedMs) {
-      return bundled;
+    if (bundled.validated) {
+      if (
+        validated.set !== null &&
+        bundled.validated.set !== null &&
+        validated.set < bundled.validated.set
+      ) {
+        return bundled;
+      }
+      const sameOrUnknownSet =
+        validated.set === null ||
+        bundled.validated.set === null ||
+        validated.set === bundled.validated.set;
+      if (sameOrUnknownSet && validated.updatedMs < bundled.validated.updatedMs) {
+        return bundled;
+      }
     }
 
     return {
@@ -362,7 +375,16 @@ export function loadFingerprints(): VisualFingerprints | null {
       cachedFingerprints = null;
       return null;
     }
-    cachedFingerprints = readPackJson<VisualFingerprints>(pack, fpFile);
+    const loaded = readPackJson<VisualFingerprints>(pack, fpFile);
+    if (
+      typeof loaded.set === 'number' &&
+      typeof pack.manifest.set === 'number' &&
+      loaded.set !== pack.manifest.set
+    ) {
+      cachedFingerprints = null;
+      return null;
+    }
+    cachedFingerprints = loaded;
     return cachedFingerprints;
   } catch {
     cachedFingerprints = null;

@@ -8,6 +8,7 @@ import {
   listValidatedPackFiles,
   parseManifestTimestamp,
   parsePackManifest,
+  validatePackDir,
   verifyPackFileBytes,
 } from './packManifest';
 import {
@@ -68,8 +69,19 @@ export async function checkAndUpdateDataPack(options?: {
     const remotePackVersion = remote.version;
 
     const current = loadS19Bundle().current;
+    const currentSet = Number(current.set) || currentStatus.set;
+    if (remote.set !== null && currentSet > 0 && remote.set < currentSet) {
+      return {
+        status: 'error',
+        message: `拒絕降級資料包：遠端為 Set ${remote.set}，低於目前 Set ${currentSet}`,
+        pack: currentStatus,
+        remotePackVersion,
+      };
+    }
+
     const localUpdatedMs = getLocalUpdatedMs(currentStatus.updatedAt);
-    const isOlderThanLocal = localUpdatedMs !== null && remote.updatedMs < localUpdatedMs;
+    const isCrossSetUpgrade = remote.set !== null && currentSet > 0 && remote.set > currentSet;
+    const isOlderThanLocal = !isCrossSetUpgrade && localUpdatedMs !== null && remote.updatedMs < localUpdatedMs;
     const isSameAndHealthy =
       !options?.force &&
       !currentStatus.hotPackError &&
@@ -88,6 +100,7 @@ export async function checkAndUpdateDataPack(options?: {
     const stagingDir = path.join(app.getPath('userData'), `data-pack-staging-${Date.now()}`);
     fs.mkdirSync(stagingDir, { recursive: true });
 
+    let updatedPack: DataPackStatus;
     try {
       // Download, strictly verify SHA-256 checksum & JSON syntax before touching active pack
       for (const relFile of uniqueFiles) {
@@ -99,8 +112,9 @@ export async function checkAndUpdateDataPack(options?: {
         fs.writeFileSync(outFile, fileBuf);
       }
 
-      // Write remote current.json into staging
+      // Write remote current.json into staging and validate full cross-file set/reference consistency
       fs.writeFileSync(path.join(stagingDir, 'current.json'), manifestBuf);
+      validatePackDir(stagingDir);
 
       // Swap staging directory into live hot data-pack directory with crash-recoverable backup
       const targetDir = getHotDataPackDir();
@@ -113,10 +127,25 @@ export async function checkAndUpdateDataPack(options?: {
       }
       try {
         fs.renameSync(stagingDir, targetDir);
+        // Flush caches and verify the newly activated pack before discarding backup
+        clearS19Cache();
+        clearLiveStatsCache();
+        loadS19Bundle();
+        updatedPack = getActiveDataPackStatus();
+        if (updatedPack.hotPackError) {
+          throw new Error(updatedPack.hotPackError);
+        }
+        localVisionMatcher.reloadFingerprints();
       } catch (swapErr) {
-        if (fs.existsSync(previousDir) && !fs.existsSync(targetDir)) {
+        if (fs.existsSync(targetDir)) {
+          fs.rmSync(targetDir, { recursive: true, force: true });
+        }
+        if (fs.existsSync(previousDir)) {
           fs.renameSync(previousDir, targetDir);
         }
+        clearS19Cache();
+        clearLiveStatsCache();
+        localVisionMatcher.reloadFingerprints();
         throw swapErr;
       }
       if (fs.existsSync(previousDir)) {
@@ -128,12 +157,6 @@ export async function checkAndUpdateDataPack(options?: {
       }
     }
 
-    // Flush caches and hot-reload visual fingerprints without restarting Electron
-    clearS19Cache();
-    clearLiveStatsCache();
-    localVisionMatcher.reloadFingerprints();
-
-    const updatedPack = getActiveDataPackStatus();
     return {
       status: 'updated',
       message: `已熱更新至資料包 ${updatedPack.packVersion}（Set ${updatedPack.set} · ${updatedPack.livePatch} · DDragon ${updatedPack.dataDragonBuild}），免重啟立即生效！`,
