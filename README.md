@@ -172,7 +172,7 @@ python3 S19/validate_snapshot.py
 
 #### P2　降低跨平台與跨賽季維護成本
 
-- [ ] **P2-01 統一資料轉換**。消除 [Python 同步腳本](S19/sync_live_stats.py) 與 [Electron 即時同步](desktop/electron/liveStatsService.ts) 的策略差異。相同輸入應產生一致的定位、啟動等級與攻略。
+- [x] **P2-01 統一資料轉換**。消除 [Python 同步腳本](S19/sync_live_stats.py) 與 [Electron 即時同步](desktop/electron/liveStatsService.ts) 的策略差異，改為共同讀取 [S19 規則檔](S19/19.1-rules.json) 的 `activation_profiles` 與 `hero_carry_strategies`（`desktop/shared/ruleText.ts`、`desktop/shared/compStrategy.ts`），並以 [跨平台契約腳本](scripts/verify-cross-platform-sync.mjs) 的 14 組 Python／TS 位元組等價驗證守門（提交 `9f5f05e`、`07209e6`）。
 - [ ] **P2-02 擴充特殊裝備辨識**。[指紋建置](S19/build_fingerprints.py) 目前只有 8 散件與 36 標準成裝。加入徽章、神器及低信心回退，使用 Windows 與 Android 實拍驗證，保留手動修正。
 - [ ] **P2-03 建立跨賽季遷移流程**。分離共用引擎與棋組規則，建立版本差異報告、失效策略清單與回滾測試。新棋組不得靜默沿用舊棋組策略。
 
@@ -185,3 +185,12 @@ python3 S19/validate_snapshot.py
 - 審查補齊錯過解鎖期限後的釘選停用、商店推薦的首刷標記，以及換店後保留的本局解鎖證據。低信心、空格與過期影格不會確認解鎖，兩種阿卡莉的矛盾證據會暫停相關路線。[解鎖與釘選回歸](desktop/tests/unlock-state.test.cjs)
 - 驗證替代版本同時更新統計文案、經濟、商店判斷、人工攻略、速查與 AI 問答。Android 從同一份 manifest 載入檔案。熱更新資料中斷或損毀時會保留可用的完整資料包或回退內建資料包。[規則回歸](desktop/tests/rule-text.test.cjs) · [Android 資產回歸](android/scripts/sync-assets.test.mjs)
 - 桌面 88/88、實拍辨識 12 張影格與 60 格商店、S19 快照、Python 4/4、30 個 RPC 通道、Electron／React 建置及 Android 資產 3/3 通過。Android Gradle 單元測試 13 項通過，實拍套件 1 項因缺少標註清單跳過。本輪未重新封裝 EXE 或 APK，亦未做新對局或 Android 實機驗收。
+
+#### 2026-12-07 架構重構與 CI 守門基準
+
+完成三項架構與 CI 提交（**13 項待辦已完成 4 項**，本輪勾選 **P2-01**）：
+
+- **`5cc8afb` Android Overlay 控制器拆分**：將 [CoachOverlayService.kt](android/app/src/main/java/com/tfts19/coach/CoachOverlayService.kt) 拆分為 `ScreenCaptureController.kt`、`OverlayWindowController.kt` 與 `RosterSyncController.kt`，補齊 [OverlayControllersTest.kt](android/app/src/test/java/com/tfts19/coach/OverlayControllersTest.kt)。
+- **`9f5f05e` 共用層抽取、規則資料驅動與資料包硬化**：抽取 `desktop/shared/` 純邏輯層並改以 esbuild（[build-electron.mjs](desktop/scripts/build-electron.mjs)）建置 Electron；新增 Windows 端資料包 SHA-256 驗證與損毀回退（[packManifest.ts](desktop/electron/packManifest.ts)、[data-pack.test.cjs](desktop/tests/data-pack.test.cjs)）；將英雄增幅變體、解鎖期限／互斥與啟動曲線全面資料驅動至 [19.1-rules.json](S19/19.1-rules.json)（策略／解鎖／同步程式碼零硬編碼 `DA_*19` ID）；並將 [App.tsx](desktop/src/App.tsx) 瘦身拆分為 6 個專責 React hooks。
+- **`07209e6` CI 工作流程與 6 項自動化守門**：建立 [.github/workflows/ci.yml](.github/workflows/ci.yml)（支援 `push`、`pull_request` 與手動 `workflow_dispatch` 觸發，涵蓋 S18/S19 快照、跨平台契約、Android JVM 單元測試、Windows Electron/React 建置與實拍回歸），並於 [verify-cross-platform-sync.mjs](scripts/verify-cross-platform-sync.mjs) 實作 6 項守門：30 個 RPC 通道契約、單一版本號同步、`current.json`／`vision-config.json` SHA-256、Renderer→Electron 邊界（`desktop/src/` 零匯入 `desktop/electron/`）、零硬編碼 `DA_*19` ID，以及 14 組 Python／TS 啟動曲線位元組等價檢查。
+- **S19 即時數據同步基準**：2026-12-07 實測 `S19/sync_live_stats.py` 可正常拉取 19.1b 最新排位統計（25,640,128 場盤面）；因上游 MetaTFT 陣容切換（`Fast 9` 變動與英雄增幅配裝偏移），最新快照更新將併同後續規則擴充與測試去耦合一併合入，本基準暫維持 `19.1-16.23.1-20261205-1455`。
