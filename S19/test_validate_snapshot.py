@@ -60,6 +60,78 @@ class SnapshotValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fingerprints augments: unknown-augment"):
             validate_snapshot.main()
 
+    def test_unknown_hero_carry_strategy_references_fail(self):
+        base_rules = validate_snapshot.read_json(self.root / self.current["rules"])
+        cases = [
+            ("champion_id", "DA_UnknownChamp99", r"hero_carry_strategies .+ champion_id: DA_UnknownChamp99"),
+            ("required_augment_id", "DA_UnknownAugment99", r"hero_carry_strategies .+ required_augment_id: DA_UnknownAugment99"),
+            ("companion_id", "DA_UnknownCompanion99", r"hero_carry_strategies .+ companion_id: DA_UnknownCompanion99"),
+            ("offensive_item_ids", ["DA_UnknownItem99"], r"hero_carry_strategies .+ offensive_item_ids: DA_UnknownItem99"),
+        ]
+        for field, value, pattern in cases:
+            with self.subTest(field=field):
+                rules = json.loads(json.dumps(base_rules))
+                rules["hero_carry_strategies"][0][field] = value
+                self.save_and_rehash("rules", rules)
+                with self.assertRaisesRegex(ValueError, pattern):
+                    validate_snapshot.main()
+
+    def test_unknown_unlock_rule_references_fail(self):
+        base_rules = validate_snapshot.read_json(self.root / self.current["rules"])
+        cases = [
+            (
+                lambda r: r["unlock_rules"]["deadlines"][0].__setitem__("champion_id", "DA_UnknownUnlock99"),
+                r"unlock_rules deadlines champion_id: DA_UnknownUnlock99",
+            ),
+            (
+                lambda r: r["unlock_rules"]["deadlines"][0].__setitem__("condition_name", "DA_WrongCond99"),
+                r"unlock_rules deadlines condition_name: DA_WrongCond99",
+            ),
+            (
+                lambda r: r["unlock_rules"]["deadlines"][0].__setitem__("before_round", "stage2"),
+                r"Invalid before_round",
+            ),
+            (
+                lambda r: r["unlock_rules"]["exclusive_pairs"][0]["champion_ids"].__setitem__(1, "DA_UnknownPair99"),
+                r"unlock_rules exclusive_pairs champion_ids: DA_UnknownPair99",
+            ),
+            (
+                lambda r: r["unlock_rules"]["exclusive_pairs"][0]["display_prefixes"].__setitem__("DA_WrongPrefix99", "X "),
+                r"unlock_rules exclusive_pairs display_prefixes: DA_WrongPrefix99",
+            ),
+        ]
+        for idx, (mutate, pattern) in enumerate(cases):
+            with self.subTest(case=idx):
+                rules = json.loads(json.dumps(base_rules))
+                mutate(rules)
+                self.save_and_rehash("rules", rules)
+                with self.assertRaisesRegex(ValueError, pattern):
+                    validate_snapshot.main()
+
+    def test_invalid_activation_profiles_fail(self):
+        base_rules = validate_snapshot.read_json(self.root / self.current["rules"])
+        cases = [
+            (
+                lambda r: r["activation_profiles"].pop("7"),
+                r"Missing activation_profiles levels: 7",
+            ),
+            (
+                lambda r: r["activation_profiles"]["8"].__setitem__("activation_level", 9),
+                r"Invalid activation_level in activation_profiles\[8\]",
+            ),
+            (
+                lambda r: r["activation_profiles"]["6"]["how_to_play"].__setitem__("spike", ""),
+                r"Missing how_to_play\.spike in activation_profiles\[6\]",
+            ),
+        ]
+        for idx, (mutate, pattern) in enumerate(cases):
+            with self.subTest(case=idx):
+                rules = json.loads(json.dumps(base_rules))
+                mutate(rules)
+                self.save_and_rehash("rules", rules)
+                with self.assertRaisesRegex(ValueError, pattern):
+                    validate_snapshot.main()
+
 
 if __name__ == "__main__":
     unittest.main()

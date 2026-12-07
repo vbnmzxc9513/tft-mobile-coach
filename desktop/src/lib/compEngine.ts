@@ -1,6 +1,6 @@
 import { withCompRuleText } from './ruleText';
 import type { LiveCompStat, LiveDetectionFrame, LiveStatsBundle, S19DataBundle } from '../types';
-import { withCompStrategy } from '../../electron/compStrategy';
+import { withCompStrategy } from '../../shared/compStrategy';
 import {
   computeNextPickRecommendations,
   computeRecommendedItems,
@@ -184,7 +184,7 @@ export function computeStageCompRecommendations(params: {
   const effectiveComponents = new Set(effectiveComponentCounts.keys());
   const shopAndBenchIds = new Set([...evidence.affordableShop, ...benchUnitIds]);
   const effectiveUnlockTasks = resolveDecisionUnlockTasks(s19.catalog, params.unlockTasks,
-    params.confirmedOwnedIds ?? evidence.owned.keys(), shop, params.confirmedUnlocks);
+    params.confirmedOwnedIds ?? evidence.owned.keys(), shop, params.confirmedUnlocks, null, s19.rules);
   const visibleUnlocks = new Map(Object.entries(effectiveUnlockTasks.statuses));
 
   const keyword = searchText.trim().toLowerCase();
@@ -200,8 +200,8 @@ export function computeStageCompRecommendations(params: {
   }
 
   const scored = liveStats.liveComps.flatMap<CompRecommendation>((rawComp) => {
-    if (evaluateCompEligibility(s19.current.set, rawComp, augmentChoices).status !== 'eligible') return [];
-    const comp = withCompRuleText(withCompStrategy(rawComp, champions, s19.current.set), s19.rules);
+    if (evaluateCompEligibility(s19.current.set, rawComp, augmentChoices, s19.rules).status !== 'eligible') return [];
+    const comp = withCompRuleText(withCompStrategy(rawComp, champions, s19.current.set, s19.rules), s19.rules);
     const unlockRequirement = evaluateUnlockRequirements(getCompCoreIds(comp), effectiveUnlockTasks);
     if (unlockRequirement.blocked) return [];
     const isPinned = pinnedCompId === comp.id;

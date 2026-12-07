@@ -1,16 +1,21 @@
 import { app } from 'electron';
 import { isDeepStrictEqual } from 'node:util';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DEFAULT_DATA_PACK_BASE_URL, loadConfig } from './configStore';
 import { clearLiveStatsCache } from './liveStatsService';
 import {
+  listValidatedPackFiles,
+  parseManifestTimestamp,
+  parsePackManifest,
+  verifyPackFileBytes,
+} from './packManifest';
+import {
   clearS19Cache,
-  DataPackManifest,
   DataPackStatus,
   getActiveDataPackStatus,
   getHotDataPackDir,
+  getPreviousDataPackDir,
   loadS19Bundle,
 } from './s19Data';
 import { localVisionMatcher } from './visionEngine';
@@ -40,8 +45,12 @@ async function fetchBufferWithTimeout(url: string, timeoutMs = 20000): Promise<B
   }
 }
 
-function sha256Hex(buf: Buffer): string {
-  return crypto.createHash('sha256').update(buf).digest('hex');
+function getLocalUpdatedMs(updatedAt: string): number | null {
+  try {
+    return parseManifestTimestamp(updatedAt);
+  } catch {
+    return null;
+  }
 }
 
 export async function checkAndUpdateDataPack(options?: {
@@ -55,78 +64,63 @@ export async function checkAndUpdateDataPack(options?: {
   try {
     const manifestUrl = `${baseUrl}/current.json?t=${Date.now()}`;
     const manifestBuf = await fetchBufferWithTimeout(manifestUrl, 15000);
-    const remoteManifest = JSON.parse(manifestBuf.toString('utf-8')) as DataPackManifest;
-
-    if (!remoteManifest.rules || !remoteManifest.catalog || !remoteManifest.comps) {
-      throw new Error('遠端 current.json 缺少必要欄位（rules/catalog/comps）。');
-    }
-
-    const remotePackVersion =
-      remoteManifest.pack_version || `${remoteManifest.patch}-${remoteManifest.checked_on}`;
+    const remote = parsePackManifest(manifestBuf);
+    const remotePackVersion = remote.version;
 
     const current = loadS19Bundle().current;
-    if ((remoteManifest.updated_at || remoteManifest.checked_on) < (current.updated_at || current.checked_on) ||
-        (!options?.force && isDeepStrictEqual(remoteManifest, current))) {
+    const localUpdatedMs = getLocalUpdatedMs(currentStatus.updatedAt);
+    const isOlderThanLocal = localUpdatedMs !== null && remote.updatedMs < localUpdatedMs;
+    const isSameAndHealthy =
+      !options?.force &&
+      !currentStatus.hotPackError &&
+      isDeepStrictEqual(remote.manifest, current);
+
+    if (isOlderThanLocal || isSameAndHealthy) {
       return {
         status: 'up_to_date',
-        message: `已是最新資料包（${currentStatus.packVersion} · DDragon ${remoteManifest.data_dragon_build || currentStatus.dataDragonBuild}）`,
+        message: `已是最新資料包（${currentStatus.packVersion} · DDragon ${remote.manifest.data_dragon_build || currentStatus.dataDragonBuild}）`,
         pack: currentStatus,
         remotePackVersion,
       };
     }
 
-    // Files to download atomically into staging folder
-    const requiredFiles = [
-      remoteManifest.rules,
-      remoteManifest.catalog,
-      remoteManifest.comps,
-      remoteManifest.live_stats || `${remoteManifest.patch}-live-stats.json`,
-      remoteManifest.fingerprints || `${remoteManifest.patch}-fingerprints.json`,
-      remoteManifest.vision_config || '',
-    ];
-    const uniqueFiles = [...new Set(requiredFiles.filter(Boolean))];
-
+    const uniqueFiles = listValidatedPackFiles(remote);
     const stagingDir = path.join(app.getPath('userData'), `data-pack-staging-${Date.now()}`);
     fs.mkdirSync(stagingDir, { recursive: true });
 
     try {
-      // Download, validate JSON syntax & SHA-256 checksums before touching active pack
+      // Download, strictly verify SHA-256 checksum & JSON syntax before touching active pack
       for (const relFile of uniqueFiles) {
-        if (relFile.includes('..') || path.isAbsolute(relFile)) {
-          throw new Error(`不安全的資料包路徑：${relFile}`);
-        }
         const fileBuf = await fetchBufferWithTimeout(`${baseUrl}/${relFile}?t=${Date.now()}`, 25000);
-        const expectedHash = remoteManifest.sha256?.[relFile];
-        if (expectedHash && sha256Hex(fileBuf) !== expectedHash) {
-          throw new Error(`SHA-256 校驗失敗：${relFile}`);
-        }
-        // Verify valid JSON
+        verifyPackFileBytes(remote, relFile, fileBuf);
         JSON.parse(fileBuf.toString('utf-8'));
 
         const outFile = path.join(stagingDir, relFile);
-        fs.mkdirSync(path.dirname(outFile), { recursive: true });
         fs.writeFileSync(outFile, fileBuf);
       }
 
       // Write remote current.json into staging
       fs.writeFileSync(path.join(stagingDir, 'current.json'), manifestBuf);
 
-      // Swap staging directory into live hot data-pack directory
+      // Swap staging directory into live hot data-pack directory with crash-recoverable backup
       const targetDir = getHotDataPackDir();
-      const backupDir = `${targetDir}-prev-${Date.now()}`;
+      const previousDir = getPreviousDataPackDir();
+      if (fs.existsSync(previousDir)) {
+        fs.rmSync(previousDir, { recursive: true, force: true });
+      }
       if (fs.existsSync(targetDir)) {
-        fs.renameSync(targetDir, backupDir);
+        fs.renameSync(targetDir, previousDir);
       }
       try {
         fs.renameSync(stagingDir, targetDir);
       } catch (swapErr) {
-        if (fs.existsSync(backupDir) && !fs.existsSync(targetDir)) {
-          fs.renameSync(backupDir, targetDir);
+        if (fs.existsSync(previousDir) && !fs.existsSync(targetDir)) {
+          fs.renameSync(previousDir, targetDir);
         }
         throw swapErr;
       }
-      if (fs.existsSync(backupDir)) {
-        fs.rmSync(backupDir, { recursive: true, force: true });
+      if (fs.existsSync(previousDir)) {
+        fs.rmSync(previousDir, { recursive: true, force: true });
       }
     } finally {
       if (fs.existsSync(stagingDir)) {

@@ -46,7 +46,7 @@ export function evaluateShopPickValues({
   const live = liveStats.liveComps.find((comp) => comp.id === pinnedCompId);
   const guide = s19.comps.comps.find((comp) => comp.id === pinnedCompId);
   const offers = filterDecisionShopOffers(shop, s19.catalog);
-  const effectiveUnlockTasks = unlockTasks && resolveDecisionUnlockTasks(s19.catalog, unlockTasks, [], offers);
+  const effectiveUnlockTasks = unlockTasks && resolveDecisionUnlockTasks(s19.catalog, unlockTasks, [], offers, {}, null, s19.rules);
   const blocked = describeRouteBlock(s19, live ?? guide, augmentChoices, effectiveUnlockTasks);
   const goal = blocked ? undefined : live;
   const curated = blocked ? undefined : guide;

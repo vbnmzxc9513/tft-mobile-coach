@@ -104,73 +104,77 @@ def format_reroll_odds(rules: dict, level: int, cost: int) -> str:
     return f"{odds:g}% 機率出 {cost} 費，"
 
 
-def infer_activation_profile(levelling: str, rules: dict) -> dict:
+def _select_activation_key(levelling: str) -> str:
     lv_lower = (levelling or "").strip().lower()
-    if "5" in lv_lower:
-        return {
-            "activationLevel": 5,
-            "maxViableLevel": 5,
-            "activationLabel": "5等啟動（1費低費賭狗）",
-            "activationStage": "階段 2～3-1",
-            "howToPlay": {
-                "early": "2 階段絕不主動升等、留所有體系 1 費牌，3-1 前存滿 40–50 金。",
-                "spike": "現在正是 5 等啟動期！卡 40–50 金慢刷追核心 1 費三星，三星後再一路存錢拉人口補羈絆。",
-                "late": "核心三星已成型，優先拉 7～8 等補齊高費輔助與功能減抗／減療裝。",
-                "missed": "你已超過 5 等（1 費機率大幅下降），強追 1 費三星極容易卡死經濟，建議立即轉 7/8 等高費營運陣！",
-            },
-        }
-    if "6" in lv_lower:
-        return {
-            "activationLevel": 6,
-            "maxViableLevel": 6,
-            "activationLabel": "6等啟動（2費慢刷重抽）",
-            "activationStage": "階段 3-2",
-            "howToPlay": {
-                "early": "2 階段正常走連勝或存錢，先合主C通用裝打工，3-2 拉 6 等開始啟動。",
-                "spike": "現在正是 6 等啟動期！3-2 起卡 50 金慢刷追 2 費主C／主坦三星，若血量低於 40 則小抽鎖血。",
-                "late": "核心 2 費三星後立刻存錢拉 7～8 等補齊大羈絆與高費解鎖上限。",
-                "missed": "你已超過 6 等（2 費機率下滑且容易被高費盤面打穿），若尚未持有 6 張以上主C，建議直接轉 8 等營運陣！",
-            },
-        }
-    if "7" in lv_lower:
-        return {
-            "activationLevel": 7,
-            "maxViableLevel": 7,
-            "activationLabel": "7等啟動（3費慢刷重抽）",
-            "activationStage": "階段 3-5～4-1",
-            "howToPlay": {
-                "early": "前中期用過渡前排＋打工輸出保血，不要在 5～6 等亂刷，目標 3-5／4-1 拉 7 等。",
-                "spike": f"現在正是 7 等啟動期！{format_reroll_odds(rules, 7, 3)}卡 30–50 金慢刷追核心 3 費三星，血量危險時直接抽二星穩血。",
-                "late": f"核心 3 費三星後再補 {format_level_up_xp(rules, 8)} 拉 8 等補齊完整羈絆與高費副角。",
-                "missed": "你已上 8 等以上，除非手上已有 6+ 張核心 3 費，否則直接轉 4 費 84 營運收益更高。",
-            },
-        }
-    if "9" in lv_lower:
-        return {
-            "activationLevel": 9,
-            "maxViableLevel": 9,
-            "activationLabel": "9等啟動（高上限速9）",
-            "activationStage": "階段 4-7～5-1",
-            "howToPlay": {
-                "early": "需靠連勝保血（80血以上）或經濟／升級增幅支撐，前期只合即戰力裝不亂刷牌。",
-                "spike": "現在正是 9 等啟動期！大抽找出核心 5／7 費二星與解鎖上限卡完成大成。",
-                "late": "維持雙核二星、補齊對位與功能裝（減療／破甲／魔穿）衝吃雞。",
-                "missed": "血量不足或經濟不夠時切勿硬衝 9 等，先在 8 等轉 4 費營運鎖血保前四！",
-            },
-        }
+    for key in ("5", "6", "7", "9"):
+        if key in lv_lower:
+            return key
+    return "8"
 
-    # Default: Fast 8 / Standard (4-cost carry boards)
-    patch = f"{rules['patch']} " if rules.get("patch") else ""
+
+def _render_activation_text(template: str, rules: dict, activation_level: int) -> str:
+    patch = str(rules.get("patch") or "")
+    reroll_odds = (
+        format_reroll_odds(rules, activation_level, activation_level - 4)
+        if 5 <= activation_level <= 7
+        else ""
+    )
+    return (
+        template
+        .replace("{xp_to_8}", format_level_up_xp(rules, 8))
+        .replace("{reroll_odds}", reroll_odds)
+        .replace("{patch_prefix}", f"{patch} " if patch else "")
+        .replace("{patch}", patch)
+    )
+
+
+def _fallback_activation_profile(key: str) -> dict:
+    level = int(key)
+    if level == 7:
+        how_to_play = {
+            "early": "前中期保血過渡，目標 3-5／4-1 拉 7 等。",
+            "spike": "現在正是 7 等啟動期！{reroll_odds}卡 30–50 金慢刷追核心 3 費三星。",
+            "late": "核心 3 費三星後再補 {xp_to_8} 拉 8 等。",
+            "missed": "已上 8 等以上建議直接轉 4 費營運。",
+        }
+    elif level == 8:
+        how_to_play = {
+            "early": "前期保血存錢；記得 {patch_prefix}升 8 需要 {xp_to_8}，4-2 至少預留 30+ 金刷牌。",
+            "spike": "現在正是 8 等啟動期！4-1／4-2 拉 8 找核心 4 費二星。",
+            "late": "8 等穩血後再視經濟上 9 補高費上限。",
+            "missed": "血量危急時先在 7 等小抽保命。",
+        }
+    else:
+        how_to_play = {
+            "early": f"前期保血存錢，準備在 {level} 等啟動。",
+            "spike": f"現在正是 {level} 等啟動期！",
+            "late": "核心成型後拉人口補齊上限。",
+            "missed": "錯過啟動窗口時視經濟與血量靈活轉陣。",
+        }
     return {
-        "activationLevel": 8,
-        "maxViableLevel": 8,
-        "activationLabel": "8等啟動（4費營運）",
-        "activationStage": "階段 4-1～4-2",
+        "activation_level": level,
+        "max_viable_level": level,
+        "label": f"{level}等啟動",
+        "stage": "",
+        "how_to_play": how_to_play,
+    }
+
+
+def infer_activation_profile(levelling: str, rules: dict) -> dict:
+    key = _select_activation_key(levelling)
+    profiles = rules.get("activation_profiles") or {}
+    profile = profiles.get(key) or _fallback_activation_profile(key)
+    activation_level = int(profile["activation_level"])
+    max_viable_level = int(profile.get("max_viable_level", activation_level))
+    raw_guide = profile.get("how_to_play", {})
+    return {
+        "activationLevel": activation_level,
+        "maxViableLevel": max_viable_level,
+        "activationLabel": _render_activation_text(str(profile.get("label", "")), rules, activation_level),
+        "activationStage": _render_activation_text(str(profile.get("stage", "")), rules, activation_level),
         "howToPlay": {
-            "early": f"2～3 階段用低費二星打工帶主C裝保血存錢；記得 {patch}升 8 需要 {format_level_up_xp(rules, 8)}，4-2 至少預留 30+ 金刷牌。",
-            "spike": "現在正是 8 等啟動期！4-1／4-2 拉 8 大抽找到核心 4 費主C＋主坦二星即停手回存經濟。",
-            "late": "8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。",
-            "missed": "若血量已低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。",
+            phase: _render_activation_text(str(raw_guide.get(phase, "")), rules, activation_level)
+            for phase in ("early", "spike", "late", "missed")
         },
     }
 
@@ -182,7 +186,28 @@ def generate_team_code(unit_ids: list[str], hex_code_by_id: dict[str, str], set_
     return f"02{''.join(codes)}{set_code}"
 
 
-def set_comp_strategy(comp: dict, champ_by_id: dict[str, dict], set_num: int) -> None:
+def match_hero_carry_strategy(comp: dict, rules: dict) -> dict | None:
+    units = set(comp.get("units", []))
+    builds_by_id = {b["championId"]: b for b in comp.get("builds", [])}
+    existing_carry = (comp.get("strategy") or {}).get("mainCarryId")
+    for rule in rules.get("hero_carry_strategies") or []:
+        champ_id = rule.get("champion_id")
+        if rule.get("activation_level") != comp.get("activationLevel"):
+            continue
+        if champ_id not in units:
+            continue
+        companion_id = rule.get("companion_id")
+        if companion_id and companion_id not in units:
+            continue
+        offensive = set(rule.get("offensive_item_ids") or [])
+        build = builds_by_id.get(champ_id)
+        signature_items = set(build.get("itemIds") or []) & offensive if build else set()
+        if len(signature_items) >= 2 or existing_carry == champ_id:
+            return rule
+    return None
+
+
+def set_comp_strategy(comp: dict, champ_by_id: dict[str, dict], rules: dict | None = None) -> None:
     activation = comp["activationLevel"]
     reroll_cost = activation - 4 if 5 <= activation <= 7 else None
 
@@ -192,10 +217,10 @@ def set_comp_strategy(comp: dict, champ_by_id: dict[str, dict], set_num: int) ->
 
     builds = comp["builds"]
     active_builds = [b for b in builds if not is_deferred(b["championId"], b["cost"])]
+    hero_rule = match_hero_carry_strategy(comp, rules or {})
     main_carry = None
-    # This identified hero augment build uses Annie as the damage dealer; catalog class is a tank.
-    if set_num == 19 and comp["id"] == "cluster_430017":
-        main_carry = next((b for b in active_builds if b["championId"] == "DA_Annie19"), None)
+    if hero_rule:
+        main_carry = next((b for b in active_builds if b["championId"] == hero_rule["champion_id"]), None)
     if main_carry is None:
         main_carry = next((b for b in active_builds if b["roleLabel"] == "核心主C"), None)
     if main_carry is None:
@@ -458,7 +483,7 @@ def main():
             **activation,
             **metrics,
         }
-        set_comp_strategy(comp, champ_by_id, set_num)
+        set_comp_strategy(comp, champ_by_id, rules)
         live_comps.append(comp)
 
     live_comps.sort(key=lambda c: c["avgPlace"])

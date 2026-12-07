@@ -28,7 +28,7 @@
     "note": "Historical archive only"
   },
   "sha256": {
-    "19.1-rules.json": "8456c52ed44e82aace4b6931fa9611a062f0e0e3bb27f916461ee342e02b329c",
+    "19.1-rules.json": "830442e496fa972c613471d81c8f8547f8d16a27c7a4558a5178bcc978f548d8",
     "19.1-catalog.json": "742e2c15e7ab154d81f5caad179fceff9908d8aaf486367452afa7665093e937",
     "19.1-comps.json": "34ef80c28efa70996c6587e51949931ae6bc7f93d963b0e3cf00080f6a8553c6",
     "sources/19.1/manifest.json": "a4f6690ceadac5744c8ae5d4397414b1a42e8deef745e28dfcad3a7c22db5d16",

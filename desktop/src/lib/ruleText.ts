@@ -1,1 +1,1 @@
-export { readShopSlotOdds, withActiveRuleText, withCompRuleText } from '../../electron/ruleText';
+export { readShopSlotOdds, withActiveRuleText, withCompRuleText } from '../../shared/ruleText';

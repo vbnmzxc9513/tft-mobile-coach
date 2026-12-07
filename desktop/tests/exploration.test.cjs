@@ -260,11 +260,11 @@ test('Annie hero variant eligibility and role conversion survive cluster reassig
   }
   const accepted = recommend({ ...inputs, augmentChoices: { DA_Annie19_HeroAugment: 'selected' } });
   assert.ok(accepted.recommendations.some((route) => route.comp.id === reassigned.id));
-  const converted = withCompStrategy(reassigned, new Map(s19.catalog.champions.map((unit) => [unit.id, unit])), 19);
+  const converted = withCompStrategy(reassigned, new Map(s19.catalog.champions.map((unit) => [unit.id, unit])), 19, s19.rules);
   assert.equal(converted.strategy.mainCarryId, 'DA_Annie19');
   assert.deepEqual(converted.strategy.rerollTargetIds, ['DA_Annie19']);
   const normal = withCompStrategy({ ...oldIdReused, strategy: undefined },
-    new Map(s19.catalog.champions.map((unit) => [unit.id, unit])), 19);
+    new Map(s19.catalog.champions.map((unit) => [unit.id, unit])), 19, s19.rules);
   assert.notEqual(normal.strategy.mainCarryId, 'DA_Annie19');
 });
 

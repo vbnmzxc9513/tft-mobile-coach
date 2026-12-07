@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search, Sparkles, Unlock } from 'lucide-react';
 import type { S19DataBundle } from '../types';
-import { getPatchNotes } from '../../electron/patchNotes';
+import { getPatchNotes } from '../../shared/patchNotes';
 import { withActiveRuleText } from '../lib/ruleText';
 
 interface ReferenceTabProps {

@@ -70,7 +70,7 @@ export function computeLockedPlan(input: LockedPlanInput) {
   const core = new Set(getCompCoreIds(comp));
   const owned = countUnits([...(input.boardCopyIds ?? new Set(boardUnitIds)), ...benchUnitIds]);
   const effectiveUnlockTasks = resolveDecisionUnlockTasks(s19.catalog, input.unlockTasks,
-    input.confirmedOwnedIds ?? owned.keys(), shop, input.confirmedUnlocks, round);
+    input.confirmedOwnedIds ?? owned.keys(), shop, input.confirmedUnlocks, round, s19.rules);
   const unlockRequirement = evaluateUnlockRequirements([...core], effectiveUnlockTasks);
   const blockedUnit = (id: string) => Boolean(effectiveUnlockTasks.tasks[id]?.blocked);
   const target = new Set(unlockRequirement.blocked ? [] : comp.units.filter((id) => !blockedUnit(id)));

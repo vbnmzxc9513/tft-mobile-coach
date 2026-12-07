@@ -41,7 +41,7 @@ export const BoardUnitEditor: React.FC<BoardUnitEditorProps> = ({
   const { units, byId, costs } = useMemo(() => {
     const units = s19.catalog.champions.map((unit) => ({
       ...unit,
-      label: getUnlockUnitName(unit),
+      label: getUnlockUnitName(unit, s19.rules),
       portraitUrl: championStats?.[unit.id]?.imageUrl,
     })).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'zh-Hant'));
     return {
@@ -49,7 +49,7 @@ export const BoardUnitEditor: React.FC<BoardUnitEditorProps> = ({
       byId: new Map(units.map((unit) => [unit.id, unit])),
       costs: [...new Set(units.map((unit) => unit.cost))],
     };
-  }, [s19.catalog.champions, championStats]);
+  }, [s19.catalog.champions, s19.rules, championStats]);
   const query = unitSearch.trim().toLowerCase();
   const add = (id: string) => {
     if (bench) onAddBenchUnit?.(id);

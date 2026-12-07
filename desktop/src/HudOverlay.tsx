@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import type { LiveDetectionFrame, OverlayConfig } from './types';
-import type { HudShopScores } from '../electron/visionEngine';
+import type { HudShopScores, LiveDetectionFrame, OverlayConfig } from './types';
 import { getOverlayApi } from './lib/bridge';
 
 /**

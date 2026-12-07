@@ -2,7 +2,7 @@ import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { withCompStrategy, type CompStrategy } from './compStrategy';
-import { formatLevelUpXp, formatRerollOdds, withCompRuleText, type RuleTextRules } from './ruleText';
+import { inferActivationProfile, withCompRuleText } from './ruleText';
 import { getActiveDataPackStatus, loadS19Bundle, type DataPackManifest } from './s19Data';
 
 export interface RankedMetrics {
@@ -172,84 +172,6 @@ function assignTiers<T extends RankedMetrics>(records: Record<string, T>, minGam
         rec.avgPlace <= 4.15 ? 'S' : rec.avgPlace <= 4.38 ? 'A' : rec.avgPlace <= 4.62 ? 'B' : rec.avgPlace <= 4.85 ? 'C' : 'D';
     }
   }
-}
-
-function inferActivationProfile(levelling: string, rules: RuleTextRules): {
-  activationLevel: number;
-  maxViableLevel: number;
-  activationLabel: string;
-  activationStage: string;
-  howToPlay: CompHowToPlay;
-} {
-  const lv = (levelling || '').toLowerCase();
-  if (lv.includes('5')) {
-    return {
-      activationLevel: 5,
-      maxViableLevel: 5,
-      activationLabel: '5等啟動（1費低費賭狗）',
-      activationStage: '階段 2～3-1',
-      howToPlay: {
-        early: '2 階段絕不主動升等、留所有體系 1 費牌，3-1 前存滿 40–50 金。',
-        spike: '現在正是 5 等啟動期！卡 40–50 金慢刷追核心 1 費三星，三星後再拉人口補羈絆。',
-        late: '核心三星已成型，優先拉 7～8 等補齊高費輔助與功能減抗／減療裝。',
-        missed: '你已超過 5 等（1 費機率大幅下降），強追 1 費三星易卡死經濟，建議立即轉 7/8 等營運陣！',
-      },
-    };
-  }
-  if (lv.includes('6')) {
-    return {
-      activationLevel: 6,
-      maxViableLevel: 6,
-      activationLabel: '6等啟動（2費慢刷重抽）',
-      activationStage: '階段 3-2',
-      howToPlay: {
-        early: '2 階段正常走連勝或存錢，先合主C通用裝打工，3-2 拉 6 等開始啟動。',
-        spike: '現在正是 6 等啟動期！3-2 起卡 50 金慢刷追 2 費主C／主坦三星，血量低於 40 則小抽鎖血。',
-        late: '核心 2 費三星後存錢拉 7～8 等補齊大羈絆與高費解鎖上限。',
-        missed: '你已超過 6 等（2 費機率下滑），若尚未持有 6 張以上主C，建議直接轉 8 等營運陣！',
-      },
-    };
-  }
-  if (lv.includes('7')) {
-    return {
-      activationLevel: 7,
-      maxViableLevel: 7,
-      activationLabel: '7等啟動（3費慢刷重抽）',
-      activationStage: '階段 3-5～4-1',
-      howToPlay: {
-        early: '前中期用過渡前排＋打工輸出保血，不要在 5～6 等亂刷，目標 3-5／4-1 拉 7 等。',
-        spike: `現在正是 7 等啟動期！${formatRerollOdds(rules, 7, 3)}卡 30–50 金慢刷追核心 3 費三星，血危時直接抽二星穩血。`,
-        late: `核心 3 費三星後再補 ${formatLevelUpXp(rules, 8)} 拉 8 等補齊完整羈絆與高費副角。`,
-        missed: '你已上 8 等以上，除非手上已有 6+ 張核心 3 費，否則直接轉 4 費 84 營運收益更高。',
-      },
-    };
-  }
-  if (lv.includes('9')) {
-    return {
-      activationLevel: 9,
-      maxViableLevel: 9,
-      activationLabel: '9等啟動（高上限速9）',
-      activationStage: '階段 4-7～5-1',
-      howToPlay: {
-        early: '需靠連勝保血（80血以上）或經濟／升級增幅支撐，前期只合即戰力裝不亂刷牌。',
-        spike: '現在正是 9 等啟動期！大抽找出核心 5／7 費二星與解鎖上限卡完成大成。',
-        late: '維持雙核二星、補齊對位與功能裝（減療／破甲／魔穿）衝吃雞。',
-        missed: '血量不足或經濟不夠時切勿硬衝 9 等，先在 8 等轉 4 費營運鎖血保前四！',
-      },
-    };
-  }
-  return {
-    activationLevel: 8,
-    maxViableLevel: 8,
-    activationLabel: '8等啟動（4費營運）',
-    activationStage: '階段 4-1～4-2',
-    howToPlay: {
-      early: `2～3 階段用低費二星打工帶主C裝保血存錢；記得 ${rules.patch ? `${rules.patch} ` : ''}升 8 需 ${formatLevelUpXp(rules, 8)}，4-2 至少預留 30+ 金刷牌。`,
-      spike: '現在正是 8 等啟動期！4-1／4-2 拉 8 大抽找到核心 4 費主C＋主坦二星即停手回存經濟。',
-      late: '8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。',
-      missed: '若血量低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。',
-    },
-  };
 }
 
 function generateTeamCode(unitIds: string[], codeMap: Record<string, string>, setCode: string): string {
@@ -526,7 +448,7 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
       ...activation,
       ...metrics,
       tier: 'B',
-    }, champById, setNum));
+    }, champById, setNum, rules));
   }
 
   liveComps.sort((a, b) => a.avgPlace - b.avgPlace);

@@ -1,4 +1,4 @@
-import type { CompStrategy } from '../electron/compStrategy';
+import type { CompStrategy, HeroCarryStrategyRule } from '../shared/compStrategy';
 
 export type AiProvider = 'gemini' | 'openai';
 export type TierGrade = 'S' | 'A' | 'B' | 'C' | 'D';
@@ -170,6 +170,37 @@ export interface DataPackUpdateResult {
   remotePackVersion?: string;
 }
 
+export interface UnlockDeadlineRule {
+  champion_id: string;
+  condition_name?: string;
+  before_round: string;
+  label_zh_tw: string;
+  reminder_zh_tw?: string;
+}
+
+export interface UnlockExclusivePairRule {
+  champion_ids: [string, string];
+  display_prefixes?: Record<string, string>;
+}
+
+export interface UnlockRulesConfig {
+  deadlines?: UnlockDeadlineRule[];
+  exclusive_pairs?: UnlockExclusivePairRule[];
+}
+
+export interface ActivationProfileConfig {
+  activation_level: number;
+  max_viable_level: number;
+  label: string;
+  stage: string;
+  how_to_play: {
+    early: string;
+    spike: string;
+    late: string;
+    missed: string;
+  };
+}
+
 export interface S19Rules {
   set: number;
   title_zh_tw: string;
@@ -197,6 +228,9 @@ export interface S19Rules {
   };
   stage_decision_guide: StageGuideItem[];
   economy_benchmarks?: EconomyBenchmarksConfig;
+  hero_carry_strategies?: HeroCarryStrategyRule[];
+  unlock_rules?: UnlockRulesConfig;
+  activation_profiles?: Record<string, ActivationProfileConfig>;
   riot_policy_note: string;
 }
 
@@ -578,6 +612,11 @@ export interface BugReportResult {
   message: string;
 }
 
+export interface HudShopScores {
+  timestamp: number;
+  slots: Array<{ slot: number; championId: string; score: number }>;
+}
+
 export interface TftOverlayApi {
   getS19Data: () => Promise<S19DataBundle>;
   getLiveStats: () => Promise<LiveStatsBundle>;
@@ -601,8 +640,8 @@ export interface TftOverlayApi {
   setTransitionUnits: (unitIds: string[], allowHighlights?: boolean, pinnedCompId?: string | null) => Promise<boolean>;
   updateCalibration: (cal: Partial<HudCalibration>) => Promise<OverlayConfig>;
   captureCalibration?: (mode?: 'window' | 'screen') => Promise<CalibrationCapture>;
-  setHudShopScores?: (scores: import('../electron/visionEngine').HudShopScores) => Promise<void>;
-  onHudShopScores?: (callback: (scores: import('../electron/visionEngine').HudShopScores) => void) => () => void;
+  setHudShopScores?: (scores: HudShopScores) => Promise<void>;
+  onHudShopScores?: (callback: (scores: HudShopScores) => void) => () => void;
   testConnection: () => Promise<string>;
   askCoach: (payload: AskCoachPayload) => Promise<string>;
   transcribeAudio: (payload: { audioBase64: string; mimeType: string }) => Promise<string>;

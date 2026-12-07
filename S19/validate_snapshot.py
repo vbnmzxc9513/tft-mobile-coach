@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -9,6 +10,13 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent
+ROUND_RE = re.compile(r"^\d+-\d+$")
+REQUIRED_ACTIVATION_LEVELS = ("5", "6", "7", "8", "9")
+REQUIRED_HOW_TO_PLAY_KEYS = ("early", "spike", "late", "missed")
+
+
+def _is_int(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def require(condition: bool, message: str):
@@ -27,6 +35,115 @@ def sha256(path: Path) -> str:
 def require_references(ids, allowed: set[str], context: str):
     unknown = set(ids) - allowed
     require(not unknown, f"Unknown reference in {context}: {', '.join(sorted(map(str, unknown)))}")
+
+
+def validate_rules(rules: dict, catalog: dict):
+    champ_by_id = {c["id"]: c for c in catalog["champions"]}
+    champ_ids = set(champ_by_id)
+    unlockable_ids = {c["id"] for c in catalog["champions"] if c.get("unlockable")}
+    item_ids = {i["id"] for i in catalog["items"]}
+    augment_ids = {a["id"] for a in catalog["augments"]}
+
+    strategies = rules.get("hero_carry_strategies")
+    require(isinstance(strategies, list), "rules.hero_carry_strategies must be a list")
+    seen_strategy_ids = set()
+    for entry in strategies:
+        require(isinstance(entry, dict), "Each hero_carry_strategies entry must be an object")
+        sid = entry.get("strategy_id")
+        require(
+            isinstance(sid, str) and bool(sid) and sid not in seen_strategy_ids,
+            f"Missing or duplicate hero_carry_strategies strategy_id: {sid}",
+        )
+        seen_strategy_ids.add(sid)
+        context = f"rules hero_carry_strategies {sid}"
+        require_references([entry.get("champion_id")], champ_ids, f"{context} champion_id")
+        level = entry.get("activation_level")
+        require(_is_int(level) and 1 <= level <= 10, f"Invalid activation_level in {context}: {level}")
+        require_references([entry.get("required_augment_id")], augment_ids, f"{context} required_augment_id")
+        if entry.get("companion_id") is not None:
+            require_references([entry["companion_id"]], champ_ids, f"{context} companion_id")
+        offensive_items = entry.get("offensive_item_ids")
+        require(
+            isinstance(offensive_items, list) and len(offensive_items) >= 1,
+            f"offensive_item_ids must be a non-empty list in {context}",
+        )
+        require_references(offensive_items, item_ids, f"{context} offensive_item_ids")
+
+    unlock_rules = rules.get("unlock_rules")
+    require(isinstance(unlock_rules, dict), "rules.unlock_rules must be an object")
+    deadlines = unlock_rules.get("deadlines")
+    require(isinstance(deadlines, list), "rules.unlock_rules.deadlines must be a list")
+    for entry in deadlines:
+        require(isinstance(entry, dict), "Each unlock_rules deadline must be an object")
+        cid = entry.get("champion_id")
+        require_references([cid], unlockable_ids, "rules unlock_rules deadlines champion_id")
+        cond_name = entry.get("condition_name")
+        require(
+            isinstance(cond_name, str) and bool(cond_name),
+            f"Invalid condition_name in unlock_rules deadline for {cid}",
+        )
+        champ_cond_names = {
+            c.get("name") for c in champ_by_id[cid].get("unlock", {}).get("conditions", [])
+        }
+        require(
+            cond_name in champ_cond_names,
+            f"Unknown reference in rules unlock_rules deadlines condition_name: {cond_name}",
+        )
+        before_round = entry.get("before_round")
+        require(
+            isinstance(before_round, str) and bool(ROUND_RE.match(before_round)),
+            f"Invalid before_round in unlock_rules deadline for {cid}: {before_round}",
+        )
+        for field in ("label_zh_tw", "reminder_zh_tw"):
+            require(
+                isinstance(entry.get(field), str) and bool(entry[field].strip()),
+                f"Missing {field} in unlock_rules deadline for {cid}",
+            )
+
+    exclusive_pairs = unlock_rules.get("exclusive_pairs")
+    require(isinstance(exclusive_pairs, list), "rules.unlock_rules.exclusive_pairs must be a list")
+    for entry in exclusive_pairs:
+        require(isinstance(entry, dict), "Each unlock_rules exclusive_pairs entry must be an object")
+        pair_ids = entry.get("champion_ids")
+        require(
+            isinstance(pair_ids, list) and len(pair_ids) == 2 and pair_ids[0] != pair_ids[1],
+            f"unlock_rules exclusive_pairs champion_ids must have 2 distinct IDs: {pair_ids}",
+        )
+        require_references(pair_ids, unlockable_ids, "rules unlock_rules exclusive_pairs champion_ids")
+        prefixes = entry.get("display_prefixes", {})
+        require(isinstance(prefixes, dict), "unlock_rules exclusive_pairs display_prefixes must be an object")
+        require_references(prefixes.keys(), set(pair_ids), "rules unlock_rules exclusive_pairs display_prefixes")
+        for key, value in prefixes.items():
+            require(isinstance(value, str), f"Invalid display prefix for {key}")
+
+    profiles = rules.get("activation_profiles")
+    require(isinstance(profiles, dict), "rules.activation_profiles must be an object")
+    missing_levels = set(REQUIRED_ACTIVATION_LEVELS) - set(profiles.keys())
+    require(not missing_levels, f"Missing activation_profiles levels: {', '.join(sorted(missing_levels))}")
+    for key, profile in profiles.items():
+        require(isinstance(profile, dict), f"activation_profiles[{key}] must be an object")
+        act_lv = profile.get("activation_level")
+        max_lv = profile.get("max_viable_level")
+        require(
+            _is_int(act_lv) and str(act_lv) == key and 1 <= act_lv <= 10,
+            f"Invalid activation_level in activation_profiles[{key}]: {act_lv}",
+        )
+        require(
+            _is_int(max_lv) and act_lv <= max_lv <= 10,
+            f"Invalid max_viable_level in activation_profiles[{key}]: {max_lv}",
+        )
+        for field in ("label", "stage"):
+            require(
+                isinstance(profile.get(field), str) and bool(profile[field].strip()),
+                f"Missing {field} in activation_profiles[{key}]",
+            )
+        how_to_play = profile.get("how_to_play")
+        require(isinstance(how_to_play, dict), f"Missing how_to_play in activation_profiles[{key}]")
+        for phase in REQUIRED_HOW_TO_PLAY_KEYS:
+            require(
+                isinstance(how_to_play.get(phase), str) and bool(how_to_play[phase].strip()),
+                f"Missing how_to_play.{phase} in activation_profiles[{key}]",
+            )
 
 
 def validate_live_stats(live_stats: dict, current: dict, catalog: dict):
@@ -149,6 +266,8 @@ def main():
                 0 <= r["p25"] < r["p50"] < r["p75"] < r["p90"],
                 f"Invalid economy benchmark percentiles for round {r.get('round')}",
             )
+
+    validate_rules(rules, catalog)
 
     # Validate hot-reloadable live_stats & fingerprints artifacts
     live_stats = read_json(ROOT / current["live_stats"])

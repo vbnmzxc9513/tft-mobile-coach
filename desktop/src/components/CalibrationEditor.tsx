@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { normalizeCalibrationBox } from '../../electron/calibrationRegions';
+import { normalizeCalibrationBox } from '../../shared/calibrationRegions';
 import { getOverlayApi } from '../lib/bridge';
 import type { CalibrationCapture, HudCalibration, NormalizedBox } from '../types';
 

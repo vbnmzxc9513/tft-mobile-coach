@@ -1,7 +1,15 @@
 import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import type { HeroCarryStrategyRule } from './compStrategy';
 import type { RuleTextRules } from './ruleText';
+import {
+  isSafePackFilename,
+  parsePackManifest,
+  validatePackDir,
+  verifyPackFileBytes,
+  type ValidatedPackManifest,
+} from './packManifest';
 
 export interface DataPackManifest {
   set: number;
@@ -37,6 +45,7 @@ export interface DataPackStatus {
   packVersion: string;
   updatedAt: string;
   activeDir: string;
+  hotPackError?: string;
 }
 
 export interface S19Bundle {
@@ -75,7 +84,23 @@ export interface S19Bundle {
     augments: Array<{ id: string; name: string; description: string; image: string }>;
     encounters: Array<{ id: string; name: string }>;
   };
-  rules: Record<string, unknown> & RuleTextRules;
+  rules: Record<string, unknown> & RuleTextRules & {
+    set?: number;
+    hero_carry_strategies?: HeroCarryStrategyRule[];
+    unlock_rules?: {
+      deadlines?: Array<{
+        champion_id: string;
+        condition_name: string;
+        before_round: string;
+        label_zh_tw: string;
+        reminder_zh_tw: string;
+      }>;
+      exclusive_pairs?: Array<{
+        champion_ids: [string, string];
+        display_prefixes?: Record<string, string>;
+      }>;
+    };
+  };
   comps: {
     set: number;
     patch: string;
@@ -104,6 +129,10 @@ export function getHotDataPackDir(): string {
   return path.join(app.getPath('userData'), 'data-pack');
 }
 
+export function getPreviousDataPackDir(): string {
+  return path.join(app.getPath('userData'), 'data-pack-prev');
+}
+
 export function resolveBundledS19Dir(): string {
   const candidates = [
     path.join(process.resourcesPath || '', 'S19'),
@@ -120,31 +149,72 @@ export function resolveBundledS19Dir(): string {
   throw new Error(`Unable to locate S19/current.json. Checked: ${candidates.join(', ')}`);
 }
 
-function isValidDataPackDir(dir: string): boolean {
+interface ResolvedActivePack {
+  dir: string;
+  source: 'hot_update' | 'bundled';
+  manifest: DataPackManifest;
+  validated: ValidatedPackManifest | null;
+  fileBuffers: Record<string, Buffer> | null;
+  hotPackError?: string;
+}
+
+function readBundledPack(bundledDir: string): ResolvedActivePack {
+  const raw = fs.readFileSync(path.join(bundledDir, 'current.json'), 'utf-8');
   try {
-    const manifestPath = path.join(dir, 'current.json');
-    if (!fs.existsSync(manifestPath)) return false;
-    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8')) as Partial<DataPackManifest>;
-    if (!manifest.rules || !manifest.catalog || !manifest.comps) return false;
-    return (
-      fs.existsSync(path.join(dir, manifest.rules)) &&
-      fs.existsSync(path.join(dir, manifest.catalog)) &&
-      fs.existsSync(path.join(dir, manifest.comps))
-    );
+    const validated = parsePackManifest(raw);
+    return {
+      dir: bundledDir,
+      source: 'bundled',
+      manifest: validated.manifest,
+      validated,
+      fileBuffers: null,
+    };
   } catch {
-    return false;
+    const manifest = JSON.parse(raw) as DataPackManifest;
+    return {
+      dir: bundledDir,
+      source: 'bundled',
+      manifest,
+      validated: null,
+      fileBuffers: null,
+    };
+  }
+}
+
+function resolveActivePack(): ResolvedActivePack {
+  const bundledDir = resolveBundledS19Dir();
+  const bundled = readBundledPack(bundledDir);
+  const hotDir = getHotDataPackDir();
+  const previousDir = getPreviousDataPackDir();
+
+  try {
+    if (!fs.existsSync(hotDir) && fs.existsSync(previousDir)) {
+      fs.renameSync(previousDir, hotDir);
+    }
+    if (!fs.existsSync(hotDir)) {
+      return bundled;
+    }
+
+    const { validated, fileBuffers } = validatePackDir(hotDir);
+    if (bundled.validated && validated.updatedMs < bundled.validated.updatedMs) {
+      return bundled;
+    }
+
+    return {
+      dir: hotDir,
+      source: 'hot_update',
+      manifest: validated.manifest,
+      validated,
+      fileBuffers,
+    };
+  } catch (err) {
+    const hotPackError = err instanceof Error ? err.message : String(err);
+    return { ...bundled, hotPackError };
   }
 }
 
 export function resolveS19Dir(): string {
-  const hotDir = getHotDataPackDir();
-  const bundledDir = resolveBundledS19Dir();
-  if (isValidDataPackDir(hotDir)) {
-    const bundled = JSON.parse(fs.readFileSync(path.join(bundledDir, 'current.json'), 'utf-8')) as DataPackManifest;
-    const hot = JSON.parse(fs.readFileSync(path.join(hotDir, 'current.json'), 'utf-8')) as DataPackManifest;
-    if ((hot.updated_at || hot.checked_on) >= (bundled.updated_at || bundled.checked_on)) return hotDir;
-  }
-  return bundledDir;
+  return resolveActivePack().dir;
 }
 
 export interface SharedVisionBox {
@@ -204,38 +274,61 @@ export interface SharedVisionConfig {
 }
 
 let cachedBundle: S19Bundle | null = null;
-let cachedFingerprints: VisualFingerprints | null = null;
-let cachedVisionConfig: SharedVisionConfig | null = null;
-let cachedDir: string | null = null;
+let cachedPack: ResolvedActivePack | null = null;
+let cachedFingerprints: VisualFingerprints | null | undefined = undefined;
+let cachedVisionConfig: SharedVisionConfig | null | undefined = undefined;
 
 export function clearS19Cache(): void {
   cachedBundle = null;
-  cachedFingerprints = null;
-  cachedVisionConfig = null;
-  cachedDir = null;
+  cachedPack = null;
+  cachedFingerprints = undefined;
+  cachedVisionConfig = undefined;
+}
+
+function getCachedActivePack(): ResolvedActivePack {
+  if (!cachedPack) {
+    cachedPack = resolveActivePack();
+  }
+  return cachedPack;
+}
+
+function readPackJson<T>(pack: ResolvedActivePack, filename: string): T {
+  if (!isSafePackFilename(filename)) {
+    throw new Error(`無效的資料包檔名：${filename}`);
+  }
+  const buffered = pack.fileBuffers?.[filename];
+  if (buffered) {
+    return JSON.parse(buffered.toString('utf-8')) as T;
+  }
+  const buf = fs.readFileSync(path.join(pack.dir, filename));
+  if (pack.validated) {
+    verifyPackFileBytes(pack.validated, filename, buf);
+  }
+  return JSON.parse(buf.toString('utf-8')) as T;
 }
 
 export function loadS19Bundle(): S19Bundle {
   if (cachedBundle) return cachedBundle;
-  const s19Dir = resolveS19Dir();
-  const current = JSON.parse(fs.readFileSync(path.join(s19Dir, 'current.json'), 'utf-8')) as DataPackManifest;
-  const catalog = JSON.parse(fs.readFileSync(path.join(s19Dir, current.catalog), 'utf-8'));
-  const rules = JSON.parse(fs.readFileSync(path.join(s19Dir, current.rules), 'utf-8'));
-  const comps = JSON.parse(fs.readFileSync(path.join(s19Dir, current.comps), 'utf-8'));
+  const pack = getCachedActivePack();
+  const current = pack.manifest;
+  const catalogFile = pack.validated?.files.catalog ?? current.catalog;
+  const rulesFile = pack.validated?.files.rules ?? current.rules;
+  const compsFile = pack.validated?.files.comps ?? current.comps;
+  const catalog = readPackJson<S19Bundle['catalog']>(pack, catalogFile);
+  const rules = readPackJson<S19Bundle['rules']>(pack, rulesFile);
+  const comps = readPackJson<S19Bundle['comps']>(pack, compsFile);
   cachedBundle = { current, catalog, rules, comps };
-  cachedDir = s19Dir;
   return cachedBundle;
 }
 
 export function getActiveDataPackStatus(): DataPackStatus {
   const bundle = loadS19Bundle();
-  const activeDir = cachedDir || resolveS19Dir();
-  const hotDir = getHotDataPackDir();
+  const pack = getCachedActivePack();
   const c = bundle.current;
   const setNum = Number(c.set) || bundle.catalog.set;
   const patch = c.patch || bundle.catalog.patch;
-  return {
-    source: path.resolve(activeDir) === path.resolve(hotDir) ? 'hot_update' : 'bundled',
+  const status: DataPackStatus = {
+    source: pack.source,
     set: setNum,
     setCode: c.set_code || `TFTSet${setNum}`,
     titleZhTw: c.title_zh_tw || bundle.catalog.title_zh_tw || `Set ${setNum}`,
@@ -244,36 +337,60 @@ export function getActiveDataPackStatus(): DataPackStatus {
     dataDragonBuild: c.data_dragon_build || bundle.catalog.data_dragon_build || 'unknown',
     packVersion: c.pack_version || `${patch}-${c.checked_on}`,
     updatedAt: c.updated_at || c.checked_on || '',
-    activeDir,
+    activeDir: pack.dir,
   };
+  if (pack.hotPackError) {
+    status.hotPackError = pack.hotPackError;
+  }
+  return status;
 }
 
 export function loadFingerprints(): VisualFingerprints | null {
-  if (cachedFingerprints) return cachedFingerprints;
-  const bundle = loadS19Bundle();
-  const s19Dir = cachedDir || resolveS19Dir();
-  const fpFile = bundle.current.fingerprints || `${bundle.current.patch}-fingerprints.json`;
-  const primaryPath = path.join(s19Dir, fpFile);
-  const fallbackPath = path.join(resolveBundledS19Dir(), fpFile);
-  const targetPath = fs.existsSync(primaryPath) ? primaryPath : fs.existsSync(fallbackPath) ? fallbackPath : null;
-  if (!targetPath) return null;
-  cachedFingerprints = JSON.parse(fs.readFileSync(targetPath, 'utf-8')) as VisualFingerprints;
-  return cachedFingerprints;
+  if (cachedFingerprints !== undefined) return cachedFingerprints;
+  try {
+    loadS19Bundle();
+    const pack = getCachedActivePack();
+    const fpFile = pack.validated?.files.fingerprints
+      ?? pack.manifest.fingerprints
+      ?? (pack.manifest.patch ? `${pack.manifest.patch}-fingerprints.json` : '');
+    if (!fpFile) {
+      cachedFingerprints = null;
+      return null;
+    }
+    const targetPath = path.join(pack.dir, fpFile);
+    if (!pack.fileBuffers?.[fpFile] && !fs.existsSync(targetPath)) {
+      cachedFingerprints = null;
+      return null;
+    }
+    cachedFingerprints = readPackJson<VisualFingerprints>(pack, fpFile);
+    return cachedFingerprints;
+  } catch {
+    cachedFingerprints = null;
+    return null;
+  }
 }
 
 export function loadVisionConfig(): SharedVisionConfig | null {
-  if (cachedVisionConfig) return cachedVisionConfig;
+  if (cachedVisionConfig !== undefined) return cachedVisionConfig;
   try {
-    const bundle = loadS19Bundle();
-    const s19Dir = cachedDir || resolveS19Dir();
-    const cfgFile = bundle.current.vision_config || 'vision-config.json';
-    const primaryPath = path.join(s19Dir, cfgFile);
-    const fallbackPath = path.join(resolveBundledS19Dir(), cfgFile);
-    const targetPath = fs.existsSync(primaryPath) ? primaryPath : fs.existsSync(fallbackPath) ? fallbackPath : null;
-    if (!targetPath) return null;
-    cachedVisionConfig = JSON.parse(fs.readFileSync(targetPath, 'utf-8')) as SharedVisionConfig;
+    loadS19Bundle();
+    const pack = getCachedActivePack();
+    const cfgFile = pack.validated
+      ? pack.validated.files.vision_config
+      : (pack.manifest.vision_config || 'vision-config.json');
+    if (!cfgFile) {
+      cachedVisionConfig = null;
+      return null;
+    }
+    const targetPath = path.join(pack.dir, cfgFile);
+    if (!pack.fileBuffers?.[cfgFile] && !fs.existsSync(targetPath)) {
+      cachedVisionConfig = null;
+      return null;
+    }
+    cachedVisionConfig = readPackJson<SharedVisionConfig>(pack, cfgFile);
     return cachedVisionConfig;
   } catch {
+    cachedVisionConfig = null;
     return null;
   }
 }

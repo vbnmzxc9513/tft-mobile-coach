@@ -100,7 +100,7 @@ export function LiveHudTab({
   const shop = detection?.shop ?? [];
   const rosterEditorDetection = detection && rosterEditorShop ? { ...detection, shop: rosterEditorShop } : detection;
   const componentCounts = countUnits(selectedComponentIds);
-  const strategyAugmentIds = getStrategyAugmentIds(s19.current?.set ?? 0);
+  const strategyAugmentIds = getStrategyAugmentIds(s19.rules, s19.current?.set);
   const strategyAugments = s19.catalog.augments?.filter((augment) => strategyAugmentIds.includes(augment.id)) ?? [];
 
   const scan = async () => {
@@ -215,7 +215,7 @@ export function LiveHudTab({
               <label>解鎖英雄 <select value={unlockUnitId} onChange={(event) => setUnlockUnitId(event.currentTarget.value)}>
                 <option value="">選擇英雄</option>
                 {s19.catalog.champions.filter((unit) => unit.unlockable).map((unit) =>
-                  <option key={unit.id} value={unit.id}>{getUnlockUnitName(unit)}</option>)}
+                  <option key={unit.id} value={unit.id}>{getUnlockUnitName(unit, s19.rules)}</option>)}
               </select></label>
               {unlockUnit && <>
                 <small>{unlockUnit.unlock?.conditions.map((condition) => condition.description).join('；')}</small>

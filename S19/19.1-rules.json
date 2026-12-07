@@ -139,5 +139,132 @@
       { "round": "5-5", "stage": 5, "expectedLevel": 9, "p25": 12, "p50": 24, "p75": 40, "p90": 56, "note": "5 階段尾聲決戰，視血量決定抽乾找二星 5 費或鎖血吃雞" }
     ]
   },
+  "hero_carry_strategies": [
+    {
+      "strategy_id": "set19.annie.hero-carry",
+      "champion_id": "DA_Annie19",
+      "activation_level": 6,
+      "required_augment_id": "DA_Annie19_HeroAugment",
+      "companion_id": "DA_Tibbers19",
+      "offensive_item_ids": ["DA_JeweledGauntlet", "DA_SpearOfShojin", "DA_StrikersFlail"]
+    },
+    {
+      "strategy_id": "set19.renekton.hero-carry",
+      "champion_id": "DA_Renekton19",
+      "activation_level": 6,
+      "required_augment_id": "DA_Renekton19_HeroAugment",
+      "offensive_item_ids": ["DA_HandOfJustice", "DA_InfinityEdge", "DA_LastWhisper", "DA_SteraksGage"]
+    },
+    {
+      "strategy_id": "set19.olaf.hero-carry",
+      "champion_id": "DA_Olaf19",
+      "activation_level": 5,
+      "required_augment_id": "DA_Olaf19_HeroAugment",
+      "offensive_item_ids": ["DA_GiantSlayer", "DA_GuinsoosRageblade", "DA_KrakensFury"]
+    },
+    {
+      "strategy_id": "set19.lillia.hero-carry",
+      "champion_id": "DA_Lillia19",
+      "activation_level": 5,
+      "required_augment_id": "DA_Lillia19_HeroAugment",
+      "offensive_item_ids": ["DA_ArchangelsStaff", "DA_Bloodthirster", "DA_TitansResolve"]
+    },
+    {
+      "strategy_id": "set19.elise.hero-carry",
+      "champion_id": "DA_Elise19",
+      "activation_level": 5,
+      "required_augment_id": "DA_Elise19_HeroAugment",
+      "offensive_item_ids": ["DA_HandOfJustice", "DA_JeweledGauntlet", "DA_StrikersFlail"]
+    },
+    {
+      "strategy_id": "set19.sett.hero-carry",
+      "champion_id": "DA_Sett19",
+      "activation_level": 5,
+      "required_augment_id": "DA_Sett19_HeroAugment",
+      "offensive_item_ids": ["DA_HandOfJustice", "DA_InfinityEdge", "DA_StrikersFlail"]
+    }
+  ],
+  "unlock_rules": {
+    "deadlines": [
+      {
+        "champion_id": "DA_Seraphine19_Indie",
+        "condition_name": "DA_Seraphine19_Unlock",
+        "before_round": "2-4",
+        "label_zh_tw": "階段2選秀前",
+        "reminder_zh_tw": "階段2選秀前重抽4次；請人工記錄進度"
+      }
+    ],
+    "exclusive_pairs": [
+      {
+        "champion_ids": ["DA_AkaliKDA19", "DA_Akali_TrueDamage19"],
+        "display_prefixes": {
+          "DA_AkaliKDA19": "K/DA ",
+          "DA_Akali_TrueDamage19": "True Damage "
+        }
+      }
+    ]
+  },
+  "activation_profiles": {
+    "5": {
+      "activation_level": 5,
+      "max_viable_level": 5,
+      "label": "5等啟動（1費低費賭狗）",
+      "stage": "階段 2～3-1",
+      "how_to_play": {
+        "early": "2 階段絕不主動升等、留所有體系 1 費牌，3-1 前存滿 40–50 金。",
+        "spike": "現在正是 5 等啟動期！卡 40–50 金慢刷追核心 1 費三星，三星後再一路存錢拉人口補羈絆。",
+        "late": "核心三星已成型，優先拉 7～8 等補齊高費輔助與功能減抗／減療裝。",
+        "missed": "你已超過 5 等（1 費機率大幅下降），強追 1 費三星極容易卡死經濟，建議立即轉 7/8 等高費營運陣！"
+      }
+    },
+    "6": {
+      "activation_level": 6,
+      "max_viable_level": 6,
+      "label": "6等啟動（2費慢刷重抽）",
+      "stage": "階段 3-2",
+      "how_to_play": {
+        "early": "2 階段正常走連勝或存錢，先合主C通用裝打工，3-2 拉 6 等開始啟動。",
+        "spike": "現在正是 6 等啟動期！3-2 起卡 50 金慢刷追 2 費主C／主坦三星，若血量低於 40 則小抽鎖血。",
+        "late": "核心 2 費三星後立刻存錢拉 7～8 等補齊大羈絆與高費解鎖上限。",
+        "missed": "你已超過 6 等（2 費機率下滑且容易被高費盤面打穿），若尚未持有 6 張以上主C，建議直接轉 8 等營運陣！"
+      }
+    },
+    "7": {
+      "activation_level": 7,
+      "max_viable_level": 7,
+      "label": "7等啟動（3費慢刷重抽）",
+      "stage": "階段 3-5～4-1",
+      "how_to_play": {
+        "early": "前中期用過渡前排＋打工輸出保血，不要在 5～6 等亂刷，目標 3-5／4-1 拉 7 等。",
+        "spike": "現在正是 7 等啟動期！{reroll_odds}卡 30–50 金慢刷追核心 3 費三星，血量危險時直接抽二星穩血。",
+        "late": "核心 3 費三星後再補 {xp_to_8} 拉 8 等補齊完整羈絆與高費副角。",
+        "missed": "你已上 8 等以上，除非手上已有 6+ 張核心 3 費，否則直接轉 4 費 84 營運收益更高。"
+      }
+    },
+    "8": {
+      "activation_level": 8,
+      "max_viable_level": 8,
+      "label": "8等啟動（4費營運）",
+      "stage": "階段 4-1～4-2",
+      "how_to_play": {
+        "early": "2～3 階段用低費二星打工帶主C裝保血存錢；記得 {patch_prefix}升 8 需要 {xp_to_8}，4-2 至少預留 30+ 金刷牌。",
+        "spike": "現在正是 8 等啟動期！4-1／4-2 拉 8 大抽找到核心 4 費主C＋主坦二星即停手回存經濟。",
+        "late": "8 等盤面鎖血穩定後，再視血量與經濟上 9 補 5／7 費上限或解鎖卡。",
+        "missed": "若血量已低於 25 且沒錢上 8，可先在 7 等小抽找出關鍵 4 費一星或替代坦保命。"
+      }
+    },
+    "9": {
+      "activation_level": 9,
+      "max_viable_level": 9,
+      "label": "9等啟動（高上限速9）",
+      "stage": "階段 4-7～5-1",
+      "how_to_play": {
+        "early": "需靠連勝保血（80血以上）或經濟／升級增幅支撐，前期只合即戰力裝不亂刷牌。",
+        "spike": "現在正是 9 等啟動期！大抽找出核心 5／7 費二星與解鎖上限卡完成大成。",
+        "late": "維持雙核二星、補齊對位與功能裝（減療／破甲／魔穿）衝吃雞。",
+        "missed": "血量不足或經濟不夠時切勿硬衝 9 等，先在 8 等轉 4 費營運鎖血保前四！"
+      }
+    }
+  },
   "riot_policy_note": "遵循 Riot TFT 開發者政策：對局中不提供對手追蹤、自動外掛或剝奪思考的單一指令，而是提供陣容方向選項、解鎖知識與賽後復盤教學。"
 }

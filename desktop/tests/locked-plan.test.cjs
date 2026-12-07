@@ -261,11 +261,11 @@ test('shared HUD records an explicit hero augment choice and the rankings cannot
   const augmentId = 'DA_Annie19_HeroAugment';
   const annie = stats.liveComps.find(({ id }) => id === pinnedCompId);
   const liveStats = { ...stats, liveComps: [annie] };
-  const blocked = (choices) => describeCompBlock(evaluateCompEligibility(current.set, annie, choices), bundle.catalog.augments);
+  const blocked = (choices) => describeCompBlock(evaluateCompEligibility(current.set, annie, choices, bundle.rules), bundle.catalog.augments);
   assert.match(blocked({}), /需確認已選「泰貝爾！我看不到舞台」/);
   assert.match(blocked({ [augmentId]: 'missing' }), /本局未選「泰貝爾！我看不到舞台」/);
   assert.equal(blocked({ [augmentId]: 'selected' }), null);
-  assert.equal(evaluateCompEligibility(20, annie).status, 'eligible');
+  assert.equal(evaluateCompEligibility(20, annie, {}, bundle.rules).status, 'eligible');
 
   const rankings = (augmentChoices, pin = null) => renderToStaticMarkup(React.createElement(StatsTab, {
     s19: bundle, liveStats, pinnedCompId: pin, augmentChoices,

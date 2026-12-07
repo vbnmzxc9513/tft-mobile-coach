@@ -1,7 +1,7 @@
 import type { LiveStatsBundle, S19DataBundle } from '../types';
 import type { GoldPrEvaluation } from './economyEngine';
 import type { FlexRouteTreeSummary } from './scoringEngine';
-import { getPatchNotes } from '../../electron/patchNotes';
+import { getPatchNotes } from '../../shared/patchNotes';
 
 export type RagChunkCategory = 'board_score' | 'next_pick' | 'roadmap' | 'champion' | 'item' | 'rule';
 

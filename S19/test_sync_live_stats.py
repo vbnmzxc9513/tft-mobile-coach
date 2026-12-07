@@ -59,3 +59,95 @@ class SyncLiveStatsTests(unittest.TestCase):
         self.assertIn("27.5% 機率出 3 費", reroll["spike"])
         self.assertIn("72 XP 拉 8", reroll["late"])
         self.assertIn("19.2 升 8 需要 72 XP", standard["early"])
+
+    def test_activation_profiles_match_bundled_s19_live_stats(self):
+        root = sync_live_stats.ROOT
+        current = json.loads((root / "current.json").read_bytes())
+        rules = json.loads((root / current["rules"]).read_bytes())
+        live_stats = json.loads((root / current["live_stats"]).read_bytes())
+        seen_levels = set()
+        for comp in live_stats["liveComps"]:
+            level = comp["activationLevel"]
+            if level in seen_levels:
+                continue
+            seen_levels.add(level)
+            profile = sync_live_stats.infer_activation_profile(comp["levelling"], rules)
+            for key in ("activationLevel", "maxViableLevel", "activationLabel", "activationStage", "howToPlay"):
+                self.assertEqual(profile[key], comp[key], f"Mismatch on level {level} field {key}")
+        self.assertEqual(seen_levels, {5, 6, 7, 8, 9})
+
+    def test_custom_rules_activation_profile_and_hero_carry_strategy(self):
+        custom_rules = {
+            "patch": "20.4",
+            "experience": {"xp_to_next_level": {"7": 64}},
+            "shop": {
+                "cost_order": [1, 2, 3, 4, 5],
+                "slot_odds_percent_by_level": {"6": [25, 45, 25, 5, 0], "7": [19, 30, 38, 12, 1]},
+            },
+            "activation_profiles": {
+                "6": {
+                    "activation_level": 6,
+                    "max_viable_level": 7,
+                    "label": "S20 自訂6等（{patch}）",
+                    "stage": "階段 3-2",
+                    "how_to_play": {
+                        "early": "前導 {patch_prefix}升 8 需 {xp_to_8}",
+                        "spike": "慢刷 {reroll_odds}追三星",
+                        "late": "成型後拉 8",
+                        "missed": "轉陣",
+                    },
+                },
+            },
+            "hero_carry_strategies": [
+                {
+                    "strategy_id": "set20.braum.hero-carry",
+                    "champion_id": "DA_Braum20",
+                    "activation_level": 6,
+                    "required_augment_id": "DA_Braum20_HeroAugment",
+                    "offensive_item_ids": ["DA_ItemA", "DA_ItemB", "DA_ItemC"],
+                },
+            ],
+        }
+        profile = sync_live_stats.infer_activation_profile("Slow Roll 6", custom_rules)
+        self.assertEqual(profile["activationLevel"], 6)
+        self.assertEqual(profile["maxViableLevel"], 7)
+        self.assertEqual(profile["activationLabel"], "S20 自訂6等（20.4）")
+        self.assertEqual(profile["howToPlay"]["early"], "前導 20.4 升 8 需 64 XP")
+        self.assertEqual(profile["howToPlay"]["spike"], "慢刷 45% 機率出 2 費，追三星")
+
+        champ_by_id = {
+            "DA_Braum20": {"id": "DA_Braum20", "cost": 2},
+            "DA_Mage20": {"id": "DA_Mage20", "cost": 2},
+            "DA_Tank20": {"id": "DA_Tank20", "cost": 2},
+        }
+        hero_comp = {
+            "id": "cluster_custom",
+            "activationLevel": 6,
+            "units": ["DA_Braum20", "DA_Mage20", "DA_Tank20"],
+            "builds": [
+                {"championId": "DA_Braum20", "cost": 2, "roleLabel": "核心主坦", "itemIds": ["DA_ItemA", "DA_ItemB"]},
+                {"championId": "DA_Mage20", "cost": 2, "roleLabel": "核心主C", "itemIds": ["DA_Other"]},
+                {"championId": "DA_Tank20", "cost": 2, "roleLabel": "核心主坦", "itemIds": ["DA_Armor"]},
+            ],
+        }
+        sync_live_stats.set_comp_strategy(hero_comp, champ_by_id, custom_rules)
+        self.assertEqual(hero_comp["strategy"]["mainCarryId"], "DA_Braum20")
+        self.assertEqual(hero_comp["strategy"]["mainTankId"], "DA_Tank20")
+        self.assertEqual(hero_comp["builds"][0]["roleLabel"], "核心主C")
+
+        tank_comp = {
+            "id": "cluster_custom_tank",
+            "activationLevel": 6,
+            "units": ["DA_Braum20", "DA_Mage20"],
+            "builds": [
+                {"championId": "DA_Braum20", "cost": 2, "roleLabel": "核心主坦", "itemIds": ["DA_Armor"]},
+                {"championId": "DA_Mage20", "cost": 2, "roleLabel": "核心主C", "itemIds": ["DA_Other"]},
+            ],
+        }
+        sync_live_stats.set_comp_strategy(tank_comp, champ_by_id, custom_rules)
+        self.assertEqual(tank_comp["strategy"]["mainCarryId"], "DA_Mage20")
+        self.assertEqual(tank_comp["strategy"]["mainTankId"], "DA_Braum20")
+
+
+if __name__ == "__main__":
+    unittest.main()

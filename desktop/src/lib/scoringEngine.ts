@@ -9,7 +9,7 @@ import type {
   LiveStatsBundle,
   S19DataBundle,
 } from '../types';
-import { withCompStrategy } from '../../electron/compStrategy';
+import { withCompStrategy } from '../../shared/compStrategy';
 import { getBenchmarkForRound, getDefaultRoundForStage } from './economyEngine';
 import { getShopTargetAccess, shopTierOdds } from './shopFeasibility';
 import { filterDecisionShopOffers, getCompCoreIds, type UnlockTaskResolution } from './unlockState';
@@ -448,7 +448,7 @@ export function buildCompRoadmap(params: {
 }): RoadmapStageNode[] {
   const { currentStageNum, transitionBoard, s19, economyConfig } = params;
   const champMap = new Map(s19.catalog.champions.map((c) => [c.id, c]));
-  const comp = withCompRuleText(withCompStrategy(params.comp, champMap, s19.current.set), s19.rules);
+  const comp = withCompRuleText(withCompStrategy(params.comp, champMap, s19.current.set, s19.rules), s19.rules);
   const { mainCarryId, mainTankId, rerollTargetIds, lateAdditionIds } = comp.strategy;
 
   const unlockables = comp.units

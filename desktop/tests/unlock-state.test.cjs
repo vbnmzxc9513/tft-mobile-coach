@@ -2,8 +2,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadSource } = require('./load-source.cjs');
 const {
-  emptyMatchUnlocks, evaluateUnlockRequirements, observeMatchUnlocks, recordManualUnlock, recordManualUnlockProgress,
-  resolveUnlockTasks, withConfirmedUnlockEvidence,
+  emptyMatchUnlocks, evaluateUnlockRequirements, getUnlockUnitName, observeMatchUnlocks, recordManualUnlock,
+  recordManualUnlockProgress, resolveUnlockTasks, withConfirmedUnlockEvidence,
 } = loadSource('src/lib/unlockState.ts');
 const { computeLockedPlan } = loadSource('src/lib/lockedPlanEngine.ts');
 const { computeStageCompRecommendations } = loadSource('src/lib/compEngine.ts');
@@ -57,42 +57,42 @@ test('manual task state survives observations, resets per match, and progress al
   const state = recordManualUnlock(emptyMatchUnlocks, 0, seraphine, 'not_unlocked', 4, '2-3');
   const next = observe(state, 0, { ...frame(10), shop: [] });
   assert.equal(next.manual[seraphine].progress, 4);
-  assert.equal(resolveUnlockTasks(next, s19.catalog, '2-3').statuses[seraphine], 'not_unlocked');
+  assert.equal(resolveUnlockTasks(next, s19.catalog, '2-3', s19.rules).statuses[seraphine], 'not_unlocked');
   assert.deepEqual(observe(next, 1, null).manual, undefined);
   assert.equal(recordManualUnlock(next, 1, kobuko, 'pending_first_refresh').manual[seraphine], undefined);
 });
 
 test('Seraphine deadline distinguishes missing history, stale progress, confirmed missed and completed', () => {
-  const missing = resolveUnlockTasks(emptyMatchUnlocks, s19.catalog, '3-2');
+  const missing = resolveUnlockTasks(emptyMatchUnlocks, s19.catalog, '3-2', s19.rules);
   assert.equal(missing.statuses[seraphine], 'unknown');
   assert.match(missing.tasks[seraphine].reason, /紀錄不足/);
   const early = recordManualUnlock(emptyMatchUnlocks, 0, seraphine, 'not_unlocked', 2, '2-3');
-  assert.equal(resolveUnlockTasks(early, s19.catalog, '3-2').statuses[seraphine], 'unknown');
+  assert.equal(resolveUnlockTasks(early, s19.catalog, '3-2', s19.rules).statuses[seraphine], 'unknown');
   const missed = recordManualUnlock(early, 0, seraphine, 'not_unlocked', 2, '3-2');
-  assert.match(resolveUnlockTasks(missed, s19.catalog, '3-2').tasks[seraphine].reason, /已錯過/);
-  assert.equal(resolveUnlockTasks(missed, s19.catalog, null).tasks[seraphine].blocked, true);
+  assert.match(resolveUnlockTasks(missed, s19.catalog, '3-2', s19.rules).tasks[seraphine].reason, /已錯過/);
+  assert.equal(resolveUnlockTasks(missed, s19.catalog, null, s19.rules).tasks[seraphine].blocked, true);
   const progressOnly = recordManualUnlockProgress(early, 0, seraphine, 3);
   assert.equal(progressOnly.manual[seraphine].round, '2-3');
-  assert.equal(resolveUnlockTasks(progressOnly, s19.catalog, '3-2').tasks[seraphine].blocked, false);
+  assert.equal(resolveUnlockTasks(progressOnly, s19.catalog, '3-2', s19.rules).tasks[seraphine].blocked, false);
   const done = recordManualUnlock(missed, 0, seraphine, 'pending_first_refresh', 4, '2-3');
-  assert.equal(resolveUnlockTasks(done, s19.catalog, '3-2').statuses[seraphine], 'pending_first_refresh');
+  assert.equal(resolveUnlockTasks(done, s19.catalog, '3-2', s19.rules).statuses[seraphine], 'pending_first_refresh');
   const confirmed = { ...missed, confirmed: { [seraphine]: 'unlocked' } };
-  assert.equal(resolveUnlockTasks(confirmed, s19.catalog, '3-2').statuses[seraphine], 'unlocked');
+  assert.equal(resolveUnlockTasks(confirmed, s19.catalog, '3-2', s19.rules).statuses[seraphine], 'unlocked');
 });
 
-test('two Akali variants use catalog mutual exclusion and report contradictory positives', () => {
+test('two Akali variants use rules mutual exclusion and report contradictory positives', () => {
   const kda = 'DA_AkaliKDA19', td = 'DA_Akali_TrueDamage19';
   const state = recordManualUnlock(emptyMatchUnlocks, 0, kda, 'unlocked');
-  const tasks = resolveUnlockTasks(state, s19.catalog, '4-2');
+  const tasks = resolveUnlockTasks(state, s19.catalog, '4-2', s19.rules);
   assert.equal(tasks.statuses[td], 'not_unlocked');
   assert.match(tasks.tasks[td].reason, /互斥/);
-  const both = resolveUnlockTasks(recordManualUnlock(state, 0, td, 'unlocked'), s19.catalog, '4-2');
+  const both = resolveUnlockTasks(recordManualUnlock(state, 0, td, 'unlocked'), s19.catalog, '4-2', s19.rules);
   assert.match(both.tasks[kda].reason, /衝突/);
   assert.match(both.tasks[td].reason, /衝突/);
   assert.equal(both.tasks[kda].blocked, true);
   assert.equal(both.tasks[td].blocked, true);
 
-  const pending = resolveUnlockTasks(recordManualUnlock(emptyMatchUnlocks, 0, kda, 'pending_first_refresh'), s19.catalog, '4-2');
+  const pending = resolveUnlockTasks(recordManualUnlock(emptyMatchUnlocks, 0, kda, 'pending_first_refresh'), s19.catalog, '4-2', s19.rules);
   assert.equal(pending.statuses[kda], 'pending_first_refresh');
   assert.equal(pending.tasks[td].blocked, true);
   const definitive = withConfirmedUnlockEvidence(pending, [td]);
@@ -100,7 +100,7 @@ test('two Akali variants use catalog mutual exclusion and report contradictory p
   assert.equal(definitive.tasks[kda].blocked, true);
   assert.match(definitive.tasks[kda].reason, /互斥.*衝突/);
   assert.equal(pending.tasks[kda].blocked, false, 'applying fresh evidence does not change the input');
-  assert.equal(evaluateUnlockRequirements([kda, td], resolveUnlockTasks(emptyMatchUnlocks, s19.catalog, null)).blocked, true);
+  assert.equal(evaluateUnlockRequirements([kda, td], resolveUnlockTasks(emptyMatchUnlocks, s19.catalog, null, s19.rules)).blocked, true);
 });
 
 test('late uncertain Seraphine lowers route score; confirmed missed suppresses exploration and stops locked reroll', () => {
@@ -108,13 +108,13 @@ test('late uncertain Seraphine lowers route score; confirmed missed suppresses e
   assert.ok(raw);
   const base = { s19, liveStats: { ...liveStats, liveComps: [raw] }, currentStageNum: 3, currentLevel: raw.activationLevel,
     selectedComponentIds: [], boardUnitIds: [], benchUnitIds: [], currentHp: 80, gold: 60, detection: null, pinnedCompId: null };
-  const known = resolveUnlockTasks(recordManualUnlock(emptyMatchUnlocks, 0, seraphine, 'unlocked'), s19.catalog, '3-2');
-  const unknown = resolveUnlockTasks(emptyMatchUnlocks, s19.catalog, '3-2');
+  const known = resolveUnlockTasks(recordManualUnlock(emptyMatchUnlocks, 0, seraphine, 'unlocked'), s19.catalog, '3-2', s19.rules);
+  const unknown = resolveUnlockTasks(emptyMatchUnlocks, s19.catalog, '3-2', s19.rules);
   const missingRoute = computeStageCompRecommendations({ ...base, unlockTasks: unknown }).recommendations[0];
   const knownRoute = computeStageCompRecommendations({ ...base, unlockTasks: known }).recommendations[0];
   assert.ok(missingRoute.score < knownRoute.score);
   assert.match(missingRoute.actionNow, /紀錄不足/);
-  const missed = resolveUnlockTasks(recordManualUnlock(emptyMatchUnlocks, 0, seraphine, 'not_unlocked', 2, '3-2'), s19.catalog, '3-2');
+  const missed = resolveUnlockTasks(recordManualUnlock(emptyMatchUnlocks, 0, seraphine, 'not_unlocked', 2, '3-2'), s19.catalog, '3-2', s19.rules);
   assert.equal(computeStageCompRecommendations({ ...base, unlockTasks: missed }).topPick, null);
   const locked = computeLockedPlan({ s19, comp: knownRoute.comp, round: '3-2', level: base.currentLevel, gold: 60, hp: 80,
     boardUnitIds: [], benchUnitIds: [], shop: [], transitionUnitIds: [], componentIds: [], equippedItemIds: [], unlockTasks: missed });
@@ -137,7 +137,7 @@ test('weak shop portraits cannot bypass pending unlock in exploration or locked 
     boardUnitIds: ['DA_Ziggs19'], boardCopyIds: Array(9).fill('DA_Ziggs19'), benchUnitIds: [], shop: frame(1, 0.5).shop,
     transitionUnitIds: [], componentIds: [], equippedItemIds: [] };
   assert.match(computeLockedPlan(locked).action, /確認解鎖/);
-  const tasks = resolveUnlockTasks(recordManualUnlock(emptyMatchUnlocks, 0, kobuko, 'pending_first_refresh'), s19.catalog, '3-2');
+  const tasks = resolveUnlockTasks(recordManualUnlock(emptyMatchUnlocks, 0, kobuko, 'pending_first_refresh'), s19.catalog, '3-2', s19.rules);
   assert.match(computeLockedPlan({ ...locked, unlockTasks: tasks }).action, /先取得解鎖首張/);
 });
 
@@ -164,7 +164,7 @@ test('next picks preserve a confirmed unlock across shops, and pending offers ha
   assert.equal(next.inShopNow, false);
   assert.ok(next.rollHitPct > 0);
 
-  const pending = resolveUnlockTasks(recordManualUnlock(emptyMatchUnlocks, 0, kobuko, 'pending_first_refresh'), s19.catalog, '3-2');
+  const pending = resolveUnlockTasks(recordManualUnlock(emptyMatchUnlocks, 0, kobuko, 'pending_first_refresh'), s19.catalog, '3-2', s19.rules);
   assert.deepEqual(getShopTargetAccess(unit, 5, s19.rules, 'pending_first_refresh'), { normalShop: false, guaranteedFirstRefresh: true });
   const first = pick({ unlockTasks: pending });
   assert.equal(first.pickTag, '解鎖首刷');
@@ -178,8 +178,8 @@ test('next picks preserve a confirmed unlock across shops, and pending offers ha
 });
 
 test('blocked core prevents pin and strategy shop signals, while unknown leaves fallback routes selectable', () => {
-  const knownMissed = resolveUnlockTasks(recordManualUnlock(emptyMatchUnlocks, 0, seraphine, 'not_unlocked', 2, '3-2'), s19.catalog, '3-2');
-  const unknown = resolveUnlockTasks(emptyMatchUnlocks, s19.catalog, '3-2');
+  const knownMissed = resolveUnlockTasks(recordManualUnlock(emptyMatchUnlocks, 0, seraphine, 'not_unlocked', 2, '3-2'), s19.catalog, '3-2', s19.rules);
+  const unknown = resolveUnlockTasks(emptyMatchUnlocks, s19.catalog, '3-2', s19.rules);
   const guide = s19.comps.comps.find((entry) => entry.id === 'kda_neeko_seraphine_reroll');
   const ordinary = liveStats.liveComps.find((route) => route.builds.every((build) => build.championId !== seraphine)
     && route.activationLevel >= 8);
@@ -219,7 +219,7 @@ test('the live stat and curated guide pin controls expose the same deadline bloc
   const { LiveHudTab } = loadSource('src/components/LiveHudTab.tsx');
   const { StatsTab } = loadSource('src/components/StatsTab.tsx');
   const { emptyMatchReadings } = loadSource('src/lib/matchReadings.ts');
-  const unlockTasks = resolveUnlockTasks(recordManualUnlock(emptyMatchUnlocks, 0, seraphine, 'not_unlocked', 2, '3-2'), s19.catalog, '3-2');
+  const unlockTasks = resolveUnlockTasks(recordManualUnlock(emptyMatchUnlocks, 0, seraphine, 'not_unlocked', 2, '3-2'), s19.catalog, '3-2', s19.rules);
   const ranked = renderToStaticMarkup(React.createElement(StatsTab, {
     s19, liveStats: { ...liveStats, liveComps: [comp] }, pinnedCompId: null, unlockTasks,
   }));
@@ -246,4 +246,69 @@ test('the live stat and curated guide pin controls expose the same deadline bloc
   } finally {
     global.window = previousWindow;
   }
+});
+
+test('Set 20 mock rules drive custom unlock deadlines and exclusive pairs with zero code changes', () => {
+  const s20Catalog = {
+    champions: [
+      {
+        id: 'S20_Vex_Unlock',
+        name: '薇可絲',
+        cost: 3,
+        unlockable: true,
+        unlock: { conditions: [{ name: 'S20_Vex_Quest', description: '階段3選秀前裝備3件成品裝', required_value: 3 }] },
+      },
+      { id: 'S20_Kayn_Shadow', name: '慨影', cost: 4, unlockable: true, unlock: { conditions: [{ name: 'S20_Kayn_S', description: '暗影型態' }] } },
+      { id: 'S20_Kayn_Rhaast', name: '慨影', cost: 4, unlockable: true, unlock: { conditions: [{ name: 'S20_Kayn_R', description: '拉亞斯特型態' }] } },
+    ],
+  };
+  const s20Rules = {
+    unlock_rules: {
+      deadlines: [
+        {
+          champion_id: 'S20_Vex_Unlock',
+          condition_name: 'S20_Vex_Quest',
+          before_round: '3-4',
+          label_zh_tw: '階段3選秀前',
+          reminder_zh_tw: '階段3選秀前合出3件成品裝；請人工記錄進度',
+        },
+      ],
+      exclusive_pairs: [
+        {
+          champion_ids: ['S20_Kayn_Shadow', 'S20_Kayn_Rhaast'],
+          display_prefixes: { S20_Kayn_Shadow: '暗影 ', S20_Kayn_Rhaast: '紅凱 ' },
+        },
+      ],
+    },
+  };
+
+  assert.equal(getUnlockUnitName(s20Catalog.champions[1], s20Rules), '暗影 慨影');
+  assert.equal(getUnlockUnitName(s20Catalog.champions[2], s20Rules), '紅凱 慨影');
+
+  const beforeDeadline = resolveUnlockTasks(emptyMatchUnlocks, s20Catalog, '3-3', s20Rules);
+  assert.match(beforeDeadline.tasks.S20_Vex_Unlock.reason, /階段3選秀前合出3件成品裝/);
+  assert.equal(beforeDeadline.tasks.S20_Vex_Unlock.blocked, false);
+
+  const afterDeadlineUnknown = resolveUnlockTasks(emptyMatchUnlocks, s20Catalog, '3-4', s20Rules);
+  assert.equal(afterDeadlineUnknown.statuses.S20_Vex_Unlock, 'unknown');
+  assert.match(afterDeadlineUnknown.tasks.S20_Vex_Unlock.reason, /已過階段3選秀前期限；紀錄不足/);
+
+  const missedAt34 = resolveUnlockTasks(
+    recordManualUnlock(emptyMatchUnlocks, 0, 'S20_Vex_Unlock', 'not_unlocked', 1, '3-4'),
+    s20Catalog, '4-1', s20Rules
+  );
+  assert.equal(missedAt34.tasks.S20_Vex_Unlock.blocked, true);
+  assert.match(missedAt34.tasks.S20_Vex_Unlock.reason, /人工確認已錯過階段3選秀前期限/);
+
+  const shadowUnlocked = resolveUnlockTasks(
+    recordManualUnlock(emptyMatchUnlocks, 0, 'S20_Kayn_Shadow', 'unlocked'),
+    s20Catalog, '4-2', s20Rules
+  );
+  assert.equal(shadowUnlocked.statuses.S20_Kayn_Rhaast, 'not_unlocked');
+  assert.equal(shadowUnlocked.tasks.S20_Kayn_Rhaast.blocked, true);
+  assert.match(shadowUnlocked.tasks.S20_Kayn_Rhaast.reason, /暗影 慨影.*互斥/);
+
+  const bothCore = evaluateUnlockRequirements(['S20_Kayn_Shadow', 'S20_Kayn_Rhaast'], beforeDeadline);
+  assert.equal(bothCore.blocked, true);
+  assert.match(bothCore.blockingReasons[0], /暗影 慨影.*紅凱 慨影/);
 });
