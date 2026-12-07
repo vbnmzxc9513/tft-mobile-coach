@@ -16,7 +16,6 @@ const s19Current = require('../../S19/current.json');
 const s19Catalog = require(`../../S19/${s19Current.catalog}`);
 const s19Rules = require(`../../S19/${s19Current.rules}`);
 const s19Comps = require(`../../S19/${s19Current.comps}`);
-const s19LiveStats = require(`../../S19/${s19Current.live_stats}`);
 
 const [{ text: electronBundleCode }] = buildSync({
   stdin: {
@@ -287,11 +286,25 @@ function mockPackServer(context, remoteFixture) {
 }
 
 test('runtime hero_carry_strategies refuse to inherit Set 19 or untagged rules when active set is 20', () => {
-  const s19HeroRule = s19Rules.hero_carry_strategies[1]; // Renekton-like hero strategy from active S19 rules
-  const sampleHeroComp = s19LiveStats.liveComps.find(
-    (comp) => comp.activationLevel === s19HeroRule.activation_level && comp.units.includes(s19HeroRule.champion_id),
-  );
-  assert.ok(sampleHeroComp);
+  const s19HeroRule = s19Rules.hero_carry_strategies[1];
+  const heroChamp = s19Catalog.champions.find((c) => c.id === s19HeroRule.champion_id);
+  assert.ok(heroChamp);
+  const units = s19HeroRule.companion_id
+    ? [s19HeroRule.champion_id, s19HeroRule.companion_id]
+    : [s19HeroRule.champion_id];
+  const sampleHeroComp = {
+    id: 'deterministic_s19_hero_carry',
+    activationLevel: s19HeroRule.activation_level,
+    units,
+    builds: [
+      {
+        championId: s19HeroRule.champion_id,
+        cost: heroChamp.cost,
+        roleLabel: '核心主坦',
+        itemIds: s19HeroRule.offensive_item_ids.slice(0, 2),
+      },
+    ],
+  };
   const champions = new Map(s19Catalog.champions.map((c) => [c.id, c]));
 
   // Sanity check: active on Set 19
