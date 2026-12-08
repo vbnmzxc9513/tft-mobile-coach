@@ -2,6 +2,12 @@ import { withCompRuleText } from './ruleText';
 import type { LiveCompStat, LiveDetectionFrame, LiveStatsBundle, S19DataBundle } from '../types';
 import { withCompStrategy } from '../../shared/compStrategy';
 import {
+  applyBuildOverrides,
+  evaluateCompVariants,
+  type CompVariantEvaluation,
+  type MatchSpecialContext,
+} from '../../shared/compVariants';
+import {
   computeNextPickRecommendations,
   computeRecommendedItems,
   DynamicTransitionBoard,
@@ -16,7 +22,15 @@ import { collectExplorationEvidence, evaluateRouteReadiness } from './exploratio
 import { buildFirstUnlockRefreshAdvice, buildRerollAdvice } from './shopFeasibility';
 import { evaluateUnlockRequirements, getCompCoreIds, getDecisionShopOffers, resolveDecisionUnlockTasks, type ConfirmedUnlocks, type UnlockTaskResolution } from './unlockState';
 import { getFreshDecisionFrame } from './visionFreshness';
-import { evaluateCompEligibility, type AugmentChoices } from './strategy';
+import {
+  buildCatalogItemNameMap,
+  buildCompVariantSummary,
+  buildMatchSpecialContext,
+  evaluateCompEligibility,
+  type AugmentChoices,
+  type CompVariantSummary,
+} from './strategy';
+import { emptyMatchSpecialState, mergeDetectedSpecials, type MatchSpecialState } from './matchSpecials';
 
 export type ActivationWindowStatus = 'spike_now' | 'prepare' | 'late_cap' | 'too_late';
 
@@ -37,6 +51,9 @@ export interface CompRecommendation {
   transitionBoard: DynamicTransitionBoard;
   roadmap: RoadmapStageNode[];
   readiness: ReturnType<typeof evaluateRouteReadiness>;
+  variantEvaluation?: CompVariantEvaluation;
+  variantSummary?: CompVariantSummary | null;
+  fitReasons?: string[];
 }
 
 export interface PivotSuggestion {
@@ -155,6 +172,8 @@ export function computeStageCompRecommendations(params: {
   confirmedOwnedIds?: readonly string[];
   now?: number;
   unlockTasks?: UnlockTaskResolution;
+  specialState?: MatchSpecialState | null;
+  matchSpecialContext?: MatchSpecialContext | null;
   searchText?: string;
   goldPr?: number;
 }): StageRecommendationResult {
@@ -171,11 +190,14 @@ export function computeStageCompRecommendations(params: {
     gold = null,
     pinnedCompId,
     augmentChoices,
+    specialState,
+    matchSpecialContext,
     searchText = '',
     goldPr,
   } = params;
 
   const champions = new Map(s19.catalog.champions.map((champion) => [champion.id, champion]));
+  const itemNames = buildCatalogItemNameMap(s19.catalog);
   const frame = getFreshDecisionFrame(params.detection, params.now);
   const shop = getDecisionShopOffers(frame, s19.catalog, params.now);
   const detection = frame && { ...frame, shop };
@@ -186,6 +208,18 @@ export function computeStageCompRecommendations(params: {
   const effectiveUnlockTasks = resolveDecisionUnlockTasks(s19.catalog, params.unlockTasks,
     params.confirmedOwnedIds ?? evidence.owned.keys(), shop, params.confirmedUnlocks, null, s19.rules);
   const visibleUnlocks = new Map(Object.entries(effectiveUnlockTasks.statuses));
+  const fusedSpecials = mergeDetectedSpecials(
+    specialState ?? emptyMatchSpecialState,
+    detection?.items,
+    s19.catalog,
+  );
+  const specialContext = buildMatchSpecialContext({
+    specialState: fusedSpecials,
+    equippedItemIds: (detection?.items ?? []).map((item) => item.itemId),
+    augmentChoices,
+    unlockTasks: effectiveUnlockTasks,
+    extraContext: matchSpecialContext,
+  });
 
   const keyword = searchText.trim().toLowerCase();
   const tokens = keyword ? keyword.split(/[\s,，、/]+/).filter(Boolean) : [];
@@ -199,14 +233,37 @@ export function computeStageCompRecommendations(params: {
     if (name) detectedTraitCounts.set(name, Math.max(detectedTraitCounts.get(name) ?? 0, trait.count));
   }
 
+  const setNumber = s19.current?.set ?? s19.catalog?.set ?? s19.rules?.set;
   const scored = liveStats.liveComps.flatMap<CompRecommendation>((rawComp) => {
-    if (evaluateCompEligibility(s19.current.set, rawComp, augmentChoices, s19.rules).status !== 'eligible') return [];
-    const comp = withCompRuleText(withCompStrategy(rawComp, champions, s19.current.set, s19.rules), s19.rules);
+    if (evaluateCompEligibility(setNumber, rawComp, augmentChoices, s19.rules, specialContext).status !== 'eligible') return [];
+    const compWithStrategy = withCompRuleText(withCompStrategy(rawComp, champions, setNumber, s19.rules), s19.rules);
+    const variantEvaluation = evaluateCompVariants(setNumber, compWithStrategy, specialContext, s19.rules);
+    if (variantEvaluation.blocked) return [];
+    const comp = variantEvaluation.buildOverrides.length > 0
+      ? {
+          ...compWithStrategy,
+          builds: applyBuildOverrides(compWithStrategy.builds, variantEvaluation.buildOverrides, itemNames),
+        }
+      : compWithStrategy;
+    const variantSummary = buildCompVariantSummary(s19, variantEvaluation);
+    const variantEvaluatedItemIds = new Set(
+      variantEvaluation.matchedConditions
+        .filter((cond) => cond.clause.kind === 'emblem' || cond.clause.kind === 'artifact')
+        .map((cond) => cond.clause.id),
+    );
     const unlockRequirement = evaluateUnlockRequirements(getCompCoreIds(comp), effectiveUnlockTasks);
     if (unlockRequirement.blocked) return [];
     const isPinned = pinnedCompId === comp.id;
     const timing = evaluateWindowStatus(comp, currentLevel, currentStageNum, isPinned);
-    const readiness = evaluateRouteReadiness(comp, evidence, currentLevel, currentHp, currentStageNum, effectiveUnlockTasks);
+    const readiness = evaluateRouteReadiness(
+      comp,
+      evidence,
+      currentLevel,
+      currentHp,
+      currentStageNum,
+      effectiveUnlockTasks,
+      variantEvaluatedItemIds,
+    );
     const dual = evaluateDualCompScore({
       comp,
       stageNum: currentStageNum,
@@ -282,9 +339,19 @@ export function computeStageCompRecommendations(params: {
 
     return [{
       comp,
-      score: Math.max(10, Math.min(99, Math.round(dual.totalScore + (traitFit + keywordBonus - readiness.riskPenalty) * dual.timingGate - unlockRequirement.penalty))),
+      score: Math.max(
+        10,
+        Math.min(
+          99,
+          Math.round(
+            dual.totalScore
+            + (traitFit + keywordBonus + variantEvaluation.scoreDelta - readiness.riskPenalty) * dual.timingGate
+            - unlockRequirement.penalty,
+          ),
+        ),
+      ),
       transitionScore: Math.max(10, Math.min(99, Math.round(dual.transitionScore + traitFit))),
-      endgameScore: dual.endgameScore,
+      endgameScore: Math.max(15, Math.min(99, Math.round(dual.endgameScore + variantEvaluation.scoreDelta * 0.7))),
       econFitScore: dual.econFitScore,
       windowStatus: timing.status,
       windowBadge: timing.badge,
@@ -297,6 +364,9 @@ export function computeStageCompRecommendations(params: {
       transitionBoard: dual.transitionBoard,
       roadmap: dual.roadmap,
       readiness,
+      variantEvaluation,
+      variantSummary,
+      fitReasons: variantSummary?.fitReasons ?? [],
     }];
   });
 

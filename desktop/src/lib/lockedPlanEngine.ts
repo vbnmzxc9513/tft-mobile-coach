@@ -4,6 +4,14 @@ import { withActiveRuleText } from './ruleText';
 import { buildFirstUnlockRefreshAdvice, buildRerollAdvice } from './shopFeasibility';
 import { evaluateUnlockRequirements, filterDecisionShopOffers, getCompCoreIds, resolveDecisionUnlockTasks, type ConfirmedUnlocks, type UnlockTaskResolution } from './unlockState';
 import type { CompGuide, DetectedShopSlot, LiveCompStat, S19DataBundle } from '../types';
+import { applyBuildOverrides, evaluateCompVariants, type MatchSpecialContext } from '../../shared/compVariants';
+import {
+  buildCatalogItemNameMap,
+  buildCompVariantSummary,
+  buildMatchSpecialContext,
+  type AugmentChoices,
+} from './strategy';
+import { emptyMatchSpecialState, mergeDetectedSpecials, type MatchSpecialState } from './matchSpecials';
 
 export function countUnits(unitIds: readonly string[]): Map<string, number> {
   const counts = new Map<string, number>();
@@ -62,15 +70,46 @@ export interface LockedPlanInput {
   confirmedUnlocks?: ConfirmedUnlocks;
   confirmedOwnedIds?: readonly string[];
   unlockTasks?: UnlockTaskResolution;
+  specialState?: MatchSpecialState | null;
+  matchSpecialContext?: MatchSpecialContext | null;
+  augmentChoices?: AugmentChoices;
 }
 
 export function computeLockedPlan(input: LockedPlanInput) {
-  const { comp, round, level, gold, hp, boardUnitIds, benchUnitIds, shop, componentIds, equippedItemIds, s19 } = input;
-  const lateAdditions = new Set(comp.strategy?.lateAdditionIds);
-  const core = new Set(getCompCoreIds(comp));
+  const { comp: rawComp, round, level, gold, hp, boardUnitIds, benchUnitIds, shop, componentIds, equippedItemIds, s19 } = input;
   const owned = countUnits([...(input.boardCopyIds ?? new Set(boardUnitIds)), ...benchUnitIds]);
   const effectiveUnlockTasks = resolveDecisionUnlockTasks(s19.catalog, input.unlockTasks,
     input.confirmedOwnedIds ?? owned.keys(), shop, input.confirmedUnlocks, round, s19.rules);
+
+  const itemNames = buildCatalogItemNameMap(s19.catalog);
+  const fusedSpecials = mergeDetectedSpecials(
+    input.specialState ?? emptyMatchSpecialState,
+    equippedItemIds.map((itemId) => ({ itemId })),
+    s19.catalog,
+  );
+  const specialContext = buildMatchSpecialContext({
+    specialState: fusedSpecials,
+    equippedItemIds,
+    augmentChoices: input.augmentChoices,
+    unlockTasks: effectiveUnlockTasks,
+    extraContext: input.matchSpecialContext,
+  });
+  const variantTarget = {
+    ...rawComp,
+    activationLevel: rawComp.activationLevel ?? undefined,
+  };
+  const setNumber = s19.current?.set ?? s19.catalog?.set ?? s19.rules?.set;
+  const variantEvaluation = evaluateCompVariants(setNumber, variantTarget, specialContext, s19.rules);
+  const variantSummary = buildCompVariantSummary(s19, variantEvaluation);
+  const comp: LockedCompTarget = variantEvaluation.buildOverrides.length > 0
+    ? {
+        ...rawComp,
+        builds: applyBuildOverrides(rawComp.builds, variantEvaluation.buildOverrides, itemNames),
+      }
+    : rawComp;
+
+  const lateAdditions = new Set(comp.strategy?.lateAdditionIds);
+  const core = new Set(getCompCoreIds(comp));
   const unlockRequirement = evaluateUnlockRequirements([...core], effectiveUnlockTasks);
   const blockedUnit = (id: string) => Boolean(effectiveUnlockTasks.tasks[id]?.blocked);
   const target = new Set(unlockRequirement.blocked ? [] : comp.units.filter((id) => !blockedUnit(id)));
@@ -116,9 +155,19 @@ export function computeLockedPlan(input: LockedPlanInput) {
   const skip = [...new Set(prioritizedShop.filter((slot) => !shopPicks.some((pick) => pick.slot === slot.slot))
     .map((slot) => slot.name ?? nameOf(slot.championId!)))];
 
-  const equipment = planEquipment(comp, s19, componentIds, equippedItemIds, hp);
+  const effectiveFinishedCounts = countUnits(equippedItemIds);
+  for (const entry of [...fusedSpecials.emblems, ...fusedSpecials.artifacts]) {
+    effectiveFinishedCounts.set(
+      entry.itemId,
+      Math.max(effectiveFinishedCounts.get(entry.itemId) ?? 0, entry.count),
+    );
+  }
+  const effectiveEquippedIds = [...effectiveFinishedCounts].flatMap(([id, count]) =>
+    Array<string>(count).fill(id),
+  );
+  const equipment = planEquipment(comp, s19, componentIds, effectiveEquippedIds, hp);
   const stage = round == null ? null : Math.min(Number(round[0]), 5);
-  const milestones = planMilestones(input, equipment, stage);
+  const milestones = planMilestones({ ...input, comp }, equipment, stage);
   const guide = comp.guide && {
     conditions: comp.guide.conditions,
     recommendedAugments: comp.guide.recommended_augments,
@@ -181,6 +230,8 @@ export function computeLockedPlan(input: LockedPlanInput) {
     equipment: equipment.loadouts,
     milestones,
     guide,
+    variantEvaluation,
+    variantSummary,
   };
 }
 

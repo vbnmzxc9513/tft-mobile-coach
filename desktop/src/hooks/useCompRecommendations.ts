@@ -15,7 +15,7 @@ import { getDecisionShopOffers } from '../lib/unlockState';
 import { computeLockedPlan, countUnits, targetFromGuide } from '../lib/lockedPlanEngine';
 import { computeStageCompRecommendations } from '../lib/compEngine';
 import { evaluateShopPickValues } from '../lib/shopPickValue';
-import { describeRouteBlock } from '../lib/strategy';
+import { buildMatchSpecialContext, describeRouteBlock } from '../lib/strategy';
 import { withCompStrategy } from '../../shared/compStrategy';
 import { evaluateGoldPr } from '../lib/economyEngine';
 import { formatMatchSpecialsSummary, hasAnyMatchSpecials } from '../lib/matchSpecials';
@@ -106,7 +106,17 @@ export function useCompRecommendations({
   const configuredPin =
     liveStats?.liveComps.find((comp) => comp.id === configuredPinnedId) ??
     s19?.comps.comps.find((guide) => guide.id === configuredPinnedId);
-  const pinnedBlock = s19 && describeRouteBlock(s19, configuredPin, augmentChoices, unlockTasks);
+  const specialContext = useMemo(
+    () =>
+      buildMatchSpecialContext({
+        specialState: fusedSpecialState,
+        equippedItemIds: (decisionDetection?.items ?? []).map((item) => item.itemId),
+        augmentChoices,
+        unlockTasks,
+      }),
+    [fusedSpecialState, decisionDetection?.items, augmentChoices, unlockTasks],
+  );
+  const pinnedBlock = s19 && describeRouteBlock(s19, configuredPin, augmentChoices, unlockTasks, specialContext);
   const pinnedCompId = pinnedBlock ? null : configuredPinnedId;
 
   const recommendationResult = useMemo(() => {
@@ -135,6 +145,7 @@ export function useCompRecommendations({
       augmentChoices,
       confirmedOwnedIds: noConfirmedOwnedIds,
       unlockTasks,
+      specialState: fusedSpecialState,
       goldPr: hasEconomy && readings.gold.source !== 'auto_recent' ? goldEvaluation.pr : undefined,
     });
   }, [
@@ -154,6 +165,7 @@ export function useCompRecommendations({
     pinnedCompId,
     augmentChoices,
     unlockTasks,
+    fusedSpecialState,
     currentRound,
     goldEvaluation.pr,
   ]);
@@ -257,6 +269,8 @@ export function useCompRecommendations({
       roadmap: pinnedRoute?.roadmap,
       componentIds: [...chosen].flatMap(([id, count]) => Array<string>(count).fill(id)),
       equippedItemIds: (detectedItems ?? []).map((item) => item.itemId),
+      specialState: fusedSpecialState,
+      augmentChoices,
       s19,
     });
   }, [
@@ -273,6 +287,8 @@ export function useCompRecommendations({
     detectedItems,
     selectedComponentIds,
     unlockTasks,
+    fusedSpecialState,
+    augmentChoices,
   ]);
 
   const transitionKey = [...(lockedPlan?.transitionUnitIds ?? [])].sort().join('|');
@@ -326,6 +342,7 @@ export function useCompRecommendations({
     decisionDetection,
     unlockTasks,
     fusedSpecialState,
+    specialContext,
     routeTree: recommendationResult.routeTree,
     rosterDebug: {
       boardSource,
@@ -340,7 +357,15 @@ export function useCompRecommendations({
   const isRouteBlocked = useCallback(
     (route: LiveCompStat | CompGuide | undefined) => {
       const bundle = s19Ref.current;
-      return Boolean(bundle && describeRouteBlock(bundle, route, augmentChoicesRef.current, latestRef.current.unlockTasks));
+      return Boolean(
+        bundle && describeRouteBlock(
+          bundle,
+          route,
+          augmentChoicesRef.current,
+          latestRef.current.unlockTasks,
+          latestRef.current.specialContext,
+        ),
+      );
     },
     [s19Ref, augmentChoicesRef]
   );
@@ -390,7 +415,7 @@ export function useCompRecommendations({
     if (!pinnedId || !bundle) return undefined;
     const liveComp = liveStatsRef.current?.liveComps.find((c) => c.id === pinnedId);
     const curated = bundle.comps.comps.find((c) => c.id === pinnedId);
-    if (describeRouteBlock(bundle, liveComp ?? curated, augmentChoicesRef.current, latestRef.current.unlockTasks)) {
+    if (describeRouteBlock(bundle, liveComp ?? curated, augmentChoicesRef.current, latestRef.current.unlockTasks, latestRef.current.specialContext)) {
       return undefined;
     }
     if (liveComp) {

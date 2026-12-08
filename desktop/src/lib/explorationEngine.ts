@@ -48,6 +48,7 @@ export function evaluateRouteReadiness(
   hp: number | null,
   stage: number,
   unlockTasks?: UnlockTaskResolution,
+  variantEvaluatedItemIds?: ReadonlySet<string>,
 ) {
   const { champions, recipes, components, shopCosts, affordableShop, gold, board, owned, finished } = evidence;
   const core = new Map(comp.builds.filter((build) => !comp.strategy?.lateAdditionIds.includes(build.championId))
@@ -110,7 +111,9 @@ export function evaluateRouteReadiness(
     const recipe = recipes.get(id);
     if (finished.has(id)) {
       equippedItem ??= recipe?.name ?? name;
-      finishedCount += 1;
+      if (!variantEvaluatedItemIds?.has(id)) {
+        finishedCount += 1;
+      }
     } else if (recipe?.components.length) {
       const needed = [...countUnits(recipe.components)];
       if (needed.every(([part, count]) => (components.get(part) ?? 0) >= count)) {

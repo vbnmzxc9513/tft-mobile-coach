@@ -1,4 +1,5 @@
 import type { CompStrategy, HeroCarryStrategyRule } from '../shared/compStrategy';
+import type { CompVariantRule } from '../shared/compVariants';
 import type { ItemCategory, ItemFallbackReason } from '../shared/itemRecognition';
 
 export type { ItemCategory, ItemFallbackReason };
@@ -240,6 +241,7 @@ export interface S19Rules {
   stage_decision_guide: StageGuideItem[];
   economy_benchmarks?: EconomyBenchmarksConfig;
   hero_carry_strategies?: HeroCarryStrategyRule[];
+  comp_variants?: CompVariantRule[];
   unlock_rules?: UnlockRulesConfig;
   activation_profiles?: Record<string, ActivationProfileConfig>;
   riot_policy_note: string;

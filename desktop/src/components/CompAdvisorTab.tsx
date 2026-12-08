@@ -154,6 +154,11 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
               )}
               <span className={`tier-pill tier-${comp.tier}`}>{comp.tier}</span>
               <strong style={{ fontSize: 13, color: '#f8fafc' }}>{comp.name}</strong>
+              {rec.variantSummary && rec.variantSummary.variantType !== 'standard' && (
+                <span className="patch-badge variant-badge">
+                  {rec.variantSummary.label}{rec.variantSummary.scoreDelta > 0 ? ` +${rec.variantSummary.scoreDelta}` : ''}
+                </span>
+              )}
               {rec.isPinned && <span className="patch-badge">★ 目前目標</span>}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4, fontSize: 11 }}>
@@ -207,6 +212,20 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
           </div>
         )}
 
+        {/* Active Variant Reasons & Holder Guidance */}
+        {rec.variantSummary && rec.variantSummary.variantType !== 'standard' && (
+          rec.variantSummary.fitReasons.length > 0 || rec.variantSummary.holderGuidance.length > 0
+        ) && (
+          <div className="variant-callout">
+            {rec.variantSummary.holderGuidance.length > 0 && (
+              <div><strong>攜帶者</strong>：{rec.variantSummary.holderGuidance.join('；')}</div>
+            )}
+            {rec.variantSummary.fitReasons.length > 0 && (
+              <div>{rec.variantSummary.fitReasons.join('；')}</div>
+            )}
+          </div>
+        )}
+
         {/* Current Level Action Guide */}
         <div
           style={{
@@ -228,6 +247,12 @@ export const CompAdvisorTab: React.FC<CompAdvisorTabProps> = ({
         {/* Expanded Details: Core Carries vs Support Units + Unlockables */}
         {isExpanded && (
           <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 11.5 }}>
+            {rec.variantSummary && (
+              <div style={{ fontSize: 11, color: '#cbd5e1', padding: '5px 7px', borderRadius: 7, background: 'rgba(15, 23, 42, 0.55)' }}>
+                <strong>目前變體</strong>：{rec.variantSummary.label}
+                {rec.variantSummary.alternativeNotes.length > 0 && ` · ${rec.variantSummary.alternativeNotes[0]}`}
+              </div>
+            )}
             {/* Core Carries & Tank */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: '#fde68a', display: 'flex', alignItems: 'center', gap: 4 }}>

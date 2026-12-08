@@ -188,10 +188,18 @@ export function LiveHudTab({
   const routeCard = (route: CompRecommendation, detail?: string) => (
     <div className="match-route" key={route.comp.id}>
       <div className="match-heading">
-        <strong><span className={`tier-pill tier-${route.comp.tier}`}>{route.comp.tier}</span> {route.comp.name}</strong>
+        <strong>
+          <span className={`tier-pill tier-${route.comp.tier}`}>{route.comp.tier}</span> {route.comp.name}
+          {route.variantSummary && route.variantSummary.variantType !== 'standard' && (
+            <span className="patch-badge variant-badge" style={{ marginLeft: 5 }}>{route.variantSummary.label}</span>
+          )}
+        </strong>
         <span>{route.score} 分</span>
       </div>
       <small>{route.windowBadge}{detail && ` · ${detail}`}</small>
+      {route.variantSummary && route.variantSummary.variantType !== 'standard' && route.variantSummary.fitReasons.length > 0 && (
+        <small className="variant-note">{route.variantSummary.fitReasons[0]}</small>
+      )}
       <button className="btn-secondary" onClick={() => void lock(route.comp)}>🎯 鎖定並複製代碼</button>
     </div>
   );
@@ -220,13 +228,27 @@ export function LiveHudTab({
       readiness.missingCore.length ? `確認核心 ${readiness.missingCore.slice(0, 2).join('、')}${readiness.missingCore.length > 2 ? '等' : ''}` : '',
       readiness.hasUnlockCore && !readiness.levelsAway ? '核對解鎖條件' : '',
     ].filter(Boolean).slice(0, 2);
+    const variant = route.variantSummary;
+    const activeNonStandardVariant = variant && variant.variantType !== 'standard' ? variant : null;
     return (
       <article className="match-route match-exploration-route" key={comp.id}>
         <div className="match-heading">
-          <strong><span className="match-goal">{goal}</span>{comp.name}</strong>
+          <strong>
+            <span className="match-goal">{goal}</span>{comp.name}
+            {activeNonStandardVariant && (
+              <span className="patch-badge variant-badge" style={{ marginLeft: 5 }}>
+                {activeNonStandardVariant.label}
+              </span>
+            )}
+          </strong>
           <span className={`tier-pill tier-${comp.tier}`}>{comp.tier}</span>
         </div>
         <small>{reasons.join(' · ')}</small>
+        {activeNonStandardVariant && (activeNonStandardVariant.fitReasons.length > 0 || activeNonStandardVariant.holderGuidance.length > 0) && (
+          <small className="variant-note">
+            {[...activeNonStandardVariant.holderGuidance, ...activeNonStandardVariant.fitReasons].slice(0, 2).join(' · ')}
+          </small>
+        )}
         <small><b>下一步</b> {gaps.join(' · ') || (upgrade ? '先確認升星進度' : '已達啟動等級，確認站位與裝備')}</small>
         <button className="btn-secondary" onClick={() => void lock(comp)}>🎯 鎖定並複製代碼</button>
       </article>
@@ -555,7 +577,36 @@ export function LiveHudTab({
             {pinnedComp && <small>
               {pinnedComp.tier && <span className={`tier-pill tier-${pinnedComp.tier}`}>{pinnedComp.tier}</span>}
               {pinnedComp.activationLevel != null ? ` ${pinnedComp.activationLevel} 等啟動` : '沿用攻略陣容'}
+              {lockedPlan?.variantSummary && (
+                <span
+                  className={`patch-badge ${lockedPlan.variantSummary.variantType !== 'standard' ? 'variant-badge' : ''}`}
+                  style={{ marginLeft: 6 }}
+                >
+                  {lockedPlan.variantSummary.label}
+                </span>
+              )}
             </small>}
+            {lockedPlan?.variantSummary && (
+              lockedPlan.variantSummary.fitReasons.length > 0
+              || lockedPlan.variantSummary.holderGuidance.length > 0
+              || lockedPlan.variantSummary.alternativeNotes.length > 0
+            ) && (
+              <div className="match-editor">
+                {lockedPlan.variantSummary.holderGuidance.length > 0 && (
+                  <small className="variant-note">
+                    <strong>攜帶者建議</strong> · {lockedPlan.variantSummary.holderGuidance.join('；')}
+                  </small>
+                )}
+                {lockedPlan.variantSummary.fitReasons.length > 0 && (
+                  <small className="variant-note">
+                    <strong>變體條件</strong> · {lockedPlan.variantSummary.fitReasons.join('；')}
+                  </small>
+                )}
+                {lockedPlan.variantSummary.variantType === 'standard' && lockedPlan.variantSummary.alternativeNotes.length > 0 && (
+                  <small>{lockedPlan.variantSummary.alternativeNotes[0]}</small>
+                )}
+              </div>
+            )}
             <div className="chip-row">
               {pinnedComp && <button className="chip" onClick={() => void copy()}><Copy size={11} /> 複製代碼</button>}
               <button className="chip" aria-expanded={showingPivots}
