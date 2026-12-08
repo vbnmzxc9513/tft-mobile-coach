@@ -10,11 +10,11 @@
 ## 核心架構
 
 1. **全螢幕永久穿透浮動數據層（`#hud`）**：
-   - 純本機影像指紋比對（預建 94 位英雄卡面、345 個增幅圖示與 44 件核心裝備指紋，每 ~1.2 秒自動掃描，單次耗時 < 15ms，不讀寫遊戲記憶體、與 Vanguard 相容）。
+   - 純本機影像指紋比對（預建 94 位英雄卡面、345 個增幅圖示與 97 件裝備指紋：8 散件 + 36 成裝 + 21 轉職徽章 + 32 神器，每 ~1.2 秒自動掃描，單次耗時 < 15ms，不讀寫遊戲記憶體、與 Vanguard 相容）。
    - 直接在遊戲 **5 格商店卡片上方**浮動顯示角色 **Tier（S/A/B/C/D）、平均名次、前四率、吃雞率**。已有盤面、羈絆或複本證據時同步顯示選牌分數。釘選陣容後，對應英雄進商店會亮起金色 **★ 目標** 邊框。
    - 出現 **3 選 1 增幅畫面**時自動在卡片上方顯示增幅階級（銀／金／稜鏡）、推薦標記與繁中效果摘要；左側同步顯示偵測到的裝備欄道具 Tier 與勝率。
 2. **即時排位數據引擎（LoLCHESS.GG ＋ MetaTFT）**：
-   - 啟動時自動背景同步最新排位數據（已內建 500 萬+ 場 `19.1b` 快照供離線秒開）：
+   - 啟動時自動背景同步最新排位數據（已內建 `19.1b` 快照 `19.1-16.23.1-20261207-1406`、2,576 萬+ 場排位盤面供離線秒開）：
      - **94 位英雄**（Tier、均名、前四率、吃雞率、LoLCHESS 繁中羈絆與推薦裝）
      - **145 件裝備**（Tier、均名、前四率、吃雞率、合成配方與 19.1 改動）
      - **25 套即時排位強勢陣容**（支援一鍵釘選到商店高亮）
@@ -51,7 +51,7 @@ npm run pack:win
 # 同步最新 LoLCHESS 繁中資料＋MetaTFT 排位勝率數據
 python3 S19/sync_live_stats.py
 
-# 重新產生 94 英雄 / 345 增幅 / 44 道具本機視覺指紋庫
+# 重新產生 94 英雄 / 345 增幅 / 97 道具（8 散件 + 36 成裝 + 21 轉職徽章 + 32 神器）本機視覺指紋庫
 python3 S19/build_fingerprints.py
 
 # 驗證 S19 資料快照
@@ -157,24 +157,24 @@ python3 S19/validate_snapshot.py
 #### P0　避免誤導玩家
 
 - [x] **P0-01 分離角色定位與重抽目標**。統計轉換與階段指引分開記錄主 C、主坦、追三星目標與後期補強。安妮增幅版以安妮為輸出核心。驗收見 [三套低等重抽路線回歸測試](desktop/tests/exploration.test.cjs)。
-- [ ] **P0-02（部分送審中） 建立英雄增幅對照**。安妮輸出變體已綁定 `DA_Annie19_HeroAugment`，並驗證看到候選時仍需確認選取。兩套雷尼克頓、歐拉夫、莉莉亞、伊莉絲與賽特已依本機描述與配裝補條件，新增 [六套變體測試](desktop/tests/hero-strategy.test.cjs)；完整外部攻略複核與上游配裝變更仍待驗收。[安妮增幅測試](desktop/tests/exploration.test.cjs)
-- [ ] **P0-03 統一陣容成立條件**。探索、釘選、人工攻略、轉陣與商店提示共用必備增幅和核心解鎖判定。已確認錯過期限或互斥的路線會停用。一般偏好、加分和替代條件待加入。[解鎖與釘選回歸](desktop/tests/unlock-state.test.cjs)
-- [ ] **P0-04 檢查操作可行性**。已驗證低等重抽、高費後期補強、買牌與刷新預算、散件分配。下一張推薦會區分解鎖首刷與一般商店機率，並沿用本局已確認解鎖。在實戰驗收任務、金錢與商店畫面同步仍待完成。[重抽測試](desktop/tests/exploration.test.cjs) · [鎖定計畫測試](desktop/tests/locked-plan.test.cjs)
+- [x] **P0-02 建立英雄增幅對照**。全部 7 套 Set 19 英雄增幅變體皆完成外部核實，新增 `DA_Kennen19_HeroAugment`（凱能）並補齊擴充的 `offensive_item_ids` 與 `activation_levels`；已確認候選畫面不能代替選取，且回歸測試已與即時 MetaTFT 快照去耦合（提交 `3bec7c2`、`e874e5d`）。驗收見 [七套英雄增幅回歸測試](desktop/tests/hero-strategy.test.cjs) · [安妮增幅測試](desktop/tests/exploration.test.cjs)。
+- [x] **P0-03 統一陣容成立條件**。以 `comp_variants` 與 [變體評估模組](desktop/shared/compVariants.ts) 統一必要（required）、偏好（preferred）、替代（alternative）、互斥（exclusive）條件與變體出裝覆寫，並完整接線至陣容探索、釘選、人工攻略、轉陣與商店提示（提交 `e874e5d`、`26a2452`）。驗收見 [變體資料測試](desktop/tests/comp-variants.test.cjs) · [變體引擎整合測試](desktop/tests/variant-engine.test.cjs) · [解鎖與釘選回歸](desktop/tests/unlock-state.test.cjs)。
+- [ ] **P0-04 檢查操作可行性**。所有自動化可行性、變體與解鎖回歸檢查均已通過（含低等重抽、高費後期補強、買牌／刷新預算、散件分配、首刷與一般商店機率區分及本局已確認解鎖沿用）；尚待真實對局中任務、金錢與商店畫面同步實測驗收。[重抽測試](desktop/tests/exploration.test.cjs) · [鎖定計畫測試](desktop/tests/locked-plan.test.cjs) · [變體引擎整合測試](desktop/tests/variant-engine.test.cjs) · [解鎖與釘選回歸](desktop/tests/unlock-state.test.cjs)
 - [x] **P0-05 保留人工攻略內容**。鎖定計畫保留開局條件、推薦增幅、解鎖目標及分階段攻略。Windows 與 Android 共用介面的測試都驗證了 2-1 鎖定妮可瑟菈紛會顯示選秀前刷新 4 次的提醒。[鎖定計畫測試](desktop/tests/locked-plan.test.cjs)
 
 #### P1　補齊當局狀態與改版驗證
 
-- [ ] **P1-01（部分送審中） 手動登記與對局保存**。已可登記安妮專屬增幅已選、未選或未確認，切換分頁保留，新對局清空。已擴充其他五個英雄增幅及本局解鎖狀態／次數登記；神器、徽章及持有人和特殊開局待接入。
-- [ ] **P1-02 追蹤解鎖進度與期限**。已驗證瑟菈紛的未完成、錯過期限與資料不足，以及兩種阿卡莉的互斥和衝突處理。可靠商店或持有證據可更新本局狀態，換店保留，新對局清除。任務動作自動計數及真實對局仍待驗收。[解鎖狀態測試](desktop/tests/unlock-state.test.cjs)
-- [ ] **P1-03 管理陣容變體與增幅適配度**。一般版、徽章版和神器版使用穩定策略 ID，記錄來源、適用版本、需求數量、持有人與替代方案。修正 6 個未匹配增幅，取消跨陣容共用的推薦 S 標記。
-- [ ] **P1-04 強化發布前驗證**。已檢查 `live_patch`、英雄與裝備引用、增幅指紋 ID，雜湊正確的錯版及非法 ID 反例也會被拒絕。桌面快取按棋組與排位版號隔離。攻略增幅與陣容變體的結構化引用待 P1-03。[資料包驗證測試](S19/test_validate_snapshot.py) · [桌面快取測試](desktop/tests/live-stats.test.cjs)
+- [x] **P1-01 手動登記與對局保存**。透過 [對局特殊狀態模組](desktop/src/lib/matchSpecials.ts)、[狀態 Hook](desktop/src/hooks/useMatchState.ts) 與 [即時 HUD 面板](desktop/src/components/LiveHudTab.tsx) 支援 7 套英雄增幅、解鎖狀態／次數、轉職徽章（數量＋持有人）、神器（持有人）與特殊開局奇遇的手動登記；切換分頁完整保留，且兩處新對局重設入口皆會清空（提交 `fb8f896`）。驗收見 [對局特殊狀態測試](desktop/tests/match-specials.test.cjs)。
+- [ ] **P1-02 追蹤解鎖進度與期限**。自動化解鎖期限（未完成／錯過／資料不足）、兩種阿卡莉互斥與衝突處理、以及高信心商店／持有證據優先規則皆已通過；尚待真實對局驗證與任務刷新次數自動計數。[解鎖狀態測試](desktop/tests/unlock-state.test.cjs)
+- [x] **P1-03 管理陣容變體與增幅適配度**。於 [S19 規則檔](S19/19.1-rules.json) 建立 5 個陣容家族、11 組結構化 `comp_variants`（含穩定 `strategy_id`、來源、`applicable_patch`、需求數量、持有人與替代方案）；修復全數 6 個未匹配攻略增幅並改以 `recommended_augment_ids` 關聯；移除跨陣容共用的全域 `S` 標記，改以情境式 `evaluateAugmentFit` 依當局狀態計分並顯示理由（提交 `e874e5d`、`fb8f896`、`26a2452`）。驗收見 [變體資料測試](desktop/tests/comp-variants.test.cjs) · [增幅適配度測試](desktop/tests/augment-fit.test.cjs) · [變體引擎整合測試](desktop/tests/variant-engine.test.cjs)。
+- [x] **P1-04 強化發布前驗證**。[快照驗證腳本](S19/validate_snapshot.py) 嚴格驗證 `live_patch`、英雄／裝備引用、`recommended_augment_ids`／`recommended_augments`、`hero_carry_strategies`、`comp_variants`、`item_categories` 與 97 件裝備指紋；桌面快取按棋組與排位版號隔離（提交 `b354a77`、`e874e5d`）。驗收見 [資料包驗證測試](S19/test_validate_snapshot.py) · [指紋建置測試](S19/test_build_fingerprints.py) · [桌面快取測試](desktop/tests/live-stats.test.cjs)。
 - [x] **P1-05 移除版本硬編碼**。網頁、Android 資料包與 Python 同步按 manifest 讀取攻略檔名。Electron 即時統計與快取、經濟、階段提示及商店可行性使用現行規則。替代資料包的改名攻略、19.2 版 72 XP、商店欄位重排，以及 Android 熱更新損毀回退均通過。跨棋組預設與策略資料遷移由 P2-03 追蹤。[規則文案](desktop/tests/rule-text.test.cjs) · [桌面統計](desktop/tests/live-stats.test.cjs) · [Python 同步](S19/test_sync_live_stats.py) · [Android 資料包](android/app/src/test/java/com/tfts19/coach/DataPackManagerTest.kt)
 
 #### P2　降低跨平台與跨賽季維護成本
 
 - [x] **P2-01 統一資料轉換**。消除 [Python 同步腳本](S19/sync_live_stats.py) 與 [Electron 即時同步](desktop/electron/liveStatsService.ts) 的策略差異，改為共同讀取 [S19 規則檔](S19/19.1-rules.json) 的 `activation_profiles` 與 `hero_carry_strategies`（`desktop/shared/ruleText.ts`、`desktop/shared/compStrategy.ts`），並以 [跨平台契約腳本](scripts/verify-cross-platform-sync.mjs) 的 14 組 Python／TS 位元組等價驗證守門（提交 `9f5f05e`、`07209e6`）。
-- [ ] **P2-02 擴充特殊裝備辨識**。[指紋建置](S19/build_fingerprints.py) 目前只有 8 散件與 36 標準成裝。加入徽章、神器及低信心回退，使用 Windows 與 Android 實拍驗證，保留手動修正。
-- [ ] **P2-03 建立跨賽季遷移流程**。分離共用引擎與棋組規則，建立版本差異報告、失效策略清單與回滾測試。新棋組不得靜默沿用舊棋組策略。
+- [ ] **P2-02 擴充特殊裝備辨識**。Desktop 與 Android 皆已實作 97 件裝備指紋（8 散件 + 36 成裝 + 21 轉職徽章 + 32 神器）、類別感知低信心回退與手動覆寫保留（提交 `b354a77`），並通過 [指紋建置測試](S19/test_build_fingerprints.py)、[桌面裝備辨識測試](desktop/tests/vision-items.test.cjs) 與 [Android 視覺比對測試](android/app/src/test/java/com/tfts19/coach/VisionMatcherTest.kt)；尚待真實 Windows／Android 徽章與神器實拍畫面驗證，保留未勾選。
+- [x] **P2-03 建立跨賽季遷移流程**。建立 [跨賽季差異與稽核 CLI](scripts/check-set-migration.mjs)（`S18 -> S19` 實測 0 錯誤／0 警告）、失效策略偵測、嚴格執行期棋組隔離與回滾測試，並已接入 CI（`.github/workflows/ci.yml` 的 `verify-cross-platform` 工作）隨每次 PR／push／手動觸發自動守門（提交 `25cbed7`、`3bec7c2`）。驗收見 [遷移腳本測試](scripts/check-set-migration.test.mjs) · [棋組隔離與回滾測試](desktop/tests/set-migration.test.cjs)。
 
 **第二輪驗證（2026-12-06T11:04:29.1398748+08:00）**：桌面測試 78/78、實拍辨識 12 張／60 格商店及備戰／增幅檢查、S19 快照與 3 項 Python 反例、30 個 RPC 通道、Electron／React 建置及 whitespace 檢查通過。Windows 可攜版重新封裝成功，已核對封裝內入口、主要 Electron 程式與全部 renderer assets 和當輪建置相同。EXE SHA256：D75BE5F92B74E1DB28B104FC8925C88FF0C7E34BFB8C0E75D308090DB8327F5C。未執行新 EXE 對局啟動或 Android 實機驗收。
 
@@ -194,3 +194,17 @@ python3 S19/validate_snapshot.py
 - **`9f5f05e` 共用層抽取、規則資料驅動與資料包硬化**：抽取 `desktop/shared/` 純邏輯層並改以 esbuild（[build-electron.mjs](desktop/scripts/build-electron.mjs)）建置 Electron；新增 Windows 端資料包 SHA-256 驗證與損毀回退（[packManifest.ts](desktop/electron/packManifest.ts)、[data-pack.test.cjs](desktop/tests/data-pack.test.cjs)）；將英雄增幅變體、解鎖期限／互斥與啟動曲線全面資料驅動至 [19.1-rules.json](S19/19.1-rules.json)（策略／解鎖／同步程式碼零硬編碼 `DA_*19` ID）；並將 [App.tsx](desktop/src/App.tsx) 瘦身拆分為 6 個專責 React hooks。
 - **`07209e6` CI 工作流程與 6 項自動化守門**：建立 [.github/workflows/ci.yml](.github/workflows/ci.yml)（支援 `push`、`pull_request` 與手動 `workflow_dispatch` 觸發，涵蓋 S18/S19 快照、跨平台契約、Android JVM 單元測試、Windows Electron/React 建置與實拍回歸），並於 [verify-cross-platform-sync.mjs](scripts/verify-cross-platform-sync.mjs) 實作 6 項守門：30 個 RPC 通道契約、單一版本號同步、`current.json`／`vision-config.json` SHA-256、Renderer→Electron 邊界（`desktop/src/` 零匯入 `desktop/electron/`）、零硬編碼 `DA_*19` ID，以及 14 組 Python／TS 啟動曲線位元組等價檢查。
 - **S19 即時數據同步基準**：2026-12-07 實測 `S19/sync_live_stats.py` 可正常拉取 19.1b 最新排位統計（25,640,128 場盤面）；因上游 MetaTFT 陣容切換（`Fast 9` 變動與英雄增幅配裝偏移），最新快照更新將併同後續規則擴充與測試去耦合一併合入，本基準暫維持 `19.1-16.23.1-20261205-1455`。
+
+#### 2026-12-08 Phase A–C 收斂與最終驗證基準
+
+完成 Phase A–C 全流程實作、CI 守門接入與自動化回歸（**13 項待辦已完成 10 項**；本輪新勾選 **P0-02、P0-03、P1-01、P1-03、P1-04、P2-03**，剩餘 **P0-04、P1-02、P2-02** 待實機對局與實拍驗收）：
+
+- **跨賽季遷移與去耦合（`25cbed7`、`3bec7c2`）**：新增 [check-set-migration.mjs](scripts/check-set-migration.mjs) 差異／稽核 CLI、嚴格執行期棋組隔離與回滾測試，並將英雄增幅回歸測試與即時 MetaTFT 快照去耦合；已於 [.github/workflows/ci.yml](.github/workflows/ci.yml) 的 `verify-cross-platform` 工作接入自動驗證。
+- **特殊裝備指紋與雙平台回退（`b354a77`）**：裝備指紋由 44 件擴充至 **97 件**（8 散件 + 36 成裝 + 21 轉職徽章 + 32 神器），Desktop 與 Android 皆實作類別感知低信心回退與手動覆寫保留。
+- **規則、變體、增幅與即時快照同步（`e874e5d`、`fb8f896`、`26a2452`）**：補齊第 7 套英雄增幅（凱能 `DA_Kennen19_HeroAugment`）、11 組結構化 `comp_variants` 與 [compVariants.ts](desktop/shared/compVariants.ts) 評估／出裝覆寫管線；修復 6 個未匹配增幅並以情境式 `evaluateAugmentFit` 取代全域 `S` 標記；加入 [matchSpecials.ts](desktop/src/lib/matchSpecials.ts) 手動登記（英雄增幅、解鎖、徽章／神器＋持有人、特殊開局）；同步 `19.1b` 快照至 `19.1-16.23.1-20261207-1406`（25,761,715 場排位盤面）。
+- **自動化驗證結果（全數通過）**：
+  - 跨平台與資產：`verify-cross-platform-sync.mjs`（6/6 守門、30 RPC 通道、43 檔邊界檢查、14 組 Python/TS 等價驗證）、`android/scripts/sync-assets.test.mjs`（3/3；`android/app/src/main/assets/` 為建置期由 `sync-assets.mjs` 產生且 gitignored，不納入版本追蹤）。
+  - 跨賽季遷移：`scripts/check-set-migration.test.mjs`（4/4）、`scripts/check-set-migration.mjs --from S18/current.json --to S19/current.json`（0 錯誤／0 警告）。
+  - 資料快照與 Python：`S19/validate_snapshot.py`（`19.1-16.23.1-20261207-1406`）、`S18/validate_snapshot.py`（`18.7`）、`python -m unittest discover -s S19 -p "test_*.py"`（15/15）。
+  - 桌面端：`desktop/` `npm run build`（Electron + React 生產建置）、`npm test`（**126/126**）、`npm run test:vision:fixtures`（12 張原尺寸／縮放影格、60 格商店與備戰／增幅檢查）。Android JVM 單元測試（含 `VisionMatcherTest.kt`）因本機沙盒無 JDK／Gradle，改由 CI `test-android-unit` 執行。
+- **尚待完成項目與環境備註**：Windows 可攜版 EXE／Android APK 重新封裝，以及實體 Windows／Android 真實對局與徽章／神器實拍驗證仍待後續實機執行（對應未勾選的 P0-04、P1-02、P2-02）；此外，受限於沙盒環境的 TLS 憑證驗證問題，本輪無法直接執行遠端 `git push`，所有提交均完整保存於本機分支待推送。

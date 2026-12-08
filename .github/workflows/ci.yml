@@ -34,6 +34,10 @@ jobs:
         run: node scripts/verify-cross-platform-sync.mjs
       - name: Test Android data pack asset sync
         run: node --test android/scripts/sync-assets.test.mjs
+      - name: Test cross-season migration guard & CLI
+        run: node --test scripts/check-set-migration.test.mjs
+      - name: Audit S18 to S19 set migration
+        run: node scripts/check-set-migration.mjs --from S18/current.json --to S19/current.json
 
   test-android-unit:
     runs-on: ubuntu-latest
