@@ -9,19 +9,110 @@ const s19 = { current, catalog: require(`../../S19/${current.catalog}`),
   rules: require(`../../S19/${current.rules}`), comps: require(`../../S19/${current.comps}`) };
 const liveStats = require(`../../S19/${current.live_stats}`);
 const champions = new Map(s19.catalog.champions.map((champion) => [champion.id, champion]));
-const variants = [
-  ['cluster_430003', 'DA_Renekton19', 'renekton'],
-  ['cluster_430018', 'DA_Renekton19', 'renekton'],
-  ['cluster_430013', 'DA_Olaf19', 'olaf'],
-  ['cluster_430019', 'DA_Lillia19', 'lillia'],
-  ['cluster_430016', 'DA_Elise19', 'elise'],
-  ['cluster_430023', 'DA_Sett19', 'sett'],
+const allSevenHeroCarries = [
+  {
+    key: 'annie',
+    championId: 'DA_Annie19',
+    activationLevel: 6,
+    companionId: 'DA_Tibbers19',
+    tankId: 'DA_Shyvana19',
+    shiftedItems: ['DA_RabadonsDeathcap', 'DA_ArchangelsStaff', 'DA_BlueBuff'],
+  },
+  {
+    key: 'renekton',
+    championId: 'DA_Renekton19',
+    activationLevel: 6,
+    tankId: 'DA_Zac19',
+    shiftedItems: ['DA_Deathblade', 'DA_HandOfJustice', 'DA_InfinityEdge'],
+  },
+  {
+    key: 'olaf',
+    championId: 'DA_Olaf19',
+    activationLevel: 5,
+    tankId: 'DA_Taric19',
+    shiftedItems: ['DA_GuinsoosRageblade', 'DA_InfinityEdge', 'DA_KrakensFury'],
+  },
+  {
+    key: 'lillia',
+    championId: 'DA_Lillia19',
+    activationLevel: 5,
+    tankId: 'DA_Gragas19',
+    shiftedItems: ['DA_JeweledGauntlet', 'DA_HandOfJustice', 'DA_StrikersFlail'],
+  },
+  {
+    key: 'elise',
+    championId: 'DA_Elise19',
+    activationLevel: 5,
+    tankId: 'DA_Shyvana19',
+    shiftedItems: ['DA_Bloodthirster', 'DA_JeweledGauntlet', 'DA_RabadonsDeathcap'],
+  },
+  {
+    key: 'sett',
+    championId: 'DA_Sett19',
+    activationLevel: 5,
+    tankId: 'DA_Leona19',
+    shiftedItems: ['DA_Bloodthirster', 'DA_SteraksGage', 'DA_EdgeOfNight'],
+  },
+  {
+    key: 'kennen',
+    championId: 'DA_Kennen19',
+    activationLevel: 5,
+    tankId: 'DA_Taric19',
+    shiftedItems: ['DA_JeweledGauntlet', 'DA_HandOfJustice', 'DA_NashorsTooth'],
+  },
 ];
 
-for (const [id, championId, key] of variants) {
-  test(`${key} hero carry ${id} needs explicit selection after ID reassignment, and converts tank role to carry`, () => {
-    const raw = liveStats.liveComps.find((comp) => comp.id === id);
-    const comp = { ...raw, id: 'cluster_reassigned' };
+function makeHeroCompFixture({ championId, activationLevel, companionId, tankId, shiftedItems }) {
+  const hero = champions.get(championId);
+  const tank = champions.get(tankId);
+  const units = [...new Set([championId, ...(companionId ? [companionId] : []), tankId, 'DA_Ashe19', 'DA_Galio19'])];
+  return {
+    id: 'cluster_reassigned',
+    name: `Hero ${hero.name}`,
+    levelling: `Reroll ${activationLevel}`,
+    teamCode: '02000000000000000000000000000000TFTSet19',
+    activationLevel,
+    maxViableLevel: activationLevel,
+    activationLabel: `${activationLevel}等啟動`,
+    activationStage: activationLevel === 5 ? '階段 2～3-1' : '階段 3-2',
+    howToPlay: { early: '', spike: '', late: '', missed: '' },
+    keyComponents: [],
+    units,
+    unitNames: units.map((id) => champions.get(id)?.name || id),
+    builds: [
+      {
+        championId,
+        championName: hero.name,
+        cost: hero.cost,
+        roleLabel: '核心主坦',
+        itemIds: shiftedItems,
+        items: shiftedItems,
+        avgPlace: 4.1,
+      },
+      {
+        championId: tankId,
+        championName: tank.name,
+        cost: tank.cost,
+        roleLabel: '核心主坦',
+        itemIds: ['DA_GargoyleStoneplate', 'DA_WarmogsArmor'],
+        items: ['石像鬼磐核', '好戰者鎧甲'],
+        avgPlace: 4.2,
+      },
+    ],
+    supportUnits: [],
+    games: 10000,
+    avgPlace: 4.1,
+    winRate: 14,
+    top4Rate: 56,
+    pickRate: 1.5,
+    tier: 'A',
+  };
+}
+
+for (const spec of allSevenHeroCarries) {
+  test(`${spec.key} hero carry needs explicit selection with shifted offensive builds and converts tank role to carry`, () => {
+    const comp = makeHeroCompFixture(spec);
+    const { championId, key } = spec;
     const augmentId = `${championId}_HeroAugment`;
     assert.ok(s19.catalog.augments.find((augment) => augment.id === augmentId));
     assert.ok(getStrategyAugmentIds(s19.rules, 19).includes(augmentId));
@@ -55,6 +146,60 @@ for (const [id, championId, key] of variants) {
     assert.equal(getStableStrategyId(20, comp, s19.rules), null);
   });
 }
+
+test('normal tank Renekton (Gargoyle + Steraks + Titans) stays unblocked while offensive Renekton is gated', () => {
+  const tankRenekton = makeHeroCompFixture({
+    championId: 'DA_Renekton19',
+    activationLevel: 6,
+    tankId: 'DA_Zac19',
+    shiftedItems: ['DA_GargoyleStoneplate', 'DA_SteraksGage', 'DA_TitansResolve'],
+  });
+  tankRenekton.builds.push({
+    championId: 'DA_Ashe19',
+    championName: '艾希',
+    cost: 2,
+    roleLabel: '核心主C',
+    itemIds: ['DA_Deathblade', 'DA_GuinsoosRageblade', 'DA_HextechGunblade'],
+    items: ['死神之刃', '鬼索的狂暴之刃', '海克斯科技槍刃'],
+    avgPlace: 4.1,
+  });
+  assert.equal(getStableStrategyId(19, tankRenekton, s19.rules), null);
+  assert.equal(evaluateCompEligibility(19, tankRenekton, {}, s19.rules).status, 'eligible');
+  const resolved = withCompStrategy(tankRenekton, champions, 19, s19.rules);
+  assert.equal(resolved.strategy.mainCarryId, 'DA_Ashe19');
+  assert.equal(resolved.strategy.mainTankId, 'DA_Renekton19');
+
+  // Verify live shifted clusters: Elise (Bloodthirster+JG+Rabadons) is hero-gated; tank Renekton cluster_430018 stays eligible.
+  const liveElise = liveStats.liveComps.find((c) => c.id === 'cluster_430016');
+  if (liveElise) {
+    assert.equal(getStableStrategyId(19, liveElise, s19.rules), 'set19.elise.hero-carry');
+  }
+  const liveTankRenekton = liveStats.liveComps.find((c) => c.id === 'cluster_430018');
+  if (liveTankRenekton && liveTankRenekton.builds.find((b) => b.championId === 'DA_Renekton19')?.itemIds?.includes('DA_GargoyleStoneplate')) {
+    assert.equal(getStableStrategyId(19, liveTankRenekton, s19.rules), null);
+    assert.equal(evaluateCompEligibility(19, liveTankRenekton, {}, s19.rules).status, 'eligible');
+  }
+});
+
+test('activation_levels array on hero_carry_strategies matches any listed activation level', () => {
+  const multiLevelRule = [{
+    strategy_id: 'set19.kennen.multi',
+    champion_id: 'DA_Kennen19',
+    activation_level: 5,
+    activation_levels: [5, 6],
+    required_augment_id: 'DA_Kennen19_HeroAugment',
+    offensive_item_ids: ['DA_JeweledGauntlet', 'DA_HandOfJustice'],
+  }];
+  const lv5 = makeHeroCompFixture({
+    championId: 'DA_Kennen19',
+    activationLevel: 5,
+    tankId: 'DA_Taric19',
+    shiftedItems: ['DA_JeweledGauntlet', 'DA_HandOfJustice'],
+  });
+  assert.equal(getStableStrategyId(19, lv5, multiLevelRule), 'set19.kennen.multi');
+  assert.equal(getStableStrategyId(19, { ...lv5, activationLevel: 6 }, multiLevelRule), 'set19.kennen.multi');
+  assert.equal(getStableStrategyId(19, { ...lv5, activationLevel: 7 }, multiLevelRule), null);
+});
 
 test('Set 20 hero_carry_strategies in rules JSON control eligibility, role conversion, and recommendation gating with zero code changes', () => {
   const set20Rules = {

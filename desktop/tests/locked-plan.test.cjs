@@ -241,7 +241,7 @@ test('manual guide locks keep the opening, augments, unlock targets, and publish
     }));
     assert.match(locked, /已鎖定陣容 · 賭妮可瑟菈紛/);
     assert.match(locked, /開局條件.*開局妮可、莉莉亞/);
-    assert.match(locked, /攻略推薦增幅.*稜彩票券/);
+    assert.match(locked, /攻略推薦增幅.*稜鏡票券/);
     assert.match(locked, /瑟菈紛.*在階段2聯合徵召前重抽4次/);
     assert.match(locked, /match-milestone-current.*2-3 前手動刷新 4 次解鎖瑟菈紛/);
     const stale = renderToStaticMarkup(React.createElement(LiveHudTab, {

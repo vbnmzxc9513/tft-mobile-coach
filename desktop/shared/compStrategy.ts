@@ -30,6 +30,7 @@ export interface HeroCarryStrategyRule {
   strategy_id: string;
   champion_id: string;
   activation_level: number;
+  activation_levels?: number[];
   required_augment_id: string;
   companion_id?: string;
   offensive_item_ids: string[];
@@ -64,8 +65,11 @@ export function matchHeroCarryStrategy(
   strategies: readonly HeroCarryStrategyRule[],
 ): HeroCarryStrategyRule | null {
   return strategies.find((rule) => {
+    const allowedLevels = Array.isArray(rule.activation_levels) && rule.activation_levels.length > 0
+      ? rule.activation_levels
+      : [rule.activation_level];
     if (
-      rule.activation_level !== comp.activationLevel
+      !allowedLevels.includes(comp.activationLevel)
       || !comp.units.includes(rule.champion_id)
       || (rule.companion_id && !comp.units.includes(rule.companion_id))
     ) {

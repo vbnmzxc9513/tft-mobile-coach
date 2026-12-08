@@ -8,9 +8,9 @@
   "patch": "19.1",
   "live_patch": "19.1b",
   "data_dragon_build": "16.23.1",
-  "pack_version": "19.1-16.23.1-20261205-1455",
-  "checked_on": "2026-12-05",
-  "updated_at": "2026-12-05T14:55:40Z",
+  "pack_version": "19.1-16.23.1-20261207-1406",
+  "checked_on": "2026-12-07",
+  "updated_at": "2026-12-07T14:06:28Z",
   "timezone": "Asia/Taipei",
   "target_server": "TW2",
   "mode": "standard",
@@ -28,11 +28,11 @@
     "note": "Historical archive only"
   },
   "sha256": {
-    "19.1-rules.json": "830442e496fa972c613471d81c8f8547f8d16a27c7a4558a5178bcc978f548d8",
+    "19.1-rules.json": "086194bb0364063dd0f081a5c70803fcbdd76bd56da3c2d7797886ece4934d88",
     "19.1-catalog.json": "742e2c15e7ab154d81f5caad179fceff9908d8aaf486367452afa7665093e937",
-    "19.1-comps.json": "34ef80c28efa70996c6587e51949931ae6bc7f93d963b0e3cf00080f6a8553c6",
+    "19.1-comps.json": "22b764b84aad83d621d6ff30494f6b7b96e2231c14dfefb1a148fcca87e9a207",
     "sources/19.1/manifest.json": "a4f6690ceadac5744c8ae5d4397414b1a42e8deef745e28dfcad3a7c22db5d16",
-    "19.1-live-stats.json": "49eca31337519ce161cb6da8b53e864f19c7d5996f1ebb2840011b921f007d2b",
+    "19.1-live-stats.json": "6ce100467e69116cc5a98f82c59de8a947eed6e06d084baa7033adbcbcb0be24",
     "19.1-fingerprints.json": "c31aea205cbd909f6712586c0f8323bf1c9da177f6da074cb96bb6d60c7ff898",
     "vision-config.json": "2f354afcc1457d711ad7bf769cddca57669e8025c668d3fd55eb1dfbb9967b4b"
   },

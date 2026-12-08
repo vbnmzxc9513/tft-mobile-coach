@@ -192,7 +192,10 @@ def match_hero_carry_strategy(comp: dict, rules: dict) -> dict | None:
     existing_carry = (comp.get("strategy") or {}).get("mainCarryId")
     for rule in rules.get("hero_carry_strategies") or []:
         champ_id = rule.get("champion_id")
-        if rule.get("activation_level") != comp.get("activationLevel"):
+        allowed_levels = rule.get("activation_levels")
+        if not isinstance(allowed_levels, list) or not allowed_levels:
+            allowed_levels = [rule.get("activation_level")]
+        if comp.get("activationLevel") not in allowed_levels:
             continue
         if champ_id not in units:
             continue
@@ -268,7 +271,6 @@ def main():
     catalog = json.loads((ROOT / current["catalog"]).read_bytes())
     rules = json.loads((ROOT / current["rules"]).read_bytes())
     rules["patch"] = rules.get("patch") or current["patch"]
-    curated_comps = json.loads((ROOT / current["comps"]).read_bytes())["comps"]
     champ_by_id = {c["id"]: c for c in catalog["champions"]}
     item_by_id = {i["id"]: i for i in catalog["items"]}
     trait_by_id = {t["id"]: t for t in catalog["traits"]}
@@ -370,12 +372,7 @@ def main():
         }
     assign_tiers(traits, min_games=1000)
 
-    # 4. Augments metadata
-    highlighted_aug_names = {
-        aug_name
-        for comp in curated_comps
-        for aug_name in comp.get("recommended_augments", [])
-    }
+    # 4. Augments metadata (no cross-comp global editorialTier "S"; contextual fit is evaluated per match/comp)
     augments: dict[str, dict] = {}
     for aug in lc_augs_raw:
         aid = aug.get("ingameKey") or aug.get("key")
@@ -384,7 +381,6 @@ def main():
         rarity_num = int(aug.get("tier") or 1)
         rarity_label = {1: "銀級", 2: "金級", 3: "稜鏡"}.get(rarity_num, "增幅")
         name = aug.get("name", aid)
-        editorial_tier = "S" if name in highlighted_aug_names else None
         augments[aid] = {
             "id": aid,
             "name": name,
@@ -393,7 +389,7 @@ def main():
             "rarityLabel": rarity_label,
             "isRound21": bool(aug.get("isRound21", False)),
             "imageUrl": aug.get("imageUrl", ""),
-            "editorialTier": editorial_tier,
+            "editorialTier": None,
         }
 
     # 5. Live Meta Comps (top 25 ranked clusters with Team Planner Code, Activation Window, Carries vs Support)
@@ -502,7 +498,7 @@ def main():
             "rankedStats": "MetaTFT Live Ranked API (queue 1100, current patch)",
             "zhTwMetadata": f"LoLCHESS.GG (tft.dakgg.io) Set {set_num} zh-TW API",
             "teamPlannerCodes": f"Official Riot {set_code} 12-bit hex planner codes ({len(hex_code_by_id)}/{len(champ_by_id)} champions)",
-            "augmentStatsNote": "Riot Games 已於公開對戰 API 停用單獨增幅勝率統計，因此增幅顯示官方銀/金/稜鏡分級、效果說明與推薦標記（不虛構假勝率）。",
+            "augmentStatsNote": "Riot Games 已於公開對戰 API 停用單獨增幅勝率統計，因此增幅顯示官方銀/金/稜鏡分級、效果說明與當局契合評估（不虛構假勝率，也不使用跨陣容全域 S 標記）。",
         },
         "teamPlannerCodes": hex_code_by_id,
         "champions": champions,

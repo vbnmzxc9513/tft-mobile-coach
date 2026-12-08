@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { HeroCarryStrategyRule } from './compStrategy';
 import type { ItemCategory } from './itemRecognition';
+import type { CompVariantRule } from '../shared/compVariants';
 import type { RuleTextRules } from './ruleText';
 import {
   isSafePackFilename,
@@ -88,6 +89,7 @@ export interface S19Bundle {
   rules: Record<string, unknown> & RuleTextRules & {
     set?: number;
     hero_carry_strategies?: HeroCarryStrategyRule[];
+    comp_variants?: CompVariantRule[];
     unlock_rules?: {
       deadlines?: Array<{
         champion_id: string;

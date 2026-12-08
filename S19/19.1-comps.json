@@ -60,6 +60,14 @@
       ],
       "conditions": "水滴／魔攻裝開局，前期有柔依或妮可帶裝打工保血。",
       "recommended_augments": ["史詩重抽", "堅守前線", "魔杖湧流", "杖匠", "大禮包", "耐心學習"],
+      "recommended_augment_ids": [
+        "DA_EpicRolldown",
+        "DA_HoldTheLine",
+        "DA_WandOverflow",
+        "DA_StaffSmith1",
+        "DA_BigGrabBag",
+        "DA_PatientStudy"
+      ],
       "stage_plan": {
         "2": "4～5 等用柔依或妮可帶阿璃法裝過渡，前排補保鑣／重裝穩血，優先做精進之矛或前排石像鬼。",
         "3": "穩血存經濟，不要在 6～7 等亂刷；注意 19.1 升 8 需要 60 XP，預留足夠經濟。",
@@ -118,6 +126,14 @@
       ],
       "conditions": "前期胡 2～4 古典樂體系牌且偏物攻／坦裝開局；2-1 前合裝給古典英雄提早解鎖煞蜜拉。",
       "recommended_augments": ["時光跳躍", "黃金豪賭", "史詩重抽", "大禮包", "劍匠", "杖匠"],
+      "recommended_augment_ids": [
+        "DA_TimeSkip",
+        "DA_GoldenGamble",
+        "DA_EpicRolldown",
+        "DA_BigGrabBag",
+        "DA_SwordSmith1",
+        "DA_StaffSmith1"
+      ],
       "stage_plan": {
         "2": "前期開 2～4 古典樂疊層，給古典英雄裝道具解鎖煞蜜拉帶物理裝過渡。",
         "3": "5～6 等開 4 古典加速疊層，7 等目標解鎖並找到瑟雷西穩固前排。",
@@ -175,7 +191,15 @@
         }
       ],
       "conditions": "開局妮可、莉莉亞進牌多＋水滴／魔棒開局；前期不升等。",
-      "recommended_augments": ["稜彩票券", "交易之星", "潘朵拉備戰區", "阿福快打", "杖匠", "魔杖湧流"],
+      "recommended_augments": ["稜鏡票券", "交易之星", "潘朵拉的備戰區", "阿福快打", "杖匠", "魔杖湧流"],
+      "recommended_augment_ids": [
+        "DA_PrismaticTicket",
+        "DA_TradeSector",
+        "DA_PandorasBench",
+        "DA_URF",
+        "DA_StaffSmith1",
+        "DA_WandOverflow"
+      ],
       "stage_plan": {
         "2": "不主動按經驗；2-3 前手動刷新 4 次解鎖瑟菈紛，留所有妮可、莉莉亞、古拉格斯、瑟菈紛。",
         "3": "3-2 自然升 5 等後卡 40～50 金慢刷，優先追出妮可與莉莉亞三星後再上 6 等。",
@@ -234,6 +258,14 @@
       ],
       "conditions": "反曲弓開局（易合鬼索的狂暴之刃），前期任意物攻單位帶裝過渡。",
       "recommended_augments": ["砸起來", "耐心學習", "備用弓箭", "大禮包", "玻璃大砲", "量身訂做"],
+      "recommended_augment_ids": [
+        "DA_Slammin",
+        "DA_PatientStudy",
+        "DA_BackupBows",
+        "DA_BigGrabBag",
+        "DA_GlassCannon_Silver",
+        "DA_ExclusiveCustomization"
+      ],
       "stage_plan": {
         "2": "優先合鬼索的狂暴之刃給低費物攻棋子打工，走連勝或穩血存經濟。",
         "3": "6 等可用布蕾爾過渡，7 等記得完成解鎖吉茵珂絲的條件。",
@@ -292,7 +324,16 @@
         }
       ],
       "conditions": "2～3 階段走出連勝（80 血以上）且拿到經濟／升級類增幅，4-7 上 9 至少留 20～30 金。",
-      "recommended_augments": ["升級", "投資", "對沖基金", "後期專家", "大禮包", "劍匠"],
+      "recommended_augments": ["升級！", "投資+", "投資++", "避險基金", "專打後期", "大禮包", "劍匠"],
+      "recommended_augment_ids": [
+        "DA_LevelUp",
+        "DA_InvestedPlus",
+        "DA_InvestedPlusPlus",
+        "DA_HedgeFund",
+        "DA_LateGameSpecialist",
+        "DA_BigGrabBag",
+        "DA_SwordSmith1"
+      ],
       "stage_plan": {
         "2": "拉人口壓節奏，用低費殺戮拚多多或 3 合作保連勝，盡量合即時戰力裝。",
         "3": "延續連勝並利用經濟增幅滾利息，血量健康超過 80 為佳。",

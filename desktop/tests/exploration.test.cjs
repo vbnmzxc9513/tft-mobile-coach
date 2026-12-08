@@ -189,7 +189,16 @@ test('shared traits stay bounded and duplicate route names appear once before lo
     shop: ['DA_Garen19', 'DA_19_Ahri', 'DA_Alune19'].map(offer),
     activeTraits: [{ name: '重裝戰士', count: 4, confidence: 0.95 }, { name: '奧術大師', count: 2, confidence: 0.95 }],
   });
-  const inputs = { currentStageNum: 4, currentLevel: 7, gold: 40 };
+  const baseAhri = liveStats.liveComps.find((c) => c.name === '編舞者 阿璃');
+  assert.ok(baseAhri);
+  const duplicateAhri = { ...baseAhri, id: `${baseAhri.id}_alt`, avgPlace: Number((baseAhri.avgPlace + 0.15).toFixed(2)) };
+  const statsWithDuplicateName = {
+    ...liveStats,
+    liveComps: liveStats.liveComps.filter((c) => c.name === '編舞者 阿璃').length > 1
+      ? liveStats.liveComps
+      : [...liveStats.liveComps, duplicateAhri],
+  };
+  const inputs = { currentStageNum: 4, currentLevel: 7, gold: 40, liveStats: statsWithDuplicateName };
   const before = recommend({ ...inputs, detection: frame({ shop: detection.shop }) });
   const after = recommend({ ...inputs, detection });
   for (const route of after.recommendations) {
@@ -206,9 +215,19 @@ test('shared traits stay bounded and duplicate route names appear once before lo
 });
 
 test('low HP and thin budgets penalize delayed boards and lock out a speculative level-nine ceiling card', () => {
-  const fastNine = liveStats.liveComps.find((comp) => comp.activationLevel === 9);
+  const existingFastNine = liveStats.liveComps.find((comp) => comp.activationLevel === 9);
+  const fastNine = existingFastNine ?? {
+    ...liveStats.liveComps.find((comp) => comp.activationLevel === 8),
+    id: 'cluster_fixture_fast9',
+    levelling: 'Fast 9',
+    activationLevel: 9,
+    maxViableLevel: 9,
+  };
+  const statsWithFastNine = existingFastNine
+    ? liveStats
+    : { ...liveStats, liveComps: [...liveStats.liveComps, fastNine] };
   const byId = (result, id) => result.recommendations.find((route) => route.comp.id === id);
-  const inputs = { currentStageNum: 4, currentLevel: 8, goldPr: 75 };
+  const inputs = { currentStageNum: 4, currentLevel: 8, goldPr: 75, liveStats: statsWithFastNine };
   const healthy = byId(recommend({ ...inputs, currentHp: 80, gold: 60 }), fastNine.id);
   const lowHp = byId(recommend({ ...inputs, currentHp: 32, gold: 60 }), fastNine.id);
   const lowGold = byId(recommend({ ...inputs, currentHp: 80, gold: 4 }), fastNine.id);
@@ -250,7 +269,7 @@ test('Annie hero variant eligibility and role conversion survive cluster reassig
   const reassigned = { ...annie, id: 'cluster_999999', strategy: undefined, builds: annie.builds.map((build) => ({
     ...build, roleLabel: build.championId === 'DA_Annie19' ? '核心主坦' : build.roleLabel,
   })) };
-  const oldIdReused = { ...renektonComp, id: annie.id, builds: renektonComp.builds.map((build) => ({
+  const oldIdReused = { ...renektonComp, id: annie.id, strategy: undefined, builds: renektonComp.builds.map((build) => ({
     ...build, itemIds: build.championId === 'DA_Renekton19' ? ['DA_GargoyleStoneplate', 'DA_WarmogsArmor'] : build.itemIds,
   })) };
   const inputs = { liveStats: { ...liveStats, liveComps: [reassigned, oldIdReused] } };

@@ -173,6 +173,82 @@ class SnapshotValidationTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, pattern):
                     validate_snapshot.main()
 
+    def test_invalid_comp_recommended_augments_fail(self):
+        base_comps = validate_snapshot.read_json(self.root / self.current["comps"])
+        cases = [
+            (
+                lambda doc: doc["comps"][0]["recommended_augment_ids"].append("DA_UnknownAug99"),
+                r"comp .+ recommended_augment_ids: DA_UnknownAug99",
+            ),
+            (
+                lambda doc: doc["comps"][0]["recommended_augments"].append("不存在的增幅名稱"),
+                r"comp .+ recommended_augments: 不存在的增幅名稱",
+            ),
+            (
+                lambda doc: doc["comps"][0]["recommended_augments"].pop(),
+                r"recommended_augments out of sync with recommended_augment_ids",
+            ),
+        ]
+        for idx, (mutate, pattern) in enumerate(cases):
+            with self.subTest(case=idx):
+                doc = json.loads(json.dumps(base_comps))
+                mutate(doc)
+                self.save_and_rehash("comps", doc)
+                with self.assertRaisesRegex(ValueError, pattern):
+                    validate_snapshot.main()
+
+    def test_invalid_comp_variants_fail(self):
+        base_rules = validate_snapshot.read_json(self.root / self.current["rules"])
+        cases = [
+            (
+                lambda r: r["comp_variants"][1].__setitem__("strategy_id", r["comp_variants"][0]["strategy_id"]),
+                r"Missing or duplicate comp_variants strategy_id",
+            ),
+            (
+                lambda r: r["comp_variants"][0].__setitem__("strategy_id", r["hero_carry_strategies"][0]["strategy_id"]),
+                r"Missing or duplicate comp_variants strategy_id",
+            ),
+            (
+                lambda r: r["comp_variants"][0].__setitem__("applicable_patch", ""),
+                r"Missing or empty applicable_patch",
+            ),
+            (
+                lambda r: r["comp_variants"][0]["matcher"]["required_unit_ids"].append("DA_FakeChamp99"),
+                r"matcher\.required_unit_ids: DA_FakeChamp99",
+            ),
+            (
+                lambda r: r["comp_variants"][1]["conditions"]["preferred"][0].__setitem__("id", "DA_FakeItem99"),
+                r"conditions\.preferred emblem: DA_FakeItem99",
+            ),
+            (
+                lambda r: r["comp_variants"][1]["conditions"]["preferred"][0]["recommended_holder_ids"].append("DA_FakeHolder99"),
+                r"recommended_holder_ids: DA_FakeHolder99",
+            ),
+            (
+                lambda r: r["comp_variants"][0]["build_overrides"][0].__setitem__("with_item_id", "DA_FakeOverrideItem99"),
+                r"build_overrides with_item_id: DA_FakeOverrideItem99",
+            ),
+            (
+                lambda r: r["comp_variants"][1]["conditions"]["preferred"].append(
+                    {"kind": "encounter", "id": "DA_FakeEncounter99", "reason_zh_tw": "測試"}
+                ),
+                r"conditions\.preferred encounter: DA_FakeEncounter99",
+            ),
+            (
+                lambda r: r["comp_variants"][1]["conditions"]["preferred"].append(
+                    {"kind": "augment", "id": "DA_FakeAugment99", "reason_zh_tw": "測試"}
+                ),
+                r"conditions\.preferred augment: DA_FakeAugment99",
+            ),
+        ]
+        for idx, (mutate, pattern) in enumerate(cases):
+            with self.subTest(case=idx):
+                rules = json.loads(json.dumps(base_rules))
+                mutate(rules)
+                self.save_and_rehash("rules", rules)
+                with self.assertRaisesRegex(ValueError, pattern):
+                    validate_snapshot.main()
+
 
 if __name__ == "__main__":
     unittest.main()

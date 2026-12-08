@@ -207,6 +207,7 @@ if (boundaryViolations.length > 0) {
 // 5. Set-Agnostic Domain Rules Guard (zero hardcoded DA_*19 IDs in strategy/unlock/stats code)
 const setAgnosticTargets = [
   'desktop/shared/compStrategy.ts',
+  'desktop/shared/compVariants.ts',
   'desktop/src/lib/unlockState.ts',
   'desktop/src/lib/strategy.ts',
   'desktop/electron/liveStatsService.ts',

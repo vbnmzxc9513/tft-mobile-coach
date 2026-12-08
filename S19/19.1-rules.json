@@ -146,42 +146,475 @@
       "activation_level": 6,
       "required_augment_id": "DA_Annie19_HeroAugment",
       "companion_id": "DA_Tibbers19",
-      "offensive_item_ids": ["DA_JeweledGauntlet", "DA_SpearOfShojin", "DA_StrikersFlail"]
+      "offensive_item_ids": [
+        "DA_JeweledGauntlet",
+        "DA_SpearOfShojin",
+        "DA_StrikersFlail",
+        "DA_RabadonsDeathcap",
+        "DA_ArchangelsStaff",
+        "DA_BlueBuff",
+        "DA_NashorsTooth",
+        "DA_HextechGunblade"
+      ]
     },
     {
       "strategy_id": "set19.renekton.hero-carry",
       "champion_id": "DA_Renekton19",
       "activation_level": 6,
       "required_augment_id": "DA_Renekton19_HeroAugment",
-      "offensive_item_ids": ["DA_HandOfJustice", "DA_InfinityEdge", "DA_LastWhisper", "DA_SteraksGage"]
+      "offensive_item_ids": [
+        "DA_HandOfJustice",
+        "DA_InfinityEdge",
+        "DA_LastWhisper",
+        "DA_SteraksGage",
+        "DA_Deathblade",
+        "DA_Bloodthirster",
+        "DA_StrikersFlail",
+        "DA_GuinsoosRageblade"
+      ]
     },
     {
       "strategy_id": "set19.olaf.hero-carry",
       "champion_id": "DA_Olaf19",
       "activation_level": 5,
       "required_augment_id": "DA_Olaf19_HeroAugment",
-      "offensive_item_ids": ["DA_GiantSlayer", "DA_GuinsoosRageblade", "DA_KrakensFury"]
+      "offensive_item_ids": [
+        "DA_GiantSlayer",
+        "DA_GuinsoosRageblade",
+        "DA_KrakensFury",
+        "DA_Deathblade",
+        "DA_InfinityEdge",
+        "DA_LastWhisper",
+        "DA_RedBuff",
+        "DA_Bloodthirster"
+      ]
     },
     {
       "strategy_id": "set19.lillia.hero-carry",
       "champion_id": "DA_Lillia19",
       "activation_level": 5,
       "required_augment_id": "DA_Lillia19_HeroAugment",
-      "offensive_item_ids": ["DA_ArchangelsStaff", "DA_Bloodthirster", "DA_TitansResolve"]
+      "offensive_item_ids": [
+        "DA_ArchangelsStaff",
+        "DA_Bloodthirster",
+        "DA_TitansResolve",
+        "DA_HandOfJustice",
+        "DA_JeweledGauntlet",
+        "DA_StrikersFlail",
+        "DA_RabadonsDeathcap"
+      ]
     },
     {
       "strategy_id": "set19.elise.hero-carry",
       "champion_id": "DA_Elise19",
       "activation_level": 5,
       "required_augment_id": "DA_Elise19_HeroAugment",
-      "offensive_item_ids": ["DA_HandOfJustice", "DA_JeweledGauntlet", "DA_StrikersFlail"]
+      "offensive_item_ids": [
+        "DA_HandOfJustice",
+        "DA_JeweledGauntlet",
+        "DA_StrikersFlail",
+        "DA_GiantSlayer",
+        "DA_RabadonsDeathcap",
+        "DA_Bloodthirster",
+        "DA_NashorsTooth"
+      ]
     },
     {
       "strategy_id": "set19.sett.hero-carry",
       "champion_id": "DA_Sett19",
       "activation_level": 5,
       "required_augment_id": "DA_Sett19_HeroAugment",
-      "offensive_item_ids": ["DA_HandOfJustice", "DA_InfinityEdge", "DA_StrikersFlail"]
+      "offensive_item_ids": [
+        "DA_HandOfJustice",
+        "DA_InfinityEdge",
+        "DA_StrikersFlail",
+        "DA_Bloodthirster",
+        "DA_SteraksGage",
+        "DA_EdgeOfNight"
+      ]
+    },
+    {
+      "strategy_id": "set19.kennen.hero-carry",
+      "champion_id": "DA_Kennen19",
+      "activation_level": 5,
+      "required_augment_id": "DA_Kennen19_HeroAugment",
+      "offensive_item_ids": [
+        "DA_JeweledGauntlet",
+        "DA_HandOfJustice",
+        "DA_StrikersFlail",
+        "DA_NashorsTooth",
+        "DA_ArchangelsStaff",
+        "DA_RabadonsDeathcap"
+      ]
+    }
+  ],
+  "comp_variants": [
+    {
+      "strategy_id": "set19.classical-jhin.standard",
+      "family_id": "set19.classical-jhin",
+      "variant_type": "standard",
+      "label_zh_tw": "標準無轉職",
+      "source": "metatft+guide-audit-19.1",
+      "applicable_patch": "19.1",
+      "matcher": {
+        "activation_levels": [8, 9],
+        "required_unit_ids": ["DA_Jhin19", "DA_Thresh19", "DA_Vladimir19"],
+        "guide_ids": ["classical_mel_jhin"]
+      },
+      "conditions": {
+        "alternatives": [
+          {
+            "label_zh_tw": "標準 0 徽章路線",
+            "item_ids": ["DA_Deathblade", "DA_VoidStaff"],
+            "holder_ids": ["DA_Jhin19", "DA_Vladimir19"],
+            "reason_zh_tw": "古典爵士燼標準出裝不需殺戮者徽章：燼帶無盡＋耳語＋死神之刃，弗拉迪米爾帶藍Buff＋黑魔＋虛空之杖。"
+          }
+        ]
+      },
+      "build_overrides": [
+        {
+          "champion_id": "DA_Jhin19",
+          "replace_item_id": "DA_Mosher19_Emblem",
+          "with_item_id": "DA_Deathblade",
+          "when_owned_lt": 1,
+          "reason_zh_tw": "無殺戮者徽章時，燼改配死神之刃"
+        },
+        {
+          "champion_id": "DA_Vladimir19",
+          "replace_item_id": "DA_Mosher19_Emblem",
+          "with_item_id": "DA_VoidStaff",
+          "when_owned_lt": 1,
+          "reason_zh_tw": "無殺戮者徽章時，弗拉迪米爾改配虛空之杖"
+        }
+      ]
+    },
+    {
+      "strategy_id": "set19.classical-jhin.slayer-emblem",
+      "family_id": "set19.classical-jhin",
+      "variant_type": "emblem",
+      "label_zh_tw": "1 殺戮者徽章變體",
+      "source": "metatft+guide-audit-19.1",
+      "applicable_patch": "19.1",
+      "matcher": {
+        "activation_levels": [8, 9],
+        "required_unit_ids": ["DA_Jhin19", "DA_Thresh19", "DA_Vladimir19"],
+        "guide_ids": ["classical_mel_jhin"]
+      },
+      "conditions": {
+        "preferred": [
+          {
+            "kind": "emblem",
+            "id": "DA_Mosher19_Emblem",
+            "min_count": 1,
+            "max_useful_count": 1,
+            "recommended_holder_ids": ["DA_Jhin19", "DA_Vladimir19"],
+            "score_bonus": 7,
+            "holder_match_bonus": 2,
+            "reason_zh_tw": "僅需 1 個殺戮者徽章即可與斯米奇開 2 殺戮者，由燼或弗拉迪米爾擇一攜帶（不需 2 個）"
+          }
+        ],
+        "alternatives": [
+          {
+            "label_zh_tw": "替代攜帶者（擇一）",
+            "item_ids": ["DA_Mosher19_Emblem"],
+            "holder_ids": ["DA_Jhin19", "DA_Vladimir19"],
+            "reason_zh_tw": "燼與弗拉迪米爾皆可攜帶單個殺戮者徽章，另一核補死神之刃或虛空之杖。"
+          }
+        ]
+      },
+      "build_overrides": [
+        {
+          "champion_id": "DA_Vladimir19",
+          "replace_item_id": "DA_Mosher19_Emblem",
+          "with_item_id": "DA_VoidStaff",
+          "when_owned_lt": 2,
+          "when_not_assigned_holder_of": "DA_Mosher19_Emblem",
+          "reason_zh_tw": "僅需 1 個殺戮者徽章，未指定給弗拉迪米爾時改配虛空之杖"
+        },
+        {
+          "champion_id": "DA_Jhin19",
+          "replace_item_id": "DA_Mosher19_Emblem",
+          "with_item_id": "DA_Deathblade",
+          "when_owned_lt": 2,
+          "when_not_assigned_holder_of": "DA_Mosher19_Emblem",
+          "reason_zh_tw": "殺戮者徽章已指定給其他核心時，燼改配死神之刃"
+        }
+      ]
+    },
+    {
+      "strategy_id": "set19.illbeats-draven.standard",
+      "family_id": "set19.illbeats-draven",
+      "variant_type": "standard",
+      "label_zh_tw": "標準可合成出裝",
+      "source": "metatft+guide-audit-19.1",
+      "applicable_patch": "19.1",
+      "matcher": {
+        "activation_levels": [7, 8],
+        "required_unit_ids": ["DA_Draven19", "DA_Braum19", "DA_Illaoi19"]
+      },
+      "conditions": {
+        "alternatives": [
+          {
+            "label_zh_tw": "標準無神器／無轉職路線",
+            "item_ids": ["DA_StrikersFlail", "DA_RedBuff"],
+            "holder_ids": ["DA_Draven19", "DA_Kaisa19"],
+            "reason_zh_tw": "標準可合成裝備即可穩定成型；若有金幣蒐集者或 ILLBEATS 徽章則上限顯著提升。"
+          }
+        ]
+      },
+      "build_overrides": [
+        {
+          "champion_id": "DA_Kaisa19",
+          "replace_item_id": "DA_IllBeats19_Emblem",
+          "with_item_id": "DA_RedBuff",
+          "when_owned_lt": 1,
+          "reason_zh_tw": "無 ILLBEATS 徽章時，凱莎改配紅Buff"
+        }
+      ]
+    },
+    {
+      "strategy_id": "set19.illbeats-draven.gold-collector",
+      "family_id": "set19.illbeats-draven",
+      "variant_type": "artifact",
+      "label_zh_tw": "金幣蒐集者神器變體",
+      "source": "metatft+guide-audit-19.1",
+      "applicable_patch": "19.1",
+      "matcher": {
+        "activation_levels": [7, 8],
+        "required_unit_ids": ["DA_Draven19", "DA_Braum19", "DA_Illaoi19"]
+      },
+      "conditions": {
+        "preferred": [
+          {
+            "kind": "artifact",
+            "id": "DA_Artifact_GoldCollector",
+            "min_count": 1,
+            "max_useful_count": 1,
+            "recommended_holder_ids": ["DA_Draven19"],
+            "score_bonus": 6,
+            "holder_match_bonus": 2,
+            "reason_zh_tw": "金幣蒐集者極契合達瑞文處決與滾經濟節奏，優先由達瑞文攜帶替換打手連枷"
+          }
+        ]
+      },
+      "build_overrides": [
+        {
+          "champion_id": "DA_Draven19",
+          "replace_item_id": "DA_StrikersFlail",
+          "with_item_id": "DA_Artifact_GoldCollector",
+          "when_has_item_id": "DA_Artifact_GoldCollector",
+          "reason_zh_tw": "持有金幣蒐集者時，達瑞文以金幣蒐集者替換打手連枷"
+        }
+      ]
+    },
+    {
+      "strategy_id": "set19.illbeats-draven.illbeats-emblem",
+      "family_id": "set19.illbeats-draven",
+      "variant_type": "emblem",
+      "label_zh_tw": "ILLBEATS 徽章變體",
+      "source": "metatft+guide-audit-19.1",
+      "applicable_patch": "19.1",
+      "matcher": {
+        "activation_levels": [7, 8],
+        "required_unit_ids": ["DA_Draven19", "DA_Braum19", "DA_Illaoi19"]
+      },
+      "conditions": {
+        "preferred": [
+          {
+            "kind": "emblem",
+            "id": "DA_IllBeats19_Emblem",
+            "min_count": 1,
+            "max_useful_count": 1,
+            "recommended_holder_ids": ["DA_Kaisa19", "DA_Vayne19", "DA_Swain19"],
+            "score_bonus": 9,
+            "holder_match_bonus": 2,
+            "reason_zh_tw": "ILLBEATS 徽章可於 7 等提前開 4 ILLBEATS 或 8 等補 4 炫技射手，優先給凱莎／汎／斯溫"
+          }
+        ]
+      },
+      "build_overrides": [
+        {
+          "champion_id": "DA_Kaisa19",
+          "replace_item_id": "DA_IllBeats19_Emblem",
+          "with_item_id": "DA_RedBuff",
+          "when_owned_lt": 2,
+          "when_not_assigned_holder_of": "DA_IllBeats19_Emblem",
+          "reason_zh_tw": "ILLBEATS 徽章已給其他棋子攜帶時，凱莎改配紅Buff"
+        }
+      ]
+    },
+    {
+      "strategy_id": "set19.jazz-jinx.standard",
+      "family_id": "set19.jazz-jinx",
+      "variant_type": "standard",
+      "label_zh_tw": "標準無轉職",
+      "source": "metatft+guide-audit-19.1",
+      "applicable_patch": "19.1",
+      "matcher": {
+        "activation_levels": [8, 9],
+        "required_unit_ids": ["DA_Jinx19", "DA_Shyvana19", "DA_Smeech19"],
+        "guide_ids": ["jazz_jinx_flex"]
+      },
+      "conditions": {
+        "alternatives": [
+          {
+            "label_zh_tw": "標準無徽章路線",
+            "item_ids": ["DA_LastWhisper"],
+            "holder_ids": ["DA_Jinx19"],
+            "reason_zh_tw": "無殺戮者徽章時，吉茵珂絲配鬼索＋無盡＋最後耳語即可完整輸出。"
+          }
+        ]
+      },
+      "build_overrides": [
+        {
+          "champion_id": "DA_Jinx19",
+          "replace_item_id": "DA_Mosher19_Emblem",
+          "with_item_id": "DA_LastWhisper",
+          "when_owned_lt": 1,
+          "reason_zh_tw": "無殺戮者徽章時，吉茵珂絲改配最後耳語"
+        }
+      ]
+    },
+    {
+      "strategy_id": "set19.jazz-jinx.slayer-emblem",
+      "family_id": "set19.jazz-jinx",
+      "variant_type": "emblem",
+      "label_zh_tw": "殺戮者徽章變體",
+      "source": "metatft+guide-audit-19.1",
+      "applicable_patch": "19.1",
+      "matcher": {
+        "activation_levels": [8, 9],
+        "required_unit_ids": ["DA_Jinx19", "DA_Shyvana19", "DA_Smeech19"],
+        "guide_ids": ["jazz_jinx_flex"]
+      },
+      "conditions": {
+        "preferred": [
+          {
+            "kind": "emblem",
+            "id": "DA_Mosher19_Emblem",
+            "min_count": 1,
+            "max_useful_count": 1,
+            "recommended_holder_ids": ["DA_Jinx19", "DA_Mel19"],
+            "score_bonus": 7,
+            "holder_match_bonus": 2,
+            "reason_zh_tw": "殺戮者徽章可搭配斯米奇補出 2 殺戮者，優先由吉茵珂絲攜帶"
+          }
+        ]
+      }
+    },
+    {
+      "strategy_id": "set19.demonvision-vayne.standard",
+      "family_id": "set19.demonvision-vayne",
+      "variant_type": "standard",
+      "label_zh_tw": "標準無轉職",
+      "source": "metatft+guide-audit-19.1",
+      "applicable_patch": "19.1",
+      "matcher": {
+        "activation_levels": [8, 9],
+        "required_unit_ids": ["DA_Vayne19", "DA_Locke19", "DA_Pyke19"]
+      },
+      "conditions": {
+        "alternatives": [
+          {
+            "label_zh_tw": "標準無徽章路線",
+            "item_ids": ["DA_LastWhisper"],
+            "holder_ids": ["DA_Vayne19"],
+            "reason_zh_tw": "無迅捷先鋒徽章時，汎以鬼索＋海妖＋最後耳語正常輸出。"
+          }
+        ]
+      },
+      "build_overrides": [
+        {
+          "champion_id": "DA_Vayne19",
+          "replace_item_id": "DA_Swiftstriker19_Emblem",
+          "with_item_id": "DA_LastWhisper",
+          "when_owned_lt": 1,
+          "reason_zh_tw": "無迅捷先鋒徽章時，汎改配最後耳語"
+        }
+      ]
+    },
+    {
+      "strategy_id": "set19.demonvision-vayne.swiftstriker-emblem",
+      "family_id": "set19.demonvision-vayne",
+      "variant_type": "emblem",
+      "label_zh_tw": "迅捷先鋒徽章變體",
+      "source": "metatft+guide-audit-19.1",
+      "applicable_patch": "19.1",
+      "matcher": {
+        "activation_levels": [8, 9],
+        "required_unit_ids": ["DA_Vayne19", "DA_Locke19", "DA_Pyke19"]
+      },
+      "conditions": {
+        "preferred": [
+          {
+            "kind": "emblem",
+            "id": "DA_Swiftstriker19_Emblem",
+            "min_count": 1,
+            "max_useful_count": 1,
+            "recommended_holder_ids": ["DA_Vayne19", "DA_Pyke19"],
+            "score_bonus": 8,
+            "holder_match_bonus": 2,
+            "reason_zh_tw": "迅捷先鋒徽章大幅放大汎攻速上限，優先給汎攜帶"
+          }
+        ]
+      }
+    },
+    {
+      "strategy_id": "set19.oceansong-graves.standard",
+      "family_id": "set19.oceansong-graves",
+      "variant_type": "standard",
+      "label_zh_tw": "標準無轉職",
+      "source": "metatft+guide-audit-19.1",
+      "applicable_patch": "19.1",
+      "matcher": {
+        "activation_levels": [8, 9],
+        "required_unit_ids": ["DA_Graves19", "DA_Zac19", "DA_Taliyah19"]
+      },
+      "conditions": {
+        "alternatives": [
+          {
+            "label_zh_tw": "標準無徽章路線",
+            "item_ids": ["DA_EdgeOfNight"],
+            "holder_ids": ["DA_Graves19"],
+            "reason_zh_tw": "無迅捷先鋒徽章時，葛雷夫可配正義手套＋史特拉克＋夜色緣界。"
+          }
+        ]
+      },
+      "build_overrides": [
+        {
+          "champion_id": "DA_Graves19",
+          "replace_item_id": "DA_Swiftstriker19_Emblem",
+          "with_item_id": "DA_EdgeOfNight",
+          "when_owned_lt": 1,
+          "reason_zh_tw": "無迅捷先鋒徽章時，葛雷夫改配夜色緣界"
+        }
+      ]
+    },
+    {
+      "strategy_id": "set19.oceansong-graves.swiftstriker-emblem",
+      "family_id": "set19.oceansong-graves",
+      "variant_type": "emblem",
+      "label_zh_tw": "迅捷先鋒徽章變體",
+      "source": "metatft+guide-audit-19.1",
+      "applicable_patch": "19.1",
+      "matcher": {
+        "activation_levels": [8, 9],
+        "required_unit_ids": ["DA_Graves19", "DA_Zac19", "DA_Taliyah19"]
+      },
+      "conditions": {
+        "preferred": [
+          {
+            "kind": "emblem",
+            "id": "DA_Swiftstriker19_Emblem",
+            "min_count": 1,
+            "max_useful_count": 1,
+            "recommended_holder_ids": ["DA_Graves19", "DA_Taliyah19"],
+            "score_bonus": 7,
+            "holder_match_bonus": 2,
+            "reason_zh_tw": "迅捷先鋒徽章可與海灘流行樂體系連動提速，優先由葛雷夫攜帶"
+          }
+        ]
+      }
     }
   ],
   "unlock_rules": {

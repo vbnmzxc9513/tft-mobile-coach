@@ -889,7 +889,7 @@ class LocalVisionMatcher {
         augmentId: best.id,
         name: augStat?.name || catalogAugment?.name || best.id,
         rarityLabel: augStat?.rarityLabel || (rarities?.size === 1 ? [...rarities][0] : null),
-        editorialTier: augStat?.editorialTier || null,
+        editorialTier: null,
         desc: augStat?.desc || catalogAugment?.description || null,
         confidence,
       };

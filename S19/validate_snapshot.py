@@ -14,10 +14,16 @@ ROUND_RE = re.compile(r"^\d+-\d+$")
 REQUIRED_ACTIVATION_LEVELS = ("5", "6", "7", "8", "9")
 REQUIRED_HOW_TO_PLAY_KEYS = ("early", "spike", "late", "missed")
 VALID_ITEM_CATEGORIES = {"component", "completed", "emblem", "artifact"}
+VALID_VARIANT_TYPES = {"standard", "emblem", "artifact", "opener"}
+VALID_CONDITION_KINDS = {"emblem", "artifact", "augment", "encounter", "unlock"}
 
 
 def _is_int(value) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def require(condition: bool, message: str):
@@ -38,12 +44,13 @@ def require_references(ids, allowed: set[str], context: str):
     require(not unknown, f"Unknown reference in {context}: {', '.join(sorted(map(str, unknown)))}")
 
 
-def validate_rules(rules: dict, catalog: dict):
+def validate_rules(rules: dict, catalog: dict, guide_ids: set[str] | None = None):
     champ_by_id = {c["id"]: c for c in catalog["champions"]}
     champ_ids = set(champ_by_id)
     unlockable_ids = {c["id"] for c in catalog["champions"] if c.get("unlockable")}
     item_ids = {i["id"] for i in catalog["items"]}
     augment_ids = {a["id"] for a in catalog["augments"]}
+    encounter_ids = {e["id"] for e in catalog.get("encounters", [])}
 
     strategies = rules.get("hero_carry_strategies")
     require(isinstance(strategies, list), "rules.hero_carry_strategies must be a list")
@@ -60,6 +67,12 @@ def validate_rules(rules: dict, catalog: dict):
         require_references([entry.get("champion_id")], champ_ids, f"{context} champion_id")
         level = entry.get("activation_level")
         require(_is_int(level) and 1 <= level <= 10, f"Invalid activation_level in {context}: {level}")
+        if "activation_levels" in entry and entry["activation_levels"] is not None:
+            levels = entry["activation_levels"]
+            require(
+                isinstance(levels, list) and len(levels) >= 1 and all(_is_int(lv) and 1 <= lv <= 10 for lv in levels),
+                f"Invalid activation_levels in {context}: {levels}",
+            )
         require_references([entry.get("required_augment_id")], augment_ids, f"{context} required_augment_id")
         if entry.get("companion_id") is not None:
             require_references([entry["companion_id"]], champ_ids, f"{context} companion_id")
@@ -69,6 +82,130 @@ def validate_rules(rules: dict, catalog: dict):
             f"offensive_item_ids must be a non-empty list in {context}",
         )
         require_references(offensive_items, item_ids, f"{context} offensive_item_ids")
+
+    variants = rules.get("comp_variants")
+    require(isinstance(variants, list), "rules.comp_variants must be a list")
+    for entry in variants:
+        require(isinstance(entry, dict), "Each comp_variants entry must be an object")
+        sid = entry.get("strategy_id")
+        require(
+            isinstance(sid, str) and bool(sid.strip()) and sid not in seen_strategy_ids,
+            f"Missing or duplicate comp_variants strategy_id: {sid}",
+        )
+        seen_strategy_ids.add(sid)
+        context = f"rules comp_variants {sid}"
+        for field in ("family_id", "label_zh_tw", "source", "applicable_patch"):
+            require(
+                isinstance(entry.get(field), str) and bool(entry[field].strip()),
+                f"Missing or empty {field} in {context}",
+            )
+        vtype = entry.get("variant_type")
+        require(vtype in VALID_VARIANT_TYPES, f"Invalid variant_type in {context}: {vtype}")
+
+        matcher = entry.get("matcher")
+        require(isinstance(matcher, dict), f"Missing matcher object in {context}")
+        has_matcher_criterion = False
+        if "activation_levels" in matcher and matcher["activation_levels"] is not None:
+            levels = matcher["activation_levels"]
+            require(
+                isinstance(levels, list) and len(levels) >= 1 and all(_is_int(lv) and 1 <= lv <= 10 for lv in levels),
+                f"Invalid matcher.activation_levels in {context}: {levels}",
+            )
+            has_matcher_criterion = True
+        for unit_field in ("required_unit_ids", "excluded_unit_ids", "main_carry_ids"):
+            if unit_field in matcher and matcher[unit_field] is not None:
+                unit_list = matcher[unit_field]
+                require(isinstance(unit_list, list) and len(unit_list) >= 1, f"{unit_field} must be a non-empty list in {context}")
+                require_references(unit_list, champ_ids, f"{context} matcher.{unit_field}")
+                has_matcher_criterion = True
+        if "guide_ids" in matcher and matcher["guide_ids"] is not None:
+            gids = matcher["guide_ids"]
+            require(
+                isinstance(gids, list) and len(gids) >= 1 and all(isinstance(g, str) and bool(g.strip()) for g in gids),
+                f"Invalid matcher.guide_ids in {context}: {gids}",
+            )
+            if guide_ids is not None:
+                require_references(gids, guide_ids, f"{context} matcher.guide_ids")
+            has_matcher_criterion = True
+        require(has_matcher_criterion, f"matcher must define at least one criterion in {context}")
+
+        conditions = entry.get("conditions")
+        require(isinstance(conditions, dict), f"Missing conditions object in {context}")
+        for clause_group in ("required", "preferred", "exclusive"):
+            if clause_group in conditions and conditions[clause_group] is not None:
+                clauses = conditions[clause_group]
+                require(isinstance(clauses, list), f"conditions.{clause_group} must be a list in {context}")
+                for clause in clauses:
+                    require(isinstance(clause, dict), f"Each conditions.{clause_group} clause must be an object in {context}")
+                    kind = clause.get("kind")
+                    require(kind in VALID_CONDITION_KINDS, f"Invalid condition kind in {context}: {kind}")
+                    cid = clause.get("id")
+                    clause_ctx = f"{context} conditions.{clause_group} {kind}"
+                    if kind in ("emblem", "artifact"):
+                        require_references([cid], item_ids, clause_ctx)
+                    elif kind == "augment":
+                        require_references([cid], augment_ids, clause_ctx)
+                    elif kind == "encounter":
+                        require_references([cid], encounter_ids, clause_ctx)
+                    elif kind == "unlock":
+                        require_references([cid], unlockable_ids, clause_ctx)
+                    min_count = clause.get("min_count")
+                    if min_count is not None:
+                        require(_is_int(min_count) and min_count >= 1, f"Invalid min_count in {clause_ctx}: {min_count}")
+                    max_useful = clause.get("max_useful_count")
+                    if max_useful is not None:
+                        require(_is_int(max_useful) and max_useful >= 1, f"Invalid max_useful_count in {clause_ctx}: {max_useful}")
+                        if min_count is not None:
+                            require(max_useful >= min_count, f"max_useful_count < min_count in {clause_ctx}")
+                    holders = clause.get("recommended_holder_ids")
+                    if holders is not None:
+                        require(isinstance(holders, list) and len(holders) >= 1, f"Invalid recommended_holder_ids in {clause_ctx}")
+                        require_references(holders, champ_ids, f"{clause_ctx} recommended_holder_ids")
+                    for bonus_field in ("score_bonus", "holder_match_bonus"):
+                        if bonus_field in clause and clause[bonus_field] is not None:
+                            require(_is_number(clause[bonus_field]), f"Invalid {bonus_field} in {clause_ctx}")
+                    require(
+                        isinstance(clause.get("reason_zh_tw"), str) and bool(clause["reason_zh_tw"].strip()),
+                        f"Missing reason_zh_tw in {clause_ctx}",
+                    )
+        if "alternatives" in conditions and conditions["alternatives"] is not None:
+            alts = conditions["alternatives"]
+            require(isinstance(alts, list), f"conditions.alternatives must be a list in {context}")
+            for alt in alts:
+                require(isinstance(alt, dict), f"Each conditions.alternatives entry must be an object in {context}")
+                for field in ("label_zh_tw", "reason_zh_tw"):
+                    require(
+                        isinstance(alt.get(field), str) and bool(alt[field].strip()),
+                        f"Missing {field} in {context} conditions.alternatives",
+                    )
+                if alt.get("item_ids") is not None:
+                    require(isinstance(alt["item_ids"], list), f"Invalid item_ids in {context} conditions.alternatives")
+                    require_references(alt["item_ids"], item_ids, f"{context} conditions.alternatives item_ids")
+                if alt.get("holder_ids") is not None:
+                    require(isinstance(alt["holder_ids"], list), f"Invalid holder_ids in {context} conditions.alternatives")
+                    require_references(alt["holder_ids"], champ_ids, f"{context} conditions.alternatives holder_ids")
+
+        if "build_overrides" in entry and entry["build_overrides"] is not None:
+            overrides = entry["build_overrides"]
+            require(isinstance(overrides, list), f"build_overrides must be a list in {context}")
+            for ov in overrides:
+                require(isinstance(ov, dict), f"Each build_overrides entry must be an object in {context}")
+                require_references([ov.get("champion_id")], champ_ids, f"{context} build_overrides champion_id")
+                require_references([ov.get("replace_item_id")], item_ids, f"{context} build_overrides replace_item_id")
+                require_references([ov.get("with_item_id")], item_ids, f"{context} build_overrides with_item_id")
+                if ov.get("when_owned_lt") is not None:
+                    require(
+                        _is_int(ov["when_owned_lt"]) and ov["when_owned_lt"] >= 1,
+                        f"Invalid when_owned_lt in {context} build_overrides",
+                    )
+                if ov.get("when_has_item_id") is not None:
+                    require_references([ov["when_has_item_id"]], item_ids, f"{context} build_overrides when_has_item_id")
+                if ov.get("when_not_assigned_holder_of") is not None:
+                    require_references(
+                        [ov["when_not_assigned_holder_of"]],
+                        item_ids,
+                        f"{context} build_overrides when_not_assigned_holder_of",
+                    )
 
     unlock_rules = rules.get("unlock_rules")
     require(isinstance(unlock_rules, dict), "rules.unlock_rules must be an object")
@@ -268,7 +405,8 @@ def main():
                 f"Invalid economy benchmark percentiles for round {r.get('round')}",
             )
 
-    validate_rules(rules, catalog)
+    guide_ids = {c["id"] for c in comps["comps"]}
+    validate_rules(rules, catalog, guide_ids)
 
     # Validate hot-reloadable live_stats & fingerprints artifacts
     live_stats = read_json(ROOT / current["live_stats"])
@@ -344,6 +482,9 @@ def main():
         require(text_box.get("anchor") == "left" and text_box.get("w", 0) > 0 and text_box.get("h", 0) > 0,
                 "vision_config android_landscape must have a left-anchored traitTextBox")
 
+    aug_by_id = {a["id"]: a for a in catalog["augments"]}
+    aug_ids = set(aug_by_id)
+    aug_names = {a["name"] for a in catalog["augments"]}
     for comp in comps["comps"]:
         require(set(comp["key_components"]) <= comp_ids, f"Unknown component in comp {comp['id']}")
         require(set(comp["core_units"]) <= champ_ids, f"Unknown champion in comp {comp['id']}")
@@ -354,6 +495,32 @@ def main():
         for role_list in (comp["carries"], comp["tanks"]):
             for unit in role_list:
                 require(unit["champion_id"] in champ_ids, f"Unknown carry/tank ID in {comp['id']}")
+        rec_aug_ids = comp.get("recommended_augment_ids")
+        require(
+            isinstance(rec_aug_ids, list) and len(rec_aug_ids) >= 1 and len(set(rec_aug_ids)) == len(rec_aug_ids),
+            f"recommended_augment_ids must be a non-empty unique list in comp {comp['id']}",
+        )
+        require_references(rec_aug_ids, aug_ids, f"comp {comp['id']} recommended_augment_ids")
+        rec_augs = comp.get("recommended_augments")
+        require(
+            isinstance(rec_augs, list) and len(rec_augs) >= 1,
+            f"recommended_augments must be a non-empty list in comp {comp['id']}",
+        )
+        require_references(rec_augs, aug_names, f"comp {comp['id']} recommended_augments")
+        expected_aug_names = [aug_by_id[aid]["name"] for aid in rec_aug_ids]
+        require(
+            set(rec_augs) == set(expected_aug_names),
+            f"recommended_augments out of sync with recommended_augment_ids in comp {comp['id']}",
+        )
+        if "recommended_augment_notes" in comp and comp["recommended_augment_notes"] is not None:
+            notes = comp["recommended_augment_notes"]
+            require(isinstance(notes, dict), f"recommended_augment_notes must be an object in comp {comp['id']}")
+            require_references(notes.keys(), set(rec_aug_ids), f"comp {comp['id']} recommended_augment_notes")
+            for aug_id, note in notes.items():
+                require(
+                    isinstance(note, str) and bool(note.strip()),
+                    f"Empty note for {aug_id} in comp {comp['id']} recommended_augment_notes",
+                )
 
     # Offline byte-identical rebuild verification
     with tempfile.TemporaryDirectory(prefix="tft-s19-validate-") as tmp_dir:

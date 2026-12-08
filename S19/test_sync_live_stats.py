@@ -54,7 +54,7 @@ class SyncLiveStatsTests(unittest.TestCase):
             stats = json.loads((root / "alternate-stats.json").read_bytes())
 
         self.assertEqual(stats["patch"], "19.2c")
-        self.assertEqual(stats["augments"]["test-augment"]["editorialTier"], "S")
+        self.assertIsNone(stats["augments"]["test-augment"]["editorialTier"])
         reroll, standard = [comp["howToPlay"] for comp in stats["liveComps"]]
         self.assertIn("27.5% 機率出 3 費", reroll["spike"])
         self.assertIn("72 XP 拉 8", reroll["late"])
@@ -74,7 +74,14 @@ class SyncLiveStatsTests(unittest.TestCase):
             profile = sync_live_stats.infer_activation_profile(comp["levelling"], rules)
             for key in ("activationLevel", "maxViableLevel", "activationLabel", "activationStage", "howToPlay"):
                 self.assertEqual(profile[key], comp[key], f"Mismatch on level {level} field {key}")
-        self.assertEqual(seen_levels, {5, 6, 7, 8, 9})
+        self.assertTrue(seen_levels <= {5, 6, 7, 8, 9})
+        self.assertGreaterEqual(len(seen_levels), 4)
+        for levelling, expected_level in (("Lvl 5", 5), ("Lvl 6", 6), ("Lvl 7", 7), ("Fast 8", 8), ("Fast 9", 9)):
+            profile = sync_live_stats.infer_activation_profile(levelling, rules)
+            self.assertEqual(profile["activationLevel"], expected_level)
+            for phase in ("early", "spike", "late", "missed"):
+                self.assertTrue(profile["howToPlay"][phase])
+        self.assertTrue(all(a.get("editorialTier") is None for a in live_stats["augments"].values()))
 
     def test_custom_rules_activation_profile_and_hero_carry_strategy(self):
         custom_rules = {
@@ -147,6 +154,23 @@ class SyncLiveStatsTests(unittest.TestCase):
         sync_live_stats.set_comp_strategy(tank_comp, champ_by_id, custom_rules)
         self.assertEqual(tank_comp["strategy"]["mainCarryId"], "DA_Mage20")
         self.assertEqual(tank_comp["strategy"]["mainTankId"], "DA_Braum20")
+
+        multi_level_rules = {
+            "hero_carry_strategies": [
+                {
+                    "strategy_id": "set20.braum.multi",
+                    "champion_id": "DA_Braum20",
+                    "activation_level": 6,
+                    "activation_levels": [5, 6],
+                    "required_augment_id": "DA_Braum20_HeroAugment",
+                    "offensive_item_ids": ["DA_ItemA", "DA_ItemB"],
+                },
+            ],
+        }
+        lv5_hero = {**hero_comp, "activationLevel": 5, "strategy": None}
+        self.assertIsNotNone(sync_live_stats.match_hero_carry_strategy(lv5_hero, multi_level_rules))
+        lv7_hero = {**hero_comp, "activationLevel": 7, "strategy": None}
+        self.assertIsNone(sync_live_stats.match_hero_carry_strategy(lv7_hero, multi_level_rules))
 
 
 if __name__ == "__main__":

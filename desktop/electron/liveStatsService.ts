@@ -213,7 +213,14 @@ export function loadLiveStats(): LiveStatsBundle {
     }
   }
   const activeRules = { ...rules, patch: rules.patch || patch };
-  const bundle = { ...stats, liveComps: stats.liveComps.map((comp) => withCompRuleText(comp, activeRules)) };
+  const normalizedAugments = Object.fromEntries(
+    Object.entries(stats.augments || {}).map(([id, aug]) => [id, { ...aug, editorialTier: null }])
+  );
+  const bundle = {
+    ...stats,
+    augments: normalizedAugments,
+    liveComps: stats.liveComps.map((comp) => withCompRuleText(comp, activeRules)),
+  };
   cachedStats = { manifest: current, bundle };
   return bundle;
 }
@@ -285,7 +292,9 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
     }
   }
 
-  const augments: Record<string, LiveAugmentStat> = { ...(sameSetBase?.augments || {}) };
+  const augments: Record<string, LiveAugmentStat> = Object.fromEntries(
+    Object.entries(sameSetBase?.augments || {}).map(([id, aug]) => [id, { ...aug, editorialTier: null }])
+  );
   if (lcAugsResult.status === 'fulfilled' && Array.isArray(lcAugsResult.value.augments)) {
     const rarityLabelMap: Record<number, string> = { 1: '銀色', 2: '金色', 3: '稜鏡' };
     for (const aug of lcAugsResult.value.augments) {
@@ -300,7 +309,7 @@ export async function refreshLiveStats(): Promise<LiveStatsBundle> {
         rarityLabel: rarityLabelMap[rarity] || prev?.rarityLabel || '增幅',
         isRound21: typeof aug.isRound21 === 'boolean' ? aug.isRound21 : Boolean(prev?.isRound21),
         imageUrl: aug.imageUrl || prev?.imageUrl || '',
-        editorialTier: prev?.editorialTier ?? null,
+        editorialTier: null,
       };
     }
   }
