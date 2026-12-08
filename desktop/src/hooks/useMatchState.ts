@@ -12,6 +12,18 @@ import {
 import { describeRouteBlock, type AugmentChoice, type AugmentChoices } from '../lib/strategy';
 import type { ShopUnlockStatus } from '../lib/shopFeasibility';
 import { getDefaultRoundForStage } from '../lib/economyEngine';
+import {
+  addOrUpdateSpecialItem as reduceAddOrUpdateSpecialItem,
+  clearMatchSpecials as reduceClearMatchSpecials,
+  emptyMatchSpecialState,
+  mergeDetectedSpecials,
+  removeSpecialItem as reduceRemoveSpecialItem,
+  setOpeningEncounter as reduceSetOpeningEncounter,
+  setOpeningNote as reduceSetOpeningNote,
+  setSpecialItemHolder as reduceSetSpecialItemHolder,
+  type MatchSpecialState,
+  type SpecialEquipmentCategory,
+} from '../lib/matchSpecials';
 import { useAutoRosterSync } from './useAutoRosterSync';
 
 const emptyAugmentChoices: AugmentChoices = {};
@@ -43,6 +55,8 @@ export function useMatchState({
   const rosterRef = useRef(emptyRoster);
   const [matchUnlocks, setMatchUnlocks] = useState(emptyMatchUnlocks);
   const matchUnlocksRef = useRef(emptyMatchUnlocks);
+  const [specialState, setSpecialState] = useState<MatchSpecialState>(emptyMatchSpecialState);
+  const specialStateRef = useRef<MatchSpecialState>(emptyMatchSpecialState);
   const manualMatchResetAt = useRef(0);
   const lastRosterSyncAt = useRef(0);
   const [evidenceTick, setEvidenceTick] = useState(0);
@@ -69,6 +83,50 @@ export function useMatchState({
     matchUnlocksRef.current = state;
     setMatchUnlocks(state);
   }, []);
+
+  const updateSpecialState = useCallback((next: MatchSpecialState) => {
+    specialStateRef.current = next;
+    setSpecialState(next);
+  }, []);
+
+  const addOrUpdateSpecialItem = useCallback(
+    (category: SpecialEquipmentCategory, itemId: string, count?: number, holderIds?: readonly string[]) => {
+      updateSpecialState(reduceAddOrUpdateSpecialItem(specialStateRef.current, category, itemId, count, holderIds));
+    },
+    [updateSpecialState],
+  );
+
+  const removeSpecialItem = useCallback(
+    (category: SpecialEquipmentCategory, itemId: string) => {
+      updateSpecialState(reduceRemoveSpecialItem(specialStateRef.current, category, itemId));
+    },
+    [updateSpecialState],
+  );
+
+  const setSpecialItemHolder = useCallback(
+    (category: SpecialEquipmentCategory, itemId: string, holderId: string | null, slotIndex = 0) => {
+      updateSpecialState(reduceSetSpecialItemHolder(specialStateRef.current, category, itemId, holderId, slotIndex));
+    },
+    [updateSpecialState],
+  );
+
+  const setOpeningEncounter = useCallback(
+    (encounterId: string | null) => {
+      updateSpecialState(reduceSetOpeningEncounter(specialStateRef.current, encounterId));
+    },
+    [updateSpecialState],
+  );
+
+  const setOpeningNote = useCallback(
+    (note: string) => {
+      updateSpecialState(reduceSetOpeningNote(specialStateRef.current, note));
+    },
+    [updateSpecialState],
+  );
+
+  const clearMatchSpecials = useCallback(() => {
+    updateSpecialState(reduceClearMatchSpecials());
+  }, [updateSpecialState]);
 
   const currentHp = readings.hp.source === 'auto_recent' ? null : readings.hp.value;
   const decisionGold = readings.gold.source === 'auto_recent' ? null : readings.gold.value;
@@ -111,6 +169,10 @@ export function useMatchState({
       ? getFreshDecisionFrame(detection) : null
   ), [detection, evidenceTick, roster.frame?.timestamp]);
   const decisionShop = useMemo(() => (s19 ? getDecisionShopOffers(decisionDetection, s19.catalog) : []), [decisionDetection, s19]);
+  const fusedSpecialState = useMemo(
+    () => mergeDetectedSpecials(specialState, decisionDetection?.items, s19?.catalog),
+    [specialState, decisionDetection?.items, s19?.catalog],
+  );
   const unlockTasks = useMemo(() => (
     s19 ? resolveDecisionUnlockTasks(
       s19.catalog, resolveUnlockTasks(matchUnlocks, s19.catalog, currentRound, s19.rules),
@@ -147,6 +209,7 @@ export function useMatchState({
           next = updateRosterFromFrame(before, observation, bundle, stats, observation.timestamp, pinned);
           if (next.match !== before.match) {
             updateAugmentChoices(emptyAugmentChoices);
+            updateSpecialState(reduceClearMatchSpecials());
             matchUnlocksRef.current = observeMatchUnlocks(previousUnlocks, next.match, observation, bundle.catalog, [], now);
             const resetPinned = unitsFor(matchUnlocksRef.current, next.round);
             if (resetPinned !== pinned) next = updateRosterFromFrame(before, observation, bundle, stats, observation.timestamp, resetPinned);
@@ -197,7 +260,7 @@ export function useMatchState({
           applyDetectedTelemetry(current, observation.telemetry, hold, now, observation.timestamp), prev));
       }
     }
-  }, [s19Ref, liveStatsRef, configRef, updateAugmentChoices, updateMatchUnlocks]);
+  }, [s19Ref, liveStatsRef, configRef, updateAugmentChoices, updateMatchUnlocks, updateSpecialState]);
 
   const applyDetectionFrame = useCallback((frame: LiveDetectionFrame | null, forceTelemetry = false) => {
     setDetection(frame);
@@ -236,6 +299,7 @@ export function useMatchState({
     if (!validRound(round)) return;
     if (/^1-[1-3]$/.test(round) && Number(readingsRef.current.round.value?.[0] ?? 0) >= 3) {
       updateAugmentChoices(emptyAugmentChoices);
+      updateSpecialState(reduceClearMatchSpecials());
       const match = rosterRef.current.match + 1;
       manualMatchResetAt.current = Date.now();
       updateMatchUnlocks({ ...emptyMatchUnlocks, match, observedAt: manualMatchResetAt.current });
@@ -250,7 +314,7 @@ export function useMatchState({
     }
     manualHold.current.round = Date.now() + 20_000;
     setReadings((prev) => ({ ...prev, round: { value: round, source: 'manual' } }));
-  }, [updateAugmentChoices, updateMatchUnlocks]);
+  }, [updateAugmentChoices, updateMatchUnlocks, updateSpecialState]);
 
   const handleStageChange = useCallback((stage: number) => {
     handleManualRoundChange(stage === 1 ? '1-1' : getDefaultRoundForStage(stage, s19Ref.current?.rules.economy_benchmarks));
@@ -327,7 +391,9 @@ export function useMatchState({
     selectedComponentIds, augmentChoices, augmentChoicesRef, changeAugmentChoice, manualBoard, manualBench,
     roster, rosterUnits, boardUnitIds, benchUnitIds, boardCopyIds, boardSource, benchSource, unknownBenchCount,
     displayTraits, traitSource, decisionDetection, decisionShop, matchUnlocks, unlockTasks, changeUnlock,
-    changeUnlockProgress, poolUnitIds, autoSyncTelemetry, setAutoSyncTelemetry, applyDetectionFrame,
+    changeUnlockProgress, specialState, fusedSpecialState, addOrUpdateSpecialItem, removeSpecialItem,
+    setSpecialItemHolder, setOpeningEncounter, setOpeningNote, clearMatchSpecials,
+    poolUnitIds, autoSyncTelemetry, setAutoSyncTelemetry, applyDetectionFrame,
     handleManualHpChange, handleManualRoundChange, handleStageChange, handleManualLevelChange, handleManualGoldChange,
     handleAddBoardUnit, handleAddBenchUnit, handleRemoveBoardUnit, handleRemoveBenchUnit, handleRestoreRoster,
     handleClearBoardUnits, handleChangeComponentCount, handleToggleComponent, handleClearComponents, handleResetPool,

@@ -1,14 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import { Pin, PinOff, RefreshCw, Search, ShieldAlert, Unlock } from 'lucide-react';
-import type { LiveStatsBundle, S19DataBundle } from '../types';
+import type { CompGuide, LiveCompStat, LiveStatsBundle, S19DataBundle } from '../types';
 import { getPatchNotes } from '../../shared/patchNotes';
 import type { UnlockTaskResolution } from '../lib/unlockState';
 import { describeRouteBlock, type AugmentChoices } from '../lib/strategy';
+import { evaluateAugmentFit, getAugmentFitPriority } from '../lib/augmentFit';
+import type { CompRecommendation } from '../lib/compEngine';
+import type { LockedCompTarget } from '../lib/lockedPlanEngine';
 
 interface StatsTabProps {
   s19: S19DataBundle;
   liveStats: LiveStatsBundle;
   pinnedCompId: string | null;
+  pinnedComp?: LockedCompTarget | CompGuide | LiveCompStat | null;
+  topViableRoutes?: readonly CompRecommendation[];
+  stageNum?: number | null;
+  currentLevel?: number | null;
+  goldPr?: number | null;
   augmentChoices?: AugmentChoices;
   unlockTasks?: UnlockTaskResolution;
   onRefreshStats: () => Promise<void>;
@@ -22,6 +30,11 @@ export const StatsTab: React.FC<StatsTabProps> = ({
   s19,
   liveStats,
   pinnedCompId,
+  pinnedComp,
+  topViableRoutes,
+  stageNum,
+  currentLevel,
+  goldPr,
   augmentChoices,
   unlockTasks,
   onRefreshStats,
@@ -82,21 +95,46 @@ export const StatsTab: React.FC<StatsTabProps> = ({
       .sort((a, b) => (sortBy === 'avgPlace' ? a.avgPlace - b.avgPlace : b[sortBy] - a[sortBy]));
   }, [liveStats.liveComps, query, sortBy]);
 
+  const resolvedPinnedComp = useMemo(() => {
+    if (pinnedComp) return pinnedComp;
+    if (!pinnedCompId) return null;
+    return (
+      liveStats.liveComps.find((comp) => comp.id === pinnedCompId)
+      ?? s19.comps.comps.find((guide) => guide.id === pinnedCompId)
+      ?? null
+    );
+  }, [pinnedComp, pinnedCompId, liveStats.liveComps, s19.comps.comps]);
+
   const augmentsList = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const fitContext = {
+      pinnedComp: resolvedPinnedComp,
+      topViableRoutes: topViableRoutes?.length ? topViableRoutes.slice(0, 5) : undefined,
+      stageNum,
+      currentLevel,
+      goldPr,
+      augmentChoices,
+    };
     return Object.values(liveStats.augments)
-      .filter((a) => {
-        if (rarityFilter !== null && a.rarity !== rarityFilter) return false;
+      .map((aug) => ({
+        aug,
+        fit: evaluateAugmentFit(aug.id, s19, fitContext),
+      }))
+      .filter(({ aug, fit }) => {
+        if (rarityFilter !== null && aug.rarity !== rarityFilter) return false;
         if (!q) return true;
-        return `${a.name} ${a.desc} ${a.rarityLabel}`.toLowerCase().includes(q);
+        return `${aug.name} ${aug.desc} ${aug.rarityLabel} ${fit.badge ?? ''} ${fit.matchedCompNames.join(' ')} ${fit.reasons.join(' ')}`
+          .toLowerCase()
+          .includes(q);
       })
       .sort((a, b) => {
-        if (a.editorialTier && !b.editorialTier) return -1;
-        if (!a.editorialTier && b.editorialTier) return 1;
-        return b.rarity - a.rarity;
+        const fitDiff = getAugmentFitPriority(b.fit.fitLevel) - getAugmentFitPriority(a.fit.fitLevel);
+        if (fitDiff !== 0) return fitDiff;
+        if (b.aug.rarity !== a.aug.rarity) return b.aug.rarity - a.aug.rarity;
+        return a.aug.name.localeCompare(b.aug.name, 'zh-Hant');
       })
       .slice(0, 80);
-  }, [liveStats.augments, rarityFilter, query]);
+  }, [liveStats.augments, rarityFilter, query, s19, resolvedPinnedComp, topViableRoutes, stageNum, currentLevel, goldPr, augmentChoices]);
 
   return (
     <div className="tab-body">
@@ -342,14 +380,17 @@ export const StatsTab: React.FC<StatsTabProps> = ({
               ))}
             </div>
 
-            {augmentsList.map((aug) => (
+            {augmentsList.map(({ aug, fit }) => (
               <div key={aug.id} className="card" style={{ padding: '8px 10px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  {aug.editorialTier && <span className={`tier-pill tier-${aug.editorialTier}`}>{aug.editorialTier}</span>}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  {fit.badge && <span className={`patch-badge augment-fit-${fit.fitLevel}`}>{fit.badge}</span>}
                   <span className="patch-badge">{aug.rarityLabel}</span>
                   <strong style={{ fontSize: 12.5 }}>{aug.name}</strong>
                   {aug.isRound21 && <span style={{ fontSize: 10, color: '#94a3b8' }}>2-1限定</span>}
                 </div>
+                {fit.reasons.length > 0 && (
+                  <div className="augment-fit-reasons">{fit.reasons.join(' · ')}</div>
+                )}
                 <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 3 }}>{aug.desc}</div>
               </div>
             ))}

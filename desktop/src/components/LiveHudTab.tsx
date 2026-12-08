@@ -13,6 +13,18 @@ import { CalibrationEditor } from './CalibrationEditor';
 import { getUnlockUnitName, type MatchUnlockState, type resolveUnlockTasks } from '../lib/unlockState';
 import type { ShopUnlockStatus } from '../lib/shopFeasibility';
 import { describeRouteBlock, getStrategyAugmentIds, type AugmentChoice, type AugmentChoices } from '../lib/strategy';
+import { evaluateAugmentFit } from '../lib/augmentFit';
+import {
+  countMatchSpecials,
+  emptyMatchSpecialState,
+  getCatalogArtifacts,
+  getCatalogEmblems,
+  getCatalogEncounters,
+  hasAnyMatchSpecials,
+  type MatchSpecialState,
+  type SpecialEquipmentCategory,
+  type SpecialEquipmentEntry,
+} from '../lib/matchSpecials';
 
 interface LiveHudTabProps {
   s19: S19DataBundle;
@@ -45,6 +57,14 @@ interface LiveHudTabProps {
   onChangeUnlockProgress?: (id: string, progress?: number) => void;
   augmentChoices?: AugmentChoices;
   onChangeAugmentChoice?: (id: string, choice: AugmentChoice) => void;
+  specialState?: MatchSpecialState;
+  fusedSpecialState?: MatchSpecialState;
+  onAddOrUpdateSpecialItem?: (category: SpecialEquipmentCategory, itemId: string, count?: number, holderIds?: readonly string[]) => void;
+  onRemoveSpecialItem?: (category: SpecialEquipmentCategory, itemId: string) => void;
+  onSetSpecialItemHolder?: (category: SpecialEquipmentCategory, itemId: string, holderId: string | null, slotIndex?: number) => void;
+  onSetOpeningEncounter?: (encounterId: string | null) => void;
+  onSetOpeningNote?: (note: string) => void;
+  onClearMatchSpecials?: () => void;
   autoSyncTelemetry: boolean;
   recommendationResult: StageRecommendationResult;
   onToggleAutoSyncTelemetry: (enabled: boolean) => void;
@@ -72,12 +92,17 @@ export function LiveHudTab({
   boardCopyIds, boardSource, benchSource, traitSource, displayTraits, boardStars, benchStars,
   inferredBoardNote, unknownBenchCount = 0, onRestoreRoster,
   selectedComponentIds, lockedPlan, pinnedComp, pinnedBlock, augmentChoices, onChangeAugmentChoice, unlockState, unlockTasks, onChangeUnlock, onChangeUnlockProgress,
+  specialState, fusedSpecialState, onAddOrUpdateSpecialItem, onRemoveSpecialItem, onSetSpecialItemHolder,
+  onSetOpeningEncounter, onSetOpeningNote, onClearMatchSpecials,
   autoSyncTelemetry, recommendationResult,
   onToggleAutoSyncTelemetry, onChangeLevel, onChangeRound, onChangeGold, onChangeHp, onAddBoardUnit,
   onRemoveBoardUnit, onAddBenchUnit, onRemoveBenchUnit, onChangeComponentCount, onToggleAutoScan, onToggleShowHud,
   onScanOnce, onSelectComp, onSetPinnedComp, onUpdateCalibration, onOpenAdvisorTab, onAskAiWithContext,
 }: LiveHudTabProps) {
   const [unlockUnitId, setUnlockUnitId] = useState('');
+  const [selectedEmblemId, setSelectedEmblemId] = useState('');
+  const [selectedEmblemCount, setSelectedEmblemCount] = useState(1);
+  const [selectedArtifactId, setSelectedArtifactId] = useState('');
   const unlockUnit = s19.catalog.champions.find((unit) => unit.id === unlockUnitId && unit.unlockable);
   const unlockRecord = unlockUnit ? unlockState?.manual?.[unlockUnit.id] : undefined;
   const unlockTask = unlockUnit ? unlockTasks?.tasks[unlockUnit.id] : undefined;
@@ -102,6 +127,43 @@ export function LiveHudTab({
   const componentCounts = countUnits(selectedComponentIds);
   const strategyAugmentIds = getStrategyAugmentIds(s19.rules, s19.current?.set);
   const strategyAugments = s19.catalog.augments?.filter((augment) => strategyAugmentIds.includes(augment.id)) ?? [];
+  const catalogEmblems = useMemo(() => getCatalogEmblems(s19.catalog), [s19.catalog]);
+  const catalogArtifacts = useMemo(() => getCatalogArtifacts(s19.catalog), [s19.catalog]);
+  const catalogEncounters = useMemo(() => getCatalogEncounters(s19.catalog), [s19.catalog]);
+  const itemNames = useMemo(
+    () => new Map((s19.catalog.items ?? []).map((item) => [item.id, item.name])),
+    [s19.catalog.items],
+  );
+  const activeSpecials = fusedSpecialState ?? specialState ?? emptyMatchSpecialState;
+  const specialCounts = countMatchSpecials(activeSpecials);
+  const specialSummaryParts = [
+    specialCounts.emblemCount ? `徽章 ${specialCounts.emblemCount}` : '',
+    specialCounts.artifactCount ? `神器 ${specialCounts.artifactCount}` : '',
+    specialCounts.hasOpening ? '開局' : '',
+  ].filter(Boolean);
+  const holderCandidates = useMemo(() => {
+    const priorityIds = new Set<string>([
+      ...boardUnitIds,
+      ...benchUnitIds,
+      ...(pinnedComp?.units ?? []),
+    ]);
+    const prioritized = s19.catalog.champions.filter((unit) => priorityIds.has(unit.id));
+    const others = s19.catalog.champions
+      .filter((unit) => !priorityIds.has(unit.id))
+      .slice()
+      .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'zh-Hant'));
+    return { prioritized, others };
+  }, [s19.catalog.champions, boardUnitIds, benchUnitIds, pinnedComp?.units]);
+
+  const handleHolderChange = (entry: SpecialEquipmentEntry, holderId: string) => {
+    const manualList = entry.category === 'emblem' ? specialState?.emblems : specialState?.artifacts;
+    const existsManually = Boolean(manualList?.some((item) => item.itemId === entry.itemId));
+    if (!existsManually && onAddOrUpdateSpecialItem) {
+      onAddOrUpdateSpecialItem(entry.category, entry.itemId, entry.count, holderId ? [holderId] : []);
+      return;
+    }
+    onSetSpecialItemHolder?.(entry.category, entry.itemId, holderId || null, 0);
+  };
 
   const scan = async () => {
     setScanningNow(true);
@@ -266,6 +328,224 @@ export function LiveHudTab({
               })}
             </div>
           </details>
+          {(catalogEmblems.length > 0 || catalogArtifacts.length > 0 || catalogEncounters.length > 0) && (
+            <details>
+              <summary>
+                登記徽章、神器與開局{specialSummaryParts.length ? `（${specialSummaryParts.join(' · ')}）` : ''}
+              </summary>
+              <div className="match-editor">
+                {catalogEmblems.length > 0 && (
+                  <div className="match-special-group">
+                    <div className="chip-row">
+                      <label>
+                        徽章{' '}
+                        <select
+                          aria-label="選擇徽章"
+                          value={selectedEmblemId}
+                          onChange={(event) => setSelectedEmblemId(event.currentTarget.value)}
+                        >
+                          <option value="">選擇徽章</option>
+                          {catalogEmblems.map((item) => (
+                            <option key={item.id} value={item.id}>{item.name}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        數量{' '}
+                        <input
+                          aria-label="徽章數量"
+                          type="number"
+                          min={1}
+                          max={9}
+                          step={1}
+                          value={selectedEmblemCount}
+                          onChange={(event) => {
+                            const n = Number(event.currentTarget.value);
+                            if (Number.isInteger(n) && n >= 1 && n <= 9) setSelectedEmblemCount(n);
+                          }}
+                        />
+                      </label>
+                      <button
+                        className="chip"
+                        disabled={!selectedEmblemId}
+                        onClick={() => {
+                          if (!selectedEmblemId) return;
+                          onAddOrUpdateSpecialItem?.('emblem', selectedEmblemId, selectedEmblemCount);
+                          setSelectedEmblemId('');
+                          setSelectedEmblemCount(1);
+                        }}
+                      >
+                        + 登記徽章
+                      </button>
+                    </div>
+                    {activeSpecials.emblems.map((entry) => {
+                      const label = itemNames.get(entry.itemId) ?? entry.itemId;
+                      return (
+                        <div className="match-special-row" key={`emblem-${entry.itemId}`}>
+                          <strong>{label}×{entry.count}</strong>
+                          <div className="chip-row">
+                            <button
+                              className="chip"
+                              aria-label={`減少${label}`}
+                              onClick={() => onAddOrUpdateSpecialItem?.('emblem', entry.itemId, entry.count - 1)}
+                            >
+                              −
+                            </button>
+                            <button
+                              className="chip"
+                              aria-label={`增加${label}`}
+                              onClick={() => onAddOrUpdateSpecialItem?.('emblem', entry.itemId, entry.count + 1)}
+                            >
+                              +
+                            </button>
+                            <select
+                              aria-label={`${label}持有者`}
+                              value={entry.holderIds[0] ?? ''}
+                              onChange={(event) => handleHolderChange(entry, event.currentTarget.value)}
+                            >
+                              <option value="">持有者（未指定）</option>
+                              {holderCandidates.prioritized.length > 0 && (
+                                <optgroup label="目前棋盤／目標陣容">
+                                  {holderCandidates.prioritized.map((unit) => (
+                                    <option key={unit.id} value={unit.id}>{unit.name}</option>
+                                  ))}
+                                </optgroup>
+                              )}
+                              <optgroup label="全部英雄">
+                                {holderCandidates.others.map((unit) => (
+                                  <option key={unit.id} value={unit.id}>{unit.cost}費 {unit.name}</option>
+                                ))}
+                              </optgroup>
+                            </select>
+                            <button
+                              className="chip"
+                              aria-label={`移除${label}`}
+                              onClick={() => onRemoveSpecialItem?.('emblem', entry.itemId)}
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {catalogArtifacts.length > 0 && (
+                  <div className="match-special-group">
+                    <div className="chip-row">
+                      <label>
+                        神器{' '}
+                        <select
+                          aria-label="選擇神器"
+                          value={selectedArtifactId}
+                          onChange={(event) => setSelectedArtifactId(event.currentTarget.value)}
+                        >
+                          <option value="">選擇神器</option>
+                          {catalogArtifacts.map((item) => (
+                            <option key={item.id} value={item.id}>{item.name}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        className="chip"
+                        disabled={!selectedArtifactId}
+                        onClick={() => {
+                          if (!selectedArtifactId) return;
+                          onAddOrUpdateSpecialItem?.('artifact', selectedArtifactId, 1);
+                          setSelectedArtifactId('');
+                        }}
+                      >
+                        + 登記神器
+                      </button>
+                    </div>
+                    {activeSpecials.artifacts.map((entry) => {
+                      const label = itemNames.get(entry.itemId) ?? entry.itemId;
+                      return (
+                        <div className="match-special-row" key={`artifact-${entry.itemId}`}>
+                          <strong>{label}{entry.count > 1 ? `×${entry.count}` : ''}</strong>
+                          <div className="chip-row">
+                            <button
+                              className="chip"
+                              aria-label={`減少${label}`}
+                              onClick={() => onAddOrUpdateSpecialItem?.('artifact', entry.itemId, entry.count - 1)}
+                            >
+                              −
+                            </button>
+                            <button
+                              className="chip"
+                              aria-label={`增加${label}`}
+                              onClick={() => onAddOrUpdateSpecialItem?.('artifact', entry.itemId, entry.count + 1)}
+                            >
+                              +
+                            </button>
+                            <select
+                              aria-label={`${label}持有者`}
+                              value={entry.holderIds[0] ?? ''}
+                              onChange={(event) => handleHolderChange(entry, event.currentTarget.value)}
+                            >
+                              <option value="">持有者（未指定）</option>
+                              {holderCandidates.prioritized.length > 0 && (
+                                <optgroup label="目前棋盤／目標陣容">
+                                  {holderCandidates.prioritized.map((unit) => (
+                                    <option key={unit.id} value={unit.id}>{unit.name}</option>
+                                  ))}
+                                </optgroup>
+                              )}
+                              <optgroup label="全部英雄">
+                                {holderCandidates.others.map((unit) => (
+                                  <option key={unit.id} value={unit.id}>{unit.cost}費 {unit.name}</option>
+                                ))}
+                              </optgroup>
+                            </select>
+                            <button
+                              className="chip"
+                              aria-label={`移除${label}`}
+                              onClick={() => onRemoveSpecialItem?.('artifact', entry.itemId)}
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {catalogEncounters.length > 0 && (
+                  <label>
+                    開局奇遇{' '}
+                    <select
+                      aria-label="開局奇遇"
+                      value={activeSpecials.openingEncounterId ?? ''}
+                      onChange={(event) => onSetOpeningEncounter?.(event.currentTarget.value || null)}
+                    >
+                      <option value="">未指定</option>
+                      {catalogEncounters.map((enc) => (
+                        <option key={enc.id} value={enc.id}>{enc.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                <label>
+                  開局備註{' '}
+                  <input
+                    aria-label="開局備註"
+                    type="text"
+                    value={activeSpecials.openingNote}
+                    placeholder="選填（如：三金開局、雙散件）"
+                    onChange={(event) => onSetOpeningNote?.(event.currentTarget.value)}
+                  />
+                </label>
+
+                {hasAnyMatchSpecials(specialState) && onClearMatchSpecials && (
+                  <button className="chip" onClick={onClearMatchSpecials}>清除本局徽章與開局</button>
+                )}
+                <small>自動辨識到的徽章／神器會合併顯示，開新對局會自動清空。</small>
+              </div>
+            </details>
+          )}
         </MatchStatusCard>
 
         {pinnedId ? (
@@ -446,16 +726,29 @@ export function LiveHudTab({
               <span style={{ color: '#ddd6fe' }}>✨ 偵測到增幅選擇畫面（3 選 1）</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {detection.augments.map((aug) => (
-                <div key={aug.slot} style={{ padding: '6px 8px', borderRadius: 8, background: 'rgba(15,23,42,0.72)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    {aug.editorialTier && <span className={`tier-pill tier-${aug.editorialTier}`}>{aug.editorialTier}</span>}
-                    {aug.rarityLabel && <span className="patch-badge">{aug.rarityLabel}</span>}
-                    <strong style={{ fontSize: 12 }}>{aug.name || `槽位 ${aug.slot + 1} 未辨識`}</strong>
+              {detection.augments.map((aug) => {
+                const fit = evaluateAugmentFit(aug.augmentId, s19, {
+                  pinnedComp,
+                  topViableRoutes: recommendationResult.viableRecommendations.slice(0, 5),
+                  stageNum,
+                  currentLevel,
+                  goldPr: goldEvaluation?.pr ?? null,
+                  augmentChoices,
+                });
+                return (
+                  <div key={aug.slot} style={{ padding: '6px 8px', borderRadius: 8, background: 'rgba(15,23,42,0.72)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      {fit.badge && <span className={`patch-badge augment-fit-${fit.fitLevel}`}>{fit.badge}</span>}
+                      {aug.rarityLabel && <span className="patch-badge">{aug.rarityLabel}</span>}
+                      <strong style={{ fontSize: 12 }}>{aug.name || `槽位 ${aug.slot + 1} 未辨識`}</strong>
+                    </div>
+                    {fit.reasons.length > 0 && (
+                      <div className="augment-fit-reasons">{fit.reasons.join(' · ')}</div>
+                    )}
+                    {aug.desc && <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 3 }}>{aug.desc}</div>}
                   </div>
-                  {aug.desc && <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 3 }}>{aug.desc}</div>}
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

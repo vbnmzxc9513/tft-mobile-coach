@@ -421,6 +421,14 @@ export const App: React.FC = () => {
           pinnedBlock={recs.pinnedBlock}
           augmentChoices={match.augmentChoices}
           onChangeAugmentChoice={match.changeAugmentChoice}
+          specialState={match.specialState}
+          fusedSpecialState={match.fusedSpecialState}
+          onAddOrUpdateSpecialItem={match.addOrUpdateSpecialItem}
+          onRemoveSpecialItem={match.removeSpecialItem}
+          onSetSpecialItemHolder={match.setSpecialItemHolder}
+          onSetOpeningEncounter={match.setOpeningEncounter}
+          onSetOpeningNote={match.setOpeningNote}
+          onClearMatchSpecials={match.clearMatchSpecials}
           unlockState={match.matchUnlocks}
           unlockTasks={match.unlockTasks}
           rosterEditorShop={match.decisionShop}
@@ -482,6 +490,11 @@ export const App: React.FC = () => {
           s19={s19}
           liveStats={liveStats}
           pinnedCompId={config.pinnedCompId}
+          pinnedComp={recs.pinnedComp}
+          topViableRoutes={recs.recommendationResult.viableRecommendations}
+          stageNum={match.stageNum}
+          currentLevel={match.currentLevel}
+          goldPr={match.hasEconomy ? recs.goldEvaluation.pr : null}
           augmentChoices={match.augmentChoices}
           unlockTasks={match.unlockTasks}
           onRefreshStats={data.refreshLiveStats}

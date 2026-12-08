@@ -90,6 +90,12 @@ export interface CraftableItemEntry {
   image: string;
 }
 
+export interface CatalogItemEntry {
+  id: string;
+  name: string;
+  image: string;
+}
+
 export interface AugmentEntry {
   id: string;
   name: string;
@@ -124,6 +130,8 @@ export interface CompGuide {
   tanks: CompRoleUnit[];
   conditions: string;
   recommended_augments: string[];
+  recommended_augment_ids?: string[];
+  recommended_augment_notes?: Record<string, string>;
   stage_plan: Record<string, string>;
   team_code: string;
 }
@@ -258,6 +266,7 @@ export interface S19DataBundle {
     traits: TraitEntry[];
     components: BaseComponentEntry[];
     craftable_items: CraftableItemEntry[];
+    items?: CatalogItemEntry[];
     augments: AugmentEntry[];
     encounters: EncounterEntry[];
   };
@@ -591,6 +600,7 @@ export interface BugReportUiSnapshot {
   selectedComponentIds: string[];
   boardUnitIds: string[];
   poolUnitIds: string[];
+  specialState?: import('./lib/matchSpecials').MatchSpecialState;
   unknownBenchCount?: number;
   boardSource?: ReadingSource;
   benchSource?: ReadingSource;

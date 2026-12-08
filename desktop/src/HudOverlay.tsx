@@ -136,7 +136,6 @@ export const HudOverlay: React.FC = () => {
                   }}
                 >
                   <div className="hud-shop-badge-top">
-                    {aug.editorialTier && <span className={`tier-pill tier-${aug.editorialTier}`}>{aug.editorialTier}</span>}
                     {aug.rarityLabel && <span className="hud-rarity-tag">{aug.rarityLabel}</span>}
                     <span className="hud-shop-name">{aug.name}</span>
                   </div>

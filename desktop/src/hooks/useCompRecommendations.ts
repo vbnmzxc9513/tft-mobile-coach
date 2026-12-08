@@ -18,6 +18,7 @@ import { evaluateShopPickValues } from '../lib/shopPickValue';
 import { describeRouteBlock } from '../lib/strategy';
 import { withCompStrategy } from '../../shared/compStrategy';
 import { evaluateGoldPr } from '../lib/economyEngine';
+import { formatMatchSpecialsSummary, hasAnyMatchSpecials } from '../lib/matchSpecials';
 import { RagRetrievalResult, retrieveLocalRagContext } from '../lib/ragRetriever';
 import type { MatchStateValue } from './useMatchState';
 
@@ -71,6 +72,7 @@ export function useCompRecommendations({
     decisionDetection,
     decisionShop,
     unlockTasks,
+    fusedSpecialState,
     poolUnitIds,
   } = match;
 
@@ -323,6 +325,7 @@ export function useCompRecommendations({
     detection,
     decisionDetection,
     unlockTasks,
+    fusedSpecialState,
     routeTree: recommendationResult.routeTree,
     rosterDebug: {
       boardSource,
@@ -360,6 +363,8 @@ export function useCompRecommendations({
         cur.rosterDebug.unknownBenchCount ? ` ＋${cur.rosterDebug.unknownBenchCount} 未知` : ''
       }`,
     ];
+    const specialsSummary = formatMatchSpecialsSummary(cur.fusedSpecialState, catalog);
+    if (specialsSummary) parts.push(specialsSummary);
     const det = getFreshDecisionFrame(cur.decisionDetection);
     if (!det || !catalog) return parts.join('｜');
     if (det.activeTraits?.length) {
@@ -414,6 +419,20 @@ export function useCompRecommendations({
         benchSlots: cur.detection?.benchSlots,
         benchUnitIds: [...cur.benchUnitIds],
         poolUnitIds: [...cur.poolUnitIds],
+        specialState: hasAnyMatchSpecials(cur.fusedSpecialState)
+          ? {
+              emblems: cur.fusedSpecialState.emblems.map((entry) => ({
+                ...entry,
+                holderIds: [...entry.holderIds],
+              })),
+              artifacts: cur.fusedSpecialState.artifacts.map((entry) => ({
+                ...entry,
+                holderIds: [...entry.holderIds],
+              })),
+              openingEncounterId: cur.fusedSpecialState.openingEncounterId,
+              openingNote: cur.fusedSpecialState.openingNote,
+            }
+          : undefined,
         pinnedCompId: configRef.current?.pinnedCompId || null,
         topBranchesSummary: tree?.branches.slice(0, 3).map((b) => ({
           id: b.comp.id,
