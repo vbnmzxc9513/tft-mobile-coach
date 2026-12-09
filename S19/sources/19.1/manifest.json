@@ -1,41 +1,42 @@
 {
   "set": 19,
   "patch": "19.1",
-  "checked_on": "2026-12-03",
+  "data_dragon_build": "16.24.1",
+  "locale": "zh_TW",
   "sources": {
     "tft-champion.json": {
-      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-champion.json",
-      "sha256": "14d70979c149730f67bb04498228297cf0f3bbeb70ee8b5c94aef91585e81714",
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/zh_TW/tft-champion.json",
+      "sha256": "db27ab3ad8a3bd73f875fc8655dfff0cb403ab06acb51ab3fd796c1eeba3c77a",
       "bytes": 15170
     },
     "tft-trait.json": {
-      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-trait.json",
-      "sha256": "03b9772cc5c5e42e618030cb1e192cfcfd5b86c1af4d377dac69d4f9d4b5d2d6",
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/zh_TW/tft-trait.json",
+      "sha256": "6caf21ef36490b1c71dcfd41f7c91508aab633d7b7a82fc12d39ddf1fd565ba6",
       "bytes": 6612
     },
     "tft-item.json": {
-      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-item.json",
-      "sha256": "bf83024845415b5df0f378f796c97b2eec19bf88483415933379c32f90ce3b76",
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/zh_TW/tft-item.json",
+      "sha256": "58ba94dd00ed2ffbe84c627632f8f733ad73e6ccc656b9ea07c326248b98684f",
       "bytes": 25199
     },
     "tft-augments.json": {
-      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-augments.json",
-      "sha256": "3633663d4206e268d7e5d128734b2bc87a6ab89e97c5646b905f8fc7c44e7716",
-      "bytes": 86156
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/zh_TW/tft-augments.json",
+      "sha256": "062da5e9dc5a18d83cad9c85b3c034d70d142f989466f5e5e6c8ffc4a5e97aa8",
+      "bytes": 86152
     },
     "tft-unlockable.json": {
-      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-unlockable.json",
-      "sha256": "8382dc04ccd8090b319da78454bbb79ab9dbcb0ef846b2a892fe17551fa8dfbd",
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/zh_TW/tft-unlockable.json",
+      "sha256": "41c56ea226113519894d9ad8d1a58b8761c17b47c8992241c836f33ae11f9f3a",
       "bytes": 8272
     },
     "tft-encounters.json": {
-      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-encounters.json",
-      "sha256": "969d9dd45d43cba30d037cd09c03c8fa7e30c87ff6452798cf20413543e63a88",
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/zh_TW/tft-encounters.json",
+      "sha256": "b0545abb0e679a639bffbe33289d7dd5adb53a3782585bf879885f162258828e",
       "bytes": 1285
     },
     "tft-stage-round-data.json": {
-      "url": "https://ddragon.leagueoflegends.com/cdn/16.23.1/data/zh_TW/tft-stage-round-data.json",
-      "sha256": "3f29d61e9bf75fa65c3bb518fce9f58f2c0c24afa38831dc6061b998e10eb948",
+      "url": "https://ddragon.leagueoflegends.com/cdn/16.24.1/data/zh_TW/tft-stage-round-data.json",
+      "sha256": "194d1459d8046f907e2079550ebff76c85205bc223e3eb3f338368c7ec607561",
       "bytes": 8637
     }
   }
